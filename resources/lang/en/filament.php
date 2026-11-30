@@ -42,6 +42,19 @@ return [
         'too_large' => 'The file is larger than the :max this field allows.',
         'unknown_reference' => "The file is not in this dashboard's media library.",
     ],
+    'media_folders' => [
+        'label' => 'Folder',
+        'plural_label' => 'Folders',
+        'name' => 'Title',
+        'parent' => 'Parent folder',
+        'top_level' => 'Top level',
+        'none' => 'No folder',
+        'files' => 'Files',
+        'move' => 'Move to folder',
+        'moved' => 'Files moved',
+        'parent_cycle' => "A folder can't move into itself or one of its subfolders.",
+        'delete_hint' => 'Its files and subfolders move to the parent folder. No file is deleted.',
+    ],
     'pages' => [
         'manage_data_by_period' => [
             'title' => 'Time periods',

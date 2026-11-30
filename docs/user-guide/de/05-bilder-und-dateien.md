@@ -20,7 +20,7 @@ Die Mediathek ist die zentrale Ablage für Bilder und Dateien eines Dashboards. 
 <!-- Screenshot: Seite „Medium erstellen“ mit hochgeladener Datei und ausgefüllten Feldern Alternativer Text und Copyright -->
 ![Datei in die Mediathek hochladen](../assets/screenshots/de/05-mediathek-hochladen.png)
 
-Neue Dateien landen automatisch im Ordner des Dashboards; unter **Details → Dashboard** steht, zu welchem Dashboard die Datei gehört. Ordner lassen sich weder wählen noch anlegen.
+Unter **Details → Dashboard** steht, zu welchem Dashboard die Datei gehört. Im Feld **Ordner** lässt sich die Datei einem Ordner zuordnen (siehe [Ordner](#ordner)); bei **Mehrere hochladen** gilt der gewählte Ordner für alle Dateien.
 
 Alternativer Text und Titel gibt es je Sprache. Bleibt eine Sprache leer, gilt dort der deutsche Text; das Feld zeigt dann einen Hinweis. Copyright, Unterschrift und Beschreibung gelten für alle Sprachen. Inhaltsbilder übernehmen diese Angaben überall dort, wo die Begleitfelder im Block leer bleiben (siehe [5.3](#53-alt-texte-und-barrierefreiheit)).
 
@@ -28,6 +28,24 @@ Die Mediathek nimmt Bilder, Lottie-Animationen, PDF-, Word-, Excel- und ZIP-Date
 
 <!-- Screenshot: Mediathek, Seite „Medium bearbeiten“ mit Vorschau, Details, Meta-Feldern und „Verwendet in“ -->
 ![Seite „Medium bearbeiten“ mit „Verwendet in“](../assets/screenshots/de/05-medium-bearbeiten.png)
+
+### Ordner
+
+Ordner helfen, bei vielen Dateien den Überblick zu behalten. Sie liegen unter **Inhalte → Mediathek → Ordner**. Jedes Dashboard hat eigene Ordner.
+
+1. **Inhalte → Mediathek → Ordner** öffnen und auf **Erstellen** klicken.
+2. **Titel** eingeben. Für einen Unterordner unter **Übergeordneter Ordner** den Ordner wählen, in dem er liegen soll.
+3. Auf **Erstellen** klicken.
+
+Über **Bearbeiten** lässt sich ein Ordner umbenennen oder verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
+
+Eine Datei liegt in höchstens einem Ordner. Zuordnen lässt sie sich beim Hochladen, auf der Seite **Medium bearbeiten** im Feld **Ordner** oder für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
+
+In der Mediathek zeigt der Filter **Ordner** nur die Dateien eines Ordners oder alle Dateien **Ohne Ordner**.
+
+Beim Löschen eines Ordners wandern seine Dateien und Unterordner in den übergeordneten Ordner. Es wird keine Datei gelöscht.
+
+Ganze Ordner vom eigenen Rechner lassen sich nicht hochladen.
 
 ### Datei in einem Feld verwenden
 
@@ -40,7 +58,9 @@ Bild- und Dateifelder in Seiten, Kacheln, Theme und Footer zeigen die Schaltflä
 <!-- Screenshot: Auswahlfenster der Mediathek aus einem Text-&-Bild-Block, eine Datei ausgewählt -->
 ![Auswahlfenster der Mediathek](../assets/screenshots/de/05-mediathek-auswahl.png)
 
-Eine neue Datei lässt sich auch direkt im Auswahlfenster unter **Dateien hinzufügen** hochladen. Sie landet dabei in der Mediathek und steht danach auch anderen Feldern zur Verfügung.
+Das Auswahlfenster zeigt zuerst die Dateien ohne Ordner und die Ordner. Ein Klick auf einen Ordner öffnet ihn; über die Pfadleiste oben geht es zurück. Die Suche findet Dateien in allen Ordnern.
+
+Eine neue Datei lässt sich auch direkt im Auswahlfenster unter **Dateien hinzufügen** hochladen. Sie landet dabei in dem Ordner, der gerade geöffnet ist, und steht danach auch anderen Feldern zur Verfügung.
 
 Dieselbe Datei kann in beliebig vielen Feldern verwendet werden. Eine Datei lässt sich nicht austauschen: Für eine neue Fassung die neue Datei hochladen und in den Feldern auswählen.
 

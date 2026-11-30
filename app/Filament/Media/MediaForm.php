@@ -12,10 +12,12 @@ use App\Filament\Pages\ManageSiteSettings;
 use App\Filament\Resources\CategoryResource;
 use App\Filament\Resources\TileResource;
 use App\Models\Media;
+use App\Models\MediaFolder;
 use App\Models\MetricDefinition;
 use App\Services\Media\MediaLibrary;
 use Awcodes\Curator\Components\Forms\Uploader;
 use Awcodes\Curator\Resources\Media\Schemas\MediaForm as CuratorMediaForm;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\TextEntry;
@@ -92,6 +94,7 @@ class MediaForm extends CuratorMediaForm
             TextInput::make('copyright')
                 ->label(__('filament.media.copyright'))
                 ->maxLength(255),
+            static::folderField(),
         ]);
 
         $fields[] = TextEntry::make('usages')
@@ -100,6 +103,16 @@ class MediaForm extends CuratorMediaForm
             ->state(fn (?Media $record): HtmlString => static::usageList($record));
 
         return $fields;
+    }
+
+    /** The folder in the library; offers only the current dashboard's folders. */
+    public static function folderField(): Select
+    {
+        return Select::make('folder_id')
+            ->label(__('filament.media_folders.label'))
+            ->placeholder(__('filament.media_folders.none'))
+            ->options(fn (): array => MediaFolder::paths())
+            ->searchable();
     }
 
     /** Alt text and title, one tab per content language. Empty values fall back to the default language. */

@@ -20,7 +20,7 @@ The media library is the central store for a dashboard's images and files. It is
 <!-- Screenshot: "Create Media Item" page with an uploaded file and filled Alt Text and Copyright fields -->
 ![Upload a file to the media library](../assets/screenshots/en/05-media-upload.png)
 
-New files go to the dashboard's folder automatically; **Details → Dashboard** shows which dashboard the file belongs to. Folders can't be chosen or created.
+**Details → Dashboard** shows which dashboard the file belongs to. The **Folder** field files it into a folder (see [Folders](#folders)); with **Upload Multiple**, the chosen folder applies to all files.
 
 Alt text and title exist per language. If a language stays empty, the German text applies there, and the field shows a hint. Copyright, caption and description apply to all languages. Content images use these details wherever the companion fields in the block stay empty (see [5.3](#53-alt-text-and-accessibility)).
 
@@ -28,6 +28,24 @@ The media library takes images, Lottie animations, PDF, Word, Excel and ZIP file
 
 <!-- Screenshot: Media library, "Edit Media Item" page with preview, details, meta fields and "Used in" -->
 !["Edit Media Item" page with "Used in"](../assets/screenshots/en/05-edit-media.png)
+
+### Folders
+
+Folders keep many files manageable. They are under **Content → Media Library → Folders**. Each dashboard has its own folders.
+
+1. Open **Content → Media Library → Folders** and click **New Folder**.
+2. Enter a **Title**. For a subfolder, choose the folder it belongs in under **Parent folder**.
+3. Click **Create**.
+
+**Edit** renames or moves a folder. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
+
+A file is in at most one folder. File it when uploading, in the **Folder** field on the **Edit Media Item** page, or several at once: select the files in the media library and choose **Move to folder**.
+
+In the media library, the **Folder** filter shows only the files of one folder, or all files with **No folder**.
+
+Deleting a folder moves its files and subfolders to the parent folder. No file is deleted.
+
+Uploading whole folders from your computer is not supported.
 
 ### Use a File in a Field
 
@@ -40,7 +58,9 @@ Image and file fields in pages, tiles, theme and footer show the button **Choose
 <!-- Screenshot: Media library picker opened from a Text & Image block, one file selected -->
 ![Media library picker](../assets/screenshots/en/05-media-picker.png)
 
-A new file can also be uploaded directly in the picker under **Add Files**. It is stored in the media library and is then available to other fields too.
+The picker first shows the files in no folder and the folders. Clicking a folder opens it; the path bar at the top leads back. Search finds files in all folders.
+
+A new file can also be uploaded directly in the picker under **Add Files**. It is stored in the folder that is open and is then available to other fields too.
 
 The same file can be used in any number of fields. A file cannot be swapped: for a new version, upload the new file and pick it in the fields.
 
