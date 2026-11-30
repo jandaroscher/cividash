@@ -7,15 +7,112 @@
 namespace App\Filament\Media;
 
 use App\Models\Media;
+use App\Models\MediaFolder;
 use Awcodes\Curator\Components\Modals\CuratorPanel;
 use Filament\Actions\Action;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 
 /**
  * Curator's picker panel, whose "edit item" modal uses our per-language media fields
  * and whose search reads alt text and title per language instead of their raw JSON.
+ *
+ * It browses the library's folders instead of the storage directories: the top level
+ * holds the files in no folder, each folder its own files and subfolders, and uploads
+ * land in the folder being browsed. The storage directory itself never changes.
  */
 class MediaPanel extends CuratorPanel
 {
+    /** Navigation target of the top level; folders are "folder-<id>". */
+    public const ROOT = 'library';
+
+    #[Locked]
+    public ?int $folderId = null;
+
+    public function getDirectories(): void
+    {
+        $this->directories = collect(MediaFolder::query()->get(['id', 'parent_id', 'name']))
+            ->mapWithKeys(fn (MediaFolder $folder): array => [static::folderKey($folder->id) => [
+                'label' => $folder->name,
+                'name' => static::folderKey($folder->id),
+                'path' => static::folderKey($folder->id),
+                'parent_path' => static::folderKey($folder->parent_id),
+            ]])
+            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
+            ->all();
+    }
+
+    public function getSubDirectories(): void
+    {
+        $this->subDirectories = collect($this->directories)->where('parent_path', static::folderKey($this->folderId))->all();
+    }
+
+    public function getBreadcrumbs(): void
+    {
+        $root = ['label' => __('filament.media.plural_label'), 'name' => static::ROOT, 'path' => static::ROOT, 'parent_path' => null];
+
+        $this->breadcrumbs = $this->folderId === null
+            ? [$root]
+            : [$root, ...$this->generateBreadcrumbs(static::folderKey($this->folderId), $this->directories ?? [])];
+    }
+
+    public function handleDirectoryChange(string $directory): void
+    {
+        // Only folders of this dashboard that the panel loaded; anything else is ignored
+        if ($directory !== static::ROOT && ! array_key_exists($directory, $this->directories ?? [])) {
+            return;
+        }
+
+        $this->folderId = $directory === static::ROOT ? null : (int) Str::after($directory, 'folder-');
+        $this->files = $this->getFiles();
+    }
+
+    public function getFiles(int $page = 0, bool $excludeSelected = false): array
+    {
+        $paginator = $this->getMediaScope()->query()
+            ->where('folder_id', $this->folderId)
+            ->orderBy('created_at', $this->defaultSort)
+            ->paginate($this->defaultLimit, page: $page);
+
+        $this->currentPage = $paginator->currentPage();
+        $this->mediaCount = $paginator->total();
+        $this->lastPage = $paginator->lastPage();
+
+        $this->getSubDirectories();
+        $this->getBreadcrumbs();
+
+        return collect($paginator->items())->map(fn (Media $item): array => $item->toArray())->all();
+    }
+
+    /**
+     * The package's action, with uploads filed into the folder being browsed. Its own
+     * closure calls self::createMediaFiles(), which an override never reaches.
+     */
+    public function addFilesAction(bool $insertAfter = false): Action
+    {
+        return parent::addFilesAction($insertAfter)->action(function () use ($insertAfter): void {
+            $media = $this->createMediaFiles();
+
+            if ($this->folderId !== null && $media !== []) {
+                Media::query()->whereKey(array_column($media, 'id'))->update(['folder_id' => $this->folderId]);
+                $media = array_map(fn (array $item): array => [...$item, 'folder_id' => $this->folderId], $media);
+            }
+
+            $this->form->fill();
+            $this->files = [...$media, ...$this->files];
+            $this->selected = $this->isMultiple ? [...$this->selected, ...$media] : array_slice($media, 0, 1);
+
+            if ($insertAfter) {
+                $this->dispatchInsertMedia();
+            }
+        });
+    }
+
+    private static function folderKey(?int $id): string
+    {
+        return $id === null ? static::ROOT : 'folder-'.$id;
+    }
+
     /** @return list<string> JSON paths of a translatable column, one per content language */
     public static function translatedColumns(string $column): array
     {

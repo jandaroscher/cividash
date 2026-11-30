@@ -32,6 +32,7 @@ class Media extends CuratorMedia
     protected $fillable = [
         'disk',
         'directory',
+        'folder_id',
         'visibility',
         'name',
         'path',
@@ -92,6 +93,12 @@ class Media extends CuratorMedia
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /** The library folder editors filed it in; it never changes the storage path. */
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(MediaFolder::class);
     }
 
     public function tenant(): BelongsTo

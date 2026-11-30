@@ -42,6 +42,18 @@ return [
         'too_large' => 'Die Datei ist größer als :max, die dieses Feld erlaubt.',
         'unknown_reference' => 'Die Datei gehört nicht zur Mediathek dieses Dashboards.',
     ],
+    'media_folders' => [
+        'label' => 'Ordner',
+        'plural_label' => 'Ordner',
+        'name' => 'Titel',
+        'parent' => 'Übergeordneter Ordner',
+        'top_level' => 'Oberste Ebene',
+        'none' => 'Ohne Ordner',
+        'files' => 'Dateien',
+        'move' => 'In Ordner verschieben',
+        'moved' => 'Dateien verschoben',
+        'delete_hint' => 'Die Dateien und Unterordner wandern in den übergeordneten Ordner. Es wird keine Datei gelöscht.',
+    ],
     'pages' => [
         'manage_data_by_period' => [
             'title' => 'Zeiträume',
