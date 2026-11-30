@@ -82,11 +82,11 @@ class MediaFolderResource extends Resource
                     ->counts('media')
                     ->numeric(),
             ])
-            // Listed by full path, so subfolders follow their parent
+            // Listed by full path, so subfolders follow their parent (the cast keeps PostgreSQL from sorting positions as text)
             ->modifyQueryUsing(function (Builder $query, ManageMediaFolders $livewire): void {
                 $ids = array_keys($livewire->loadFolderPaths());
                 if ($ids !== []) {
-                    $query->orderByRaw('case id '.str_repeat('when ? then ? ', count($ids)).'end', collect($ids)->flatMap(fn (int $id, int $position) => [$id, $position])->all());
+                    $query->orderByRaw('case id '.str_repeat('when ? then cast(? as integer) ', count($ids)).'end', collect($ids)->flatMap(fn (int $id, int $position) => [$id, $position])->all());
                 }
             })
             ->recordActions([

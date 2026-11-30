@@ -173,6 +173,36 @@ class MediaFolderTest extends TestCase
             ->assertHasFormErrors(['folder_id']);
 
         $this->assertNull($media->fresh()->folder_id);
+
+        Livewire::test(ManageMediaFolders::class)
+            ->callAction(CreateAction::class, ['name' => 'Sneaky', 'parent_id' => $foreign->id])
+            ->assertHasActionErrors(['parent_id']);
+        Livewire::test(ListMedia::class)
+            ->callTableBulkAction('moveToFolder', [$media], ['folder_id' => $foreign->id])
+            ->assertHasTableBulkActionErrors(['folder_id']);
+        $this->assertNull($media->fresh()->folder_id);
+    }
+
+    public function test_many_folders_stay_sorted_by_path(): void
+    {
+        // Positions above 9 must sort as numbers, not as text
+        $folders = collect(range(1, 12))->map(fn (int $i) => $this->folder(sprintf('Folder %02d', $i)));
+
+        Livewire::test(ManageMediaFolders::class)->assertCanSeeTableRecords($folders->all(), inOrder: true);
+    }
+
+    public function test_an_upload_into_a_folder_deleted_meanwhile_stays_at_the_top_level(): void
+    {
+        $folder = $this->folder('Photos');
+        $panel = Livewire::test('curator-panel', ['settings' => ['acceptedFileTypes' => ['image/png'], 'isMultiple' => true, 'rules' => [], 'statePath' => 'data.media']])
+            ->call('handleDirectoryChange', 'folder-'.$folder->id);
+        $folder->delete();
+
+        $panel->set('panelData.files_to_add', [UploadedFile::fake()->image('new.png')])
+            ->callAction('addFiles')
+            ->assertHasNoFormErrors();
+
+        $this->assertNull(Media::sole()->folder_id);
     }
 
     public function test_the_library_filters_by_folder_and_moves_selected_files(): void

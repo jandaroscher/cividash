@@ -93,7 +93,8 @@ class MediaPanel extends CuratorPanel
         return parent::addFilesAction($insertAfter)->action(function () use ($insertAfter): void {
             $media = $this->createMediaFiles();
 
-            if ($this->folderId !== null && $media !== []) {
+            // The folder may have been deleted since the picker opened; the files then stay at the top level
+            if ($this->folderId !== null && $media !== [] && MediaFolder::query()->whereKey($this->folderId)->exists()) {
                 Media::query()->whereKey(array_column($media, 'id'))->update(['folder_id' => $this->folderId]);
                 $media = array_map(fn (array $item): array => [...$item, 'folder_id' => $this->folderId], $media);
             }
