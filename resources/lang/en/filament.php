@@ -52,6 +52,7 @@ return [
         'files' => 'Files',
         'move' => 'Move to folder',
         'moved' => 'Files moved',
+        'parent_cycle' => "A folder can't move into itself or one of its subfolders.",
         'delete_hint' => 'Its files and subfolders move to the parent folder. No file is deleted.',
     ],
     'pages' => [

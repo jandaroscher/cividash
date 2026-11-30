@@ -10,6 +10,7 @@ use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A folder of a dashboard's media library. Folders only group files for editors;
@@ -23,6 +24,13 @@ class MediaFolder extends Model
 
     protected static function booted(): void
     {
+        // Every save path, not only the form, refuses a parent inside the folder itself
+        static::saving(function (MediaFolder $folder) {
+            if ($folder->exists && $folder->parent_id !== null && in_array($folder->parent_id, $folder->selfAndDescendantIds(), true)) {
+                throw ValidationException::withMessages(['parent_id' => __('filament.media_folders.parent_cycle')]);
+            }
+        });
+
         // Deleting a folder never deletes files: its files and subfolders move up one level
         static::deleting(function (MediaFolder $folder) {
             Media::withoutGlobalScopes()->where('folder_id', $folder->getKey())->update(['folder_id' => $folder->parent_id]);

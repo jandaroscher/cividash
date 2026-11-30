@@ -52,6 +52,7 @@ return [
         'files' => 'Dateien',
         'move' => 'In Ordner verschieben',
         'moved' => 'Dateien verschoben',
+        'parent_cycle' => 'Ein Ordner kann nicht in sich selbst oder einen seiner Unterordner verschoben werden.',
         'delete_hint' => 'Die Dateien und Unterordner wandern in den übergeordneten Ordner. Es wird keine Datei gelöscht.',
     ],
     'pages' => [

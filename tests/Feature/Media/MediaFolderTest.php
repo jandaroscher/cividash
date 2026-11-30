@@ -25,6 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -123,6 +124,15 @@ class MediaFolderTest extends TestCase
         $this->assertNull($parent->fresh()->parent_id);
     }
 
+    public function test_a_folder_saved_outside_the_form_cannot_move_into_its_subfolder_either(): void
+    {
+        $parent = $this->folder('Parent');
+        $child = $this->folder('Child', $parent);
+
+        $this->expectException(ValidationException::class);
+        $parent->update(['parent_id' => $child->id]);
+    }
+
     public function test_deleting_a_folder_moves_its_files_and_subfolders_up_and_deletes_no_file(): void
     {
         $parent = $this->folder('Parent');
@@ -189,6 +199,23 @@ class MediaFolderTest extends TestCase
         $folders = collect(range(1, 12))->map(fn (int $i) => $this->folder(sprintf('Folder %02d', $i)));
 
         Livewire::test(ManageMediaFolders::class)->assertCanSeeTableRecords($folders->all(), inOrder: true);
+    }
+
+    public function test_moving_a_file_to_another_folder_in_the_picker_removes_it_from_the_open_folder(): void
+    {
+        $folder = $this->folder('Photos');
+        $other = $this->folder('Logos');
+        $media = $this->media($this->tenant, 'uploads/lake.png', $folder);
+
+        $panel = Livewire::test('curator-panel')
+            ->call('handleDirectoryChange', 'folder-'.$folder->id)
+            ->mountAction('editItem', ['item' => ['id' => $media->id]])
+            ->fillForm(['folder_id' => $other->id])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($other->id, $media->fresh()->folder_id);
+        $this->assertSame([], $panel->get('files'));
     }
 
     public function test_an_upload_into_a_folder_deleted_meanwhile_stays_at_the_top_level(): void

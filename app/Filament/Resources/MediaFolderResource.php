@@ -92,6 +92,8 @@ class MediaFolderResource extends Resource
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make()
+                    // Moving the contents up and deleting the folder succeed or fail together
+                    ->databaseTransaction()
                     ->modalDescription(__('filament.media_folders.delete_hint')),
             ])
             ->paginated(false);

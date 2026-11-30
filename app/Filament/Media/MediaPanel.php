@@ -10,6 +10,7 @@ use App\Models\Media;
 use App\Models\MediaFolder;
 use Awcodes\Curator\Components\Modals\CuratorPanel;
 use Filament\Actions\Action;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
@@ -93,9 +94,16 @@ class MediaPanel extends CuratorPanel
         return parent::addFilesAction($insertAfter)->action(function () use ($insertAfter): void {
             $media = $this->createMediaFiles();
 
-            // The folder may have been deleted since the picker opened; the files then stay at the top level
-            if ($this->folderId !== null && $media !== [] && MediaFolder::query()->whereKey($this->folderId)->exists()) {
-                Media::query()->whereKey(array_column($media, 'id'))->update(['folder_id' => $this->folderId]);
+            // The folder may have been deleted since the picker opened; the files then stay at the top level.
+            // The lock keeps it from being deleted between the check and the update.
+            $filed = $this->folderId !== null && $media !== [] && DB::transaction(function () use ($media): bool {
+                if (! MediaFolder::query()->whereKey($this->folderId)->lockForUpdate()->exists()) {
+                    return false;
+                }
+
+                return (bool) Media::query()->whereKey(array_column($media, 'id'))->update(['folder_id' => $this->folderId]);
+            });
+            if ($filed) {
                 $media = array_map(fn (array $item): array => [...$item, 'folder_id' => $this->folderId], $media);
             }
 
@@ -161,6 +169,12 @@ class MediaPanel extends CuratorPanel
                 return $record instanceof Media
                     ? [...$record->toArray(), ...collect($record->getTranslatableAttributes())->mapWithKeys(fn (string $field) => [$field => $record->getTranslations($field)])]
                     : [];
+            })
+            // A file moved to another folder leaves the one being browsed; a search result list stays as it is
+            ->after(function (): void {
+                if ($this->getSearchTerms() === []) {
+                    $this->files = $this->getFiles();
+                }
             });
     }
 }
