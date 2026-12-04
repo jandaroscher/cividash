@@ -280,6 +280,8 @@ return [
             'section_basic' => 'Basisinformationen',
             'section_header' => 'Header',
             'section_footer' => 'Footer',
+            'site_active' => 'Seite aktiv',
+            'site_active_helper' => 'Wenn deaktiviert, zeigen alle öffentlichen Seiten und eingebetteten Kacheln nur Logo, Seitenname und einen Hinweis, dass die Seite gerade nicht erreichbar ist',
             'english_translation_active' => 'Übersetzung Englisch',
             'english_translation_active_helper' => 'Wenn deaktiviert, wird der Sprachumschalter ausgeblendet und englische Routen leiten auf Deutsch um',
             'section_footer_navigation' => 'Footer-Navigation',

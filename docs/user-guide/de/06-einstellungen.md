@@ -21,6 +21,7 @@ Im Abschnitt **Basisinformationen** stehen die grundlegenden, sprachunabhängige
 | Feld | Beschreibung |
 |------|-------------|
 | **Seitenname** | Name der gesamten Installation. Erscheint u. a. im Browser-Tab-Titel und in System-E-Mails. Gilt für alle Dashboards (Tenants) gemeinsam. |
+| **Seite aktiv** | Schalter, standardmäßig an. Bei Deaktivierung zeigen alle öffentlichen Seiten und eingebetteten Kacheln dieses Dashboards nur Logo, Seitenname und den Hinweis „Die Seite ist gerade nicht erreichbar.“ auf Deutsch und Englisch. Das Admin-Backend bleibt erreichbar. |
 | **Übersetzung Englisch** | Schalter. Bei Deaktivierung wird der Sprachumschalter im Frontend ausgeblendet, und englische Routen leiten automatisch auf Deutsch um. |
 
 <!-- Screenshot: Seiteneinstellungen: Name und Mehrsprachigkeit -->

@@ -300,6 +300,8 @@ return [
             'section_basic' => 'Basic Information',
             'section_header' => 'Header',
             'section_footer' => 'Footer',
+            'site_active' => 'Site active',
+            'site_active_helper' => 'When disabled, all public pages and embedded tiles only show the logo, the site name and a note that the site is currently not available',
             'english_translation_active' => 'English Translation',
             'english_translation_active_helper' => 'When disabled, the language switcher is hidden and English routes redirect to German',
             'section_footer_navigation' => 'Footer Navigation',
