@@ -25,7 +25,8 @@ SPDX-License-Identifier: EUPL-1.2+
 <body>
     <main>
         @if($logoUrl)
-        <img src="{{ $logoUrl }}" alt="{{ $siteName }}">
+        {{-- Decorative: the site name follows as the heading. --}}
+        <img src="{{ $logoUrl }}" alt="">
         @endif
         <h1>{{ $siteName }}</h1>
         <p>Die Seite ist gerade nicht erreichbar.</p>

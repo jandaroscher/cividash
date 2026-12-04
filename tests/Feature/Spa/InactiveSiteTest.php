@@ -53,7 +53,7 @@ class InactiveSiteTest extends TestCase
         $this->get('/embed/tiles/some-tile')->assertStatus(503);
     }
 
-    public function test_inactive_site_shows_the_theme_logo(): void
+    public function test_inactive_site_shows_the_branding_logo(): void
     {
         $branding = app(BrandingSettings::class);
         $branding->logo_url = 'branding/logo.png';
@@ -62,8 +62,7 @@ class InactiveSiteTest extends TestCase
 
         $this->get('/')
             ->assertStatus(503)
-            ->assertSee('branding/logo.png', false)
-            ->assertSee('alt="Demo City Dashboard"', false);
+            ->assertSee('branding/logo.png', false);
     }
 
     public function test_inactive_site_page_works_without_a_logo(): void

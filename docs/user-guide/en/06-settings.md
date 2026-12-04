@@ -21,7 +21,7 @@ The **Basic Information** section contains the installation-wide, language-indep
 | Field | Description |
 |------|-------------|
 | **Site name** | Name of the entire installation. Appears in the browser tab title and in system emails, among other places. Shared across all dashboards (tenants). |
-| **Site active** | Toggle, on by default. When disabled, all public pages and embedded tiles of this dashboard only show the logo, the site name and the note “The page is currently not available.” in German and English. The admin panel stays available. |
+| **Site active** | Toggle, on by default. When disabled, all public pages and embedded tiles of this dashboard only show the logo, the site name and the note “The page is currently not available.” in German and English. Preview images of shared tiles are not served either. The admin panel and the data API stay available. |
 | **English Translation** | Toggle. When disabled, the language switcher is hidden in the frontend and English routes redirect to German. |
 
 <!-- Screenshot: Site settings: name and multilingual content -->
