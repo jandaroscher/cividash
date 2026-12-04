@@ -23,6 +23,9 @@ return [
         'copyright' => 'Copyright',
         'usages' => 'Verwendet in',
         'no_usages' => 'Wird nirgends verwendet.',
+        'dashboard' => 'Dashboard',
+        'uses_default_locale' => 'Leer – es wird der Text aus :locale verwendet.',
+        'uploaded_by' => 'Hochgeladen von',
         'in_use' => 'Die Datei wird noch verwendet und kann nicht gelöscht werden. Entfernen Sie sie zuerst aus den aufgeführten Inhalten.',
         'usage_types' => [
             'pages' => 'Seite',
@@ -38,6 +41,19 @@ return [
         ],
         'too_large' => 'Die Datei ist größer als :max, die dieses Feld erlaubt.',
         'unknown_reference' => 'Die Datei gehört nicht zur Mediathek dieses Dashboards.',
+    ],
+    'media_folders' => [
+        'label' => 'Ordner',
+        'plural_label' => 'Ordner',
+        'name' => 'Titel',
+        'parent' => 'Übergeordneter Ordner',
+        'top_level' => 'Oberste Ebene',
+        'none' => 'Ohne Ordner',
+        'files' => 'Dateien',
+        'move' => 'In Ordner verschieben',
+        'moved' => 'Dateien verschoben',
+        'parent_cycle' => 'Ein Ordner kann nicht in sich selbst oder einen seiner Unterordner verschoben werden.',
+        'delete_hint' => 'Die Dateien und Unterordner wandern in den übergeordneten Ordner. Es wird keine Datei gelöscht.',
     ],
     'pages' => [
         'manage_data_by_period' => [
@@ -264,6 +280,8 @@ return [
             'section_basic' => 'Basisinformationen',
             'section_header' => 'Header',
             'section_footer' => 'Footer',
+            'site_active' => 'Seite aktiv',
+            'site_active_helper' => 'Wenn deaktiviert, zeigen alle öffentlichen Seiten und eingebetteten Kacheln nur Logo, Seitenname und einen Hinweis, dass die Seite gerade nicht erreichbar ist. Admin-Backend und Daten-API bleiben erreichbar',
             'english_translation_active' => 'Übersetzung Englisch',
             'english_translation_active_helper' => 'Wenn deaktiviert, wird der Sprachumschalter ausgeblendet und englische Routen leiten auf Deutsch um',
             'section_footer_navigation' => 'Footer-Navigation',

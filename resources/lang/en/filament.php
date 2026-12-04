@@ -23,6 +23,9 @@ return [
         'copyright' => 'Copyright',
         'usages' => 'Used in',
         'no_usages' => 'Not used anywhere.',
+        'dashboard' => 'Dashboard',
+        'uses_default_locale' => 'Empty – the :locale text is used.',
+        'uploaded_by' => 'Uploaded By',
         'in_use' => 'This file is still in use and cannot be deleted. Remove it from the listed content first.',
         'usage_types' => [
             'pages' => 'Page',
@@ -38,6 +41,19 @@ return [
         ],
         'too_large' => 'The file is larger than the :max this field allows.',
         'unknown_reference' => "The file is not in this dashboard's media library.",
+    ],
+    'media_folders' => [
+        'label' => 'Folder',
+        'plural_label' => 'Folders',
+        'name' => 'Title',
+        'parent' => 'Parent folder',
+        'top_level' => 'Top level',
+        'none' => 'No folder',
+        'files' => 'Files',
+        'move' => 'Move to folder',
+        'moved' => 'Files moved',
+        'parent_cycle' => "A folder can't move into itself or one of its subfolders.",
+        'delete_hint' => 'Its files and subfolders move to the parent folder. No file is deleted.',
     ],
     'pages' => [
         'manage_data_by_period' => [
@@ -284,6 +300,8 @@ return [
             'section_basic' => 'Basic Information',
             'section_header' => 'Header',
             'section_footer' => 'Footer',
+            'site_active' => 'Site active',
+            'site_active_helper' => 'When disabled, all public pages and embedded tiles only show the logo, the site name and a note that the site is currently not available. The admin panel and the data API stay available',
             'english_translation_active' => 'English Translation',
             'english_translation_active_helper' => 'When disabled, the language switcher is hidden and English routes redirect to German',
             'section_footer_navigation' => 'Footer Navigation',

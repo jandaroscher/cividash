@@ -85,7 +85,7 @@ export default defineConfig({
     },
     {
       name: 'media-library',
-      testMatch: /media-library\.spec\.ts/,
+      testMatch: /admin\/media-[a-z]+\.spec\.ts/,
     },
     {
       name: 'admin-keycloak-sso',
@@ -110,6 +110,10 @@ export default defineConfig({
     {
       name: 'branding',
       testMatch: /branding\.spec\.ts/,
+    },
+    {
+      name: 'rate-limit',
+      testMatch: /rate-limit\.spec\.ts/,
     },
     {
       name: 'accessibility',

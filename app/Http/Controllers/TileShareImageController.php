@@ -8,6 +8,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Tile;
 use App\Services\Sharing\TileShareImage;
+use App\Settings\GeneralSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +17,8 @@ class TileShareImageController extends Controller
 {
     public function __invoke(Request $request, int $tile, TileShareImage $image): Response
     {
+        abort_unless(app(GeneralSettings::class)->site_active, 503);
+
         $tile = Tile::where('is_public', true)->findOrFail($tile);
         $locale = $request->query('locale') === 'en' ? 'en' : 'de';
 
