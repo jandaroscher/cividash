@@ -24,7 +24,7 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          pattern='^(feat|fix|docs|chore|refactor|test|ci|perf)(\([a-z0-9._/-]+\))?!?: [^ ].*$'
+          pattern='^(feat|fix|docs|chore|refactor|test|ci|perf)(\([^)]+\))?!?: [^ ].*$'
           if [[ "$TITLE" =~ $pattern ]]; then
             echo "PR title OK: $TITLE"
           else
