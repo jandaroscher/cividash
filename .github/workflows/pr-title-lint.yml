@@ -4,32 +4,30 @@
 
 name: PR title lint
 
+# The title becomes the squash commit message, so it must follow Conventional Commits.
+# Plain shell on pull_request: needs no third-party action and no pull_request_target.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
       - synchronize
       - reopened
 
-permissions:
-  pull-requests: read
+permissions: {}
 
 jobs:
   lint-pr-title:
     runs-on: ubuntu-latest
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - name: Check title format
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          types: |
-            feat
-            fix
-            docs
-            chore
-            refactor
-            test
-            ci
-            perf
-          requireScope: false
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|chore|refactor|test|ci|perf)(\([^)]+\))?!?: [^ ].*$'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "PR title OK: $TITLE"
+          else
+            echo "::error::PR title must follow Conventional Commits, e.g. 'feat(site): add X' or 'fix: repair Y'. Allowed types: feat, fix, docs, chore, refactor, test, ci, perf. Got: $TITLE"
+            exit 1
+          fi

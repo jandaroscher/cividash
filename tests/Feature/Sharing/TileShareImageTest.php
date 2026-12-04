@@ -13,6 +13,7 @@ use App\Models\Tile;
 use App\Models\TimePeriod;
 use App\Services\Sharing\TileShareImage;
 use App\Settings\BrandingSettings;
+use App\Settings\GeneralSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -131,6 +132,16 @@ class TileShareImageTest extends TestCase
         $tile->update(['is_public' => false]);
 
         $this->get("/share/tiles/{$tile->id}.png")->assertNotFound();
+    }
+
+    public function test_dashboard_switched_off_has_no_preview(): void
+    {
+        $tile = $this->tileWithValue(1);
+        $settings = app(GeneralSettings::class);
+        $settings->site_active = false;
+        $settings->save();
+
+        $this->get("/share/tiles/{$tile->id}.png")->assertStatus(503);
     }
 
     public function test_preview_shows_the_period_the_tile_card_opens_on(): void

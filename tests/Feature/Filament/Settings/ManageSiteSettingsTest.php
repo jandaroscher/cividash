@@ -105,6 +105,21 @@ class ManageSiteSettingsTest extends TestCase
         $this->assertFalse($settings->english_translation_active);
     }
 
+    public function test_site_active_saves(): void
+    {
+        Livewire::test(ManageSiteSettings::class)
+            ->assertFormSet(['site_active' => true])
+            ->fillForm([
+                'site_active' => false,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        app()->forgetInstance(GeneralSettings::class);
+        $settings = app(GeneralSettings::class);
+        $this->assertFalse($settings->site_active);
+    }
+
     public function test_block_toggle_switches_a_social_link_off_and_on(): void
     {
         $page = Livewire::test(ManageSiteSettings::class)

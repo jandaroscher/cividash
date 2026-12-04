@@ -98,6 +98,7 @@ class ManageSiteSettings extends Page implements HasForms
         // General settings (non-translatable)
         $data = [
             'site_name' => $settings->site_name,
+            'site_active' => $settings->site_active,
             'english_translation_active' => $settings->english_translation_active,
         ];
 
@@ -152,6 +153,10 @@ class ManageSiteSettings extends Page implements HasForms
                         TextInput::make('site_name')
                             ->label(__('filament.pages.manage_general.site_name'))
                             ->required(),
+                        Toggle::make('site_active')
+                            ->label(__('filament.pages.manage_site_settings.site_active'))
+                            ->helperText(__('filament.pages.manage_site_settings.site_active_helper'))
+                            ->default(true),
                         Toggle::make('english_translation_active')
                             ->label(__('filament.pages.manage_site_settings.english_translation_active'))
                             ->helperText(__('filament.pages.manage_site_settings.english_translation_active_helper'))
@@ -396,6 +401,7 @@ class ManageSiteSettings extends Page implements HasForms
         // Save GeneralSettings
         $settings = app(GeneralSettings::class);
         $settings->site_name = $data['site_name'];
+        $settings->site_active = $data['site_active'] ?? true;
         $settings->english_translation_active = $data['english_translation_active'] ?? true;
         $settings->save();
 
