@@ -306,7 +306,9 @@ class ManageSiteSettings extends Page implements HasForms
                 ])
                 ->default('page')
                 ->required()
-                ->live(),
+                ->live()
+                // Label and URL are kept while hidden, so drop them to avoid saving the other type's values.
+                ->afterStateUpdated(fn ($set) => [$set('page_id', null), $set('label', null), $set('url', null)]),
 
             Select::make('page_id')
                 ->label(__('filament.pages.manage_footer.page'))
@@ -605,16 +607,22 @@ class ManageSiteSettings extends Page implements HasForms
                     $existingItem = $existingItems[$index];
 
                     if (isset($existingItem['label']) && is_array($existingItem['label'])) {
-                        if (! isset($item['label']) || ! is_array($item['label'])) {
+                        if (! isset($item['label'])) {
                             $item['label'] = $existingItem['label'];
+                        } elseif (! is_array($item['label'])) {
+                            // The form holds only the active locale's value; it must win over the stored one.
+                            $item['label'] = [...$existingItem['label'], $locale => (string) $item['label']];
                         } else {
                             $item['label'] = array_merge($existingItem['label'], $item['label']);
                         }
                     }
 
                     if (isset($existingItem['url']) && is_array($existingItem['url'])) {
-                        if (! isset($item['url']) || ! is_array($item['url'])) {
+                        if (! isset($item['url'])) {
                             $item['url'] = $existingItem['url'];
+                        } elseif (! is_array($item['url'])) {
+                            // The form holds only the active locale's value; it must win over the stored one.
+                            $item['url'] = [...$existingItem['url'], $locale => (string) $item['url']];
                         } else {
                             $item['url'] = array_merge($existingItem['url'], $item['url']);
                         }

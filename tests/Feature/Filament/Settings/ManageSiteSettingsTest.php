@@ -344,6 +344,70 @@ class ManageSiteSettingsTest extends TestCase
         $this->assertNotEmpty($item['url'][$locale] ?? null);
     }
 
+    public function test_edited_label_wins_over_stored_label_when_both_languages_have_items(): void
+    {
+        Navigation::withoutGlobalScope('tenant')->create([
+            'tenant_id' => $this->tenant->id,
+            'navigation_items' => array_fill_keys(['de', 'en'], [[
+                'type' => 'manual',
+                'label' => ['de' => 'Alt', 'en' => 'Old'],
+                'url' => ['de' => 'https://example.org/alt', 'en' => 'https://example.org/old'],
+                'children' => [],
+            ]]),
+            'dropdown_enabled' => true,
+        ]);
+
+        $component = Livewire::test(ManageSiteSettings::class);
+        $key = array_key_first($component->get('data.navigation_items'));
+
+        $component
+            ->set("data.navigation_items.{$key}.label", 'Neu')
+            ->set("data.navigation_items.{$key}.url", 'https://example.org/neu')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $locale = app()->getLocale();
+        $other = $locale === 'de' ? 'en' : 'de';
+        $item = Navigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
+            ->getTranslation('navigation_items', $locale)[0];
+
+        $this->assertSame('Neu', $item['label'][$locale]);
+        $this->assertSame('https://example.org/neu', $item['url'][$locale]);
+        $this->assertSame($other === 'de' ? 'Alt' : 'Old', $item['label'][$other]);
+    }
+
+    public function test_switching_a_manual_item_to_a_page_drops_the_manual_url(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
+
+        Navigation::withoutGlobalScope('tenant')->create([
+            'tenant_id' => $this->tenant->id,
+            'navigation_items' => array_fill_keys(['de', 'en'], [[
+                'type' => 'manual',
+                'label' => ['de' => 'Extern', 'en' => 'External'],
+                'url' => ['de' => 'https://manual.test', 'en' => 'https://manual.test'],
+                'children' => [],
+            ]]),
+            'dropdown_enabled' => true,
+        ]);
+
+        $component = Livewire::test(ManageSiteSettings::class);
+        $key = array_key_first($component->get('data.navigation_items'));
+
+        $component
+            ->set("data.navigation_items.{$key}.type", 'page')
+            ->set("data.navigation_items.{$key}.page_id", $page->id)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $locale = app()->getLocale();
+        $item = Navigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
+            ->getTranslation('navigation_items', $locale)[0];
+
+        $this->assertSame('page', $item['type']);
+        $this->assertSame($page->getUrl(['locale' => $locale]), $item['url'][$locale]);
+    }
+
     public function test_only_admins_can_access(): void
     {
         $nonAdmin = User::factory()->create(['is_admin' => false]);

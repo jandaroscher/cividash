@@ -31,7 +31,9 @@ trait HasNavigationItemSchema
                 ])
                 ->default('page')
                 ->required()
-                ->reactive(),
+                ->reactive()
+                // Label and URL are kept while hidden, so drop them to avoid saving the other type's values.
+                ->afterStateUpdated(fn ($set) => [$set('page_id', null), $set('label', null), $set('url', null)]),
 
             Select::make('page_id')
                 ->label(__('filament.pages.manage_header.page'))
