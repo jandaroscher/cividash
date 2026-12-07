@@ -376,16 +376,17 @@ class ManageSiteSettingsTest extends TestCase
         $this->assertSame($other === 'de' ? 'Alt' : 'Old', $item['label'][$other]);
     }
 
-    public function test_switching_a_manual_item_to_a_page_drops_the_manual_url(): void
+    public function test_switching_the_item_type_back_does_not_keep_manual_values(): void
     {
         $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
 
         Navigation::withoutGlobalScope('tenant')->create([
             'tenant_id' => $this->tenant->id,
             'navigation_items' => array_fill_keys(['de', 'en'], [[
-                'type' => 'manual',
-                'label' => ['de' => 'Extern', 'en' => 'External'],
-                'url' => ['de' => 'https://manual.test', 'en' => 'https://manual.test'],
+                'type' => 'page',
+                'page_id' => $page->id,
+                'label' => ['de' => 'Kontakt', 'en' => 'Contact'],
+                'url' => ['de' => '/kontakt', 'en' => '/en/contact'],
                 'children' => [],
             ]]),
             'dropdown_enabled' => true,
@@ -395,17 +396,35 @@ class ManageSiteSettingsTest extends TestCase
         $key = array_key_first($component->get('data.navigation_items'));
 
         $component
+            ->set("data.navigation_items.{$key}.type", 'manual')
+            ->set("data.navigation_items.{$key}.label", 'Extern')
+            ->set("data.navigation_items.{$key}.url", 'https://manual.test')
             ->set("data.navigation_items.{$key}.type", 'page')
-            ->set("data.navigation_items.{$key}.page_id", $page->id)
             ->call('save')
-            ->assertHasNoFormErrors();
+            ->assertHasFormErrors(["navigation_items.{$key}.page_id" => 'required']);
 
-        $locale = app()->getLocale();
         $item = Navigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
-            ->getTranslation('navigation_items', $locale)[0];
+            ->getTranslation('navigation_items', app()->getLocale())[0];
 
-        $this->assertSame('page', $item['type']);
-        $this->assertSame($page->getUrl(['locale' => $locale]), $item['url'][$locale]);
+        $this->assertNotSame('https://manual.test', $item['url'][app()->getLocale()]);
+    }
+
+    public function test_switching_the_footer_item_type_back_does_not_keep_manual_values(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
+
+        $component = Livewire::test(ManageSiteSettings::class)
+            ->fillForm(['footer_navigation_items' => [['type' => 'page', 'page_id' => null]]]);
+        $key = array_key_first($component->get('data.footer_navigation_items'));
+
+        $component
+            ->set("data.footer_navigation_items.{$key}.page_id", $page->id)
+            ->set("data.footer_navigation_items.{$key}.type", 'manual')
+            ->set("data.footer_navigation_items.{$key}.label", 'Extern')
+            ->set("data.footer_navigation_items.{$key}.url", 'https://manual.test')
+            ->set("data.footer_navigation_items.{$key}.type", 'page')
+            ->call('save')
+            ->assertHasFormErrors(["footer_navigation_items.{$key}.page_id" => 'required']);
     }
 
     public function test_only_admins_can_access(): void
