@@ -106,6 +106,7 @@ return [
                 'delete' => 'Delete',
                 'unchanged' => 'Unchanged',
                 'errors_heading' => 'Errors (:count)',
+                'row' => 'Row :row',
                 'warnings_heading' => 'Warnings (:count)',
                 'more_errors' => '… and :count more errors.',
             ],
@@ -124,7 +125,7 @@ return [
                 'plural_model_label' => 'import runs',
             ],
             'modes' => [
-                'dry_run' => 'Dry run',
+                'dry_run' => 'Dry-run',
                 'commit' => 'Commit',
             ],
             'statuses' => [
@@ -146,6 +147,7 @@ return [
             'show_server_time' => 'Show server time',
             'stats_section' => 'Statistics',
             'made_with_text' => 'Made with text',
+            'made_with_text_placeholder' => 'Made with ❤️ in Demo City',
         ],
         'dashboard_overview' => [
             'title' => 'Overview',

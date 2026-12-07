@@ -92,7 +92,7 @@ SPDX-License-Identifier: EUPL-1.2+
                                 <li class="px-4 py-3">
                                     <div class="flex flex-wrap items-center gap-2 mb-1">
                                         @if (isset($error['row']) && $error['row'] !== null)
-                                            <span class="inline-flex items-center rounded bg-danger-600/10 dark:bg-danger-400/15 px-2 py-0.5 text-xs font-mono font-semibold text-danger-700 dark:text-danger-200">Row {{ $error['row'] }}</span>
+                                            <span class="inline-flex items-center rounded bg-danger-600/10 dark:bg-danger-400/15 px-2 py-0.5 text-xs font-mono font-semibold text-danger-700 dark:text-danger-200">{{ __('filament.pages.data_import.result.row', ['row' => $error['row']]) }}</span>
                                         @endif
                                         <span class="font-mono text-xs font-semibold text-danger-700 dark:text-danger-200">{{ $error['code'] }}</span>
                                         <span class="font-mono text-xs text-gray-600 dark:text-gray-300">@ {{ $error['path'] }}</span>

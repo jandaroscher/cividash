@@ -43,7 +43,7 @@ class DataImportTest extends TestCase
     public function test_empty_import_history_is_labelled_in_german(): void
     {
         Livewire::test(DataImport::class)
-            ->assertSee('Keine Importläufe')
+            ->assertSee('Keine Import-Läufe')
             ->assertDontSee('import runs');
     }
 
