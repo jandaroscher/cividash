@@ -120,6 +120,16 @@ return [
                 'errors' => 'Fehler',
                 'duration' => 'Dauer',
                 'user' => 'Benutzer',
+                'model_label' => 'Importlauf',
+                'plural_model_label' => 'Importläufe',
+            ],
+            'modes' => [
+                'dry_run' => 'Dry-Run',
+                'commit' => 'Import',
+            ],
+            'statuses' => [
+                'success' => 'Erfolgreich',
+                'failed' => 'Fehlgeschlagen',
             ],
         ],
         'manage_header' => [

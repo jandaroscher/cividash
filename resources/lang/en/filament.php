@@ -120,6 +120,16 @@ return [
                 'errors' => 'Errors',
                 'duration' => 'Duration',
                 'user' => 'User',
+                'model_label' => 'import run',
+                'plural_model_label' => 'import runs',
+            ],
+            'modes' => [
+                'dry_run' => 'Dry run',
+                'commit' => 'Commit',
+            ],
+            'statuses' => [
+                'success' => 'Success',
+                'failed' => 'Failed',
             ],
         ],
         'manage_dashboard' => [

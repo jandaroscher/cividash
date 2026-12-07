@@ -33,7 +33,7 @@ SPDX-License-Identifier: EUPL-1.2+
     @if ($lastResult)
         <x-filament::section
             :heading="$lastResult['status'] === 'success'
-                ? __('filament.pages.data_import.result.heading_success', ['mode' => $lastResultMode])
+                ? __('filament.pages.data_import.result.heading_success', ['mode' => __('filament.pages.data_import.modes.' . $lastResultMode)])
                 : __('filament.pages.data_import.result.heading_failed')"
             :description="__('filament.pages.data_import.result.duration', ['ms' => $lastResult['duration_ms']])"
             :icon="$lastResult['status'] === 'success' ? 'heroicon-o-check-circle' : 'heroicon-o-exclamation-circle'"
