@@ -75,13 +75,18 @@ trait HasNavigationItemSchema
                 ->label(__('filament.pages.manage_header.label'))
                 ->required(fn ($get) => $get('type') === 'manual')
                 ->visible(fn ($get) => $get('type') === 'manual')
+                // Page items get label and URL from the selected page; keep them in state although the field is hidden.
+                ->dehydratedWhenHidden()
                 ->reactive(),
 
             TextInput::make('url')
                 ->label(__('filament.pages.manage_header.url'))
-                ->url()
+                // Page items store a relative path, so only manual links must be absolute.
+                ->url(fn ($get) => $get('type') === 'manual')
                 ->required(fn ($get) => $get('type') === 'manual')
                 ->visible(fn ($get) => $get('type') === 'manual')
+                // Page items get label and URL from the selected page; keep them in state although the field is hidden.
+                ->dehydratedWhenHidden()
                 ->reactive(),
         ];
     }
