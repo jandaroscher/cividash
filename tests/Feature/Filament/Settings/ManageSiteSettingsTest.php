@@ -9,6 +9,7 @@ namespace Tests\Feature\Filament\Settings;
 use App\Filament\Pages\ManageSiteSettings;
 use App\Models\FooterNavigation;
 use App\Models\Navigation;
+use App\Models\Page;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\GeneralSettings;
@@ -253,6 +254,177 @@ class ManageSiteSettingsTest extends TestCase
                 'columns' => 4,
                 'social_links_enabled' => false,
             ]);
+    }
+
+    public function test_collapsed_page_item_shows_its_label(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id]);
+
+        Navigation::withoutGlobalScope('tenant')->create([
+            'tenant_id' => $this->tenant->id,
+            'navigation_items' => array_fill_keys(['de', 'en'], [[
+                'type' => 'page',
+                'page_id' => $page->id,
+                'label' => ['de' => 'Kontaktseite im Menü', 'en' => 'Contact in menu'],
+                'url' => ['de' => '/kontakt', 'en' => '/en/contact'],
+            ]]),
+            'dropdown_enabled' => true,
+        ]);
+
+        Livewire::test(ManageSiteSettings::class)
+            ->assertSee(app()->getLocale() === 'de' ? 'Kontaktseite im Menü' : 'Contact in menu');
+    }
+
+    public function test_saving_keeps_label_and_url_of_existing_page_items(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
+        $item = [
+            'type' => 'page',
+            'page_id' => $page->id,
+            'label' => ['de' => 'Kontakt', 'en' => 'Contact'],
+            'url' => ['de' => '/kontakt', 'en' => '/en/contact'],
+        ];
+
+        Navigation::withoutGlobalScope('tenant')->create([
+            'tenant_id' => $this->tenant->id,
+            'navigation_items' => array_fill_keys(['de', 'en'], [$item]),
+            'dropdown_enabled' => true,
+        ]);
+
+        Livewire::test(ManageSiteSettings::class)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $saved = Navigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
+            ->getTranslation('navigation_items', app()->getLocale())[0];
+
+        $this->assertSame($item['label'], $saved['label']);
+        $this->assertSame($item['url'], $saved['url']);
+    }
+
+    public function test_new_page_item_keeps_label_and_url_on_save(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
+
+        $component = Livewire::test(ManageSiteSettings::class)
+            ->fillForm(['navigation_items' => [['type' => 'page', 'page_id' => null, 'children' => []]]]);
+        $key = array_key_first($component->get('data.navigation_items'));
+
+        $component
+            ->set("data.navigation_items.{$key}.page_id", $page->id)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $item = Navigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
+            ->getTranslation('navigation_items', app()->getLocale())[0];
+
+        $locale = app()->getLocale();
+        $this->assertSame($page->getTranslation('title', $locale, false) ?: $page->getTranslation('title', 'de'), $item['label'][$locale] ?? null);
+        $this->assertNotEmpty($item['url'][$locale] ?? null);
+    }
+
+    public function test_new_footer_page_item_keeps_label_and_url_on_save(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
+
+        $component = Livewire::test(ManageSiteSettings::class)
+            ->fillForm(['footer_navigation_items' => [['type' => 'page', 'page_id' => null]]]);
+        $key = array_key_first($component->get('data.footer_navigation_items'));
+
+        $component
+            ->set("data.footer_navigation_items.{$key}.page_id", $page->id)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $locale = app()->getLocale();
+        $item = FooterNavigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
+            ->getTranslation('footer_navigation_items', $locale)[0];
+
+        $this->assertSame($page->getTranslation('title', $locale, false) ?: $page->getTranslation('title', 'de'), $item['label'][$locale] ?? null);
+        $this->assertNotEmpty($item['url'][$locale] ?? null);
+    }
+
+    public function test_edited_label_wins_over_stored_label_when_both_languages_have_items(): void
+    {
+        Navigation::withoutGlobalScope('tenant')->create([
+            'tenant_id' => $this->tenant->id,
+            'navigation_items' => array_fill_keys(['de', 'en'], [[
+                'type' => 'manual',
+                'label' => ['de' => 'Alt', 'en' => 'Old'],
+                'url' => ['de' => 'https://example.org/alt', 'en' => 'https://example.org/old'],
+                'children' => [],
+            ]]),
+            'dropdown_enabled' => true,
+        ]);
+
+        $component = Livewire::test(ManageSiteSettings::class);
+        $key = array_key_first($component->get('data.navigation_items'));
+
+        $component
+            ->set("data.navigation_items.{$key}.label", 'Neu')
+            ->set("data.navigation_items.{$key}.url", 'https://example.org/neu')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $locale = app()->getLocale();
+        $other = $locale === 'de' ? 'en' : 'de';
+        $item = Navigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
+            ->getTranslation('navigation_items', $locale)[0];
+
+        $this->assertSame('Neu', $item['label'][$locale]);
+        $this->assertSame('https://example.org/neu', $item['url'][$locale]);
+        $this->assertSame($other === 'de' ? 'Alt' : 'Old', $item['label'][$other]);
+    }
+
+    public function test_switching_the_item_type_back_does_not_keep_manual_values(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
+
+        Navigation::withoutGlobalScope('tenant')->create([
+            'tenant_id' => $this->tenant->id,
+            'navigation_items' => array_fill_keys(['de', 'en'], [[
+                'type' => 'page',
+                'page_id' => $page->id,
+                'label' => ['de' => 'Kontakt', 'en' => 'Contact'],
+                'url' => ['de' => '/kontakt', 'en' => '/en/contact'],
+                'children' => [],
+            ]]),
+            'dropdown_enabled' => true,
+        ]);
+
+        $component = Livewire::test(ManageSiteSettings::class);
+        $key = array_key_first($component->get('data.navigation_items'));
+
+        $component
+            ->set("data.navigation_items.{$key}.type", 'manual')
+            ->set("data.navigation_items.{$key}.label", 'Extern')
+            ->set("data.navigation_items.{$key}.url", 'https://manual.test')
+            ->set("data.navigation_items.{$key}.type", 'page')
+            ->call('save')
+            ->assertHasFormErrors(["navigation_items.{$key}.page_id" => 'required']);
+
+        $item = Navigation::withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->first()
+            ->getTranslation('navigation_items', app()->getLocale())[0];
+
+        $this->assertNotSame('https://manual.test', $item['url'][app()->getLocale()]);
+    }
+
+    public function test_switching_the_footer_item_type_back_does_not_keep_manual_values(): void
+    {
+        $page = Page::factory()->create(['tenant_id' => $this->tenant->id, 'is_public' => true]);
+
+        $component = Livewire::test(ManageSiteSettings::class)
+            ->fillForm(['footer_navigation_items' => [['type' => 'page', 'page_id' => null]]]);
+        $key = array_key_first($component->get('data.footer_navigation_items'));
+
+        $component
+            ->set("data.footer_navigation_items.{$key}.page_id", $page->id)
+            ->set("data.footer_navigation_items.{$key}.type", 'manual')
+            ->set("data.footer_navigation_items.{$key}.label", 'Extern')
+            ->set("data.footer_navigation_items.{$key}.url", 'https://manual.test')
+            ->set("data.footer_navigation_items.{$key}.type", 'page')
+            ->call('save')
+            ->assertHasFormErrors(["footer_navigation_items.{$key}.page_id" => 'required']);
     }
 
     public function test_only_admins_can_access(): void
