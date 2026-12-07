@@ -50,10 +50,10 @@ Above the group list sits the **Overview** entry — the admin panel's home scre
 
 | Group | Contains | Access |
 |-------|----------|--------|
-| **Content** | Pages, Tiles, Media library | All |
+| **Content** | Pages, Tiles, Media Library | All |
 | **Data** | Time periods | All |
 | **Categories** | Category groups, Categories | All |
-| **Settings** | Site settings, Theme, Themes, Dashboard configuration, API Keys, Data import, Visitor Statistics | Admin only |
+| **Settings** | Site Settings, Theme, Themes, Dashboard Configuration, API Keys, Data Import, Visitor Statistics | Admin only |
 | **System** | User management | Admin only |
 
 Areas that require an admin role are not visible to editor accounts (see [Chapter 7, Roles and Permissions](07-roles-and-permissions.md)).
