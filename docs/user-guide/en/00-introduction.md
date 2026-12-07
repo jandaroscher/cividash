@@ -1,6 +1,6 @@
 # User Guide
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-07
 
 ---
 

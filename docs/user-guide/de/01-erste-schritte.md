@@ -50,10 +50,10 @@ Die Seitenleiste lässt sich auf Desktop-Geräten über das Pfeil-Symbol oben ei
 
 | Gruppe | Enthält | Zugriff |
 |--------|---------|---------|
-| **Inhalte** | Seiten, Kacheln | Alle |
+| **Inhalte** | Seiten, Kacheln, Mediathek | Alle |
 | **Daten** | Zeiträume | Alle |
 | **Kategorien** | Kategorie-Gruppen, Kategorien | Alle |
-| **Einstellungen** | Seiteneinstellungen, Theme, Dashboard-Konfiguration, API-Schlüssel, Datenimport | Nur Admin |
+| **Einstellungen** | Seiteneinstellungen, Theme, Themes, Dashboard-Konfiguration, API Keys, Datenimport, Besucherstatistik | Nur Admin |
 | **System** | Benutzerverwaltung | Nur Admin |
 
 Bereiche, die eine Admin-Rolle erfordern, sind für Redaktions-Accounts nicht sichtbar (siehe [Kapitel 7, Rollen und Berechtigungen](07-rollen-und-berechtigungen.md)).
@@ -107,7 +107,7 @@ Eine übergreifende Suche über alle Bereiche gibt es nicht. Stattdessen besitzt
 
 Das eigene Profil ist über das **Profilmenü** oben rechts im Header erreichbar (Eintrag **Profil**). Die Seite gliedert sich in drei Abschnitte.
 
-<!-- Screenshot: Profilseite mit den Abschnitten „Profilinformationen" und „Passwort ändern" -->
+<!-- Screenshot: Profilseite mit den Abschnitten „Profilinformationen", „Passwort ändern" und „Zwei-Faktor-Anmeldung" -->
 ![Profil bearbeiten](../assets/screenshots/de/01-profil-bearbeiten.png)
 
 **Profilinformationen:**
@@ -162,9 +162,9 @@ Der Begriff „Sprache" hat im Adminbereich zwei getrennte Bedeutungen. Beide si
 
 ### Oberflächensprache
 
-Die Sprache der Oberfläche (Menüs, Buttons, Labels) lässt sich jederzeit über den **Sprachenwechsler** oben rechts im Header umstellen — ein Klick auf das Kürzel (**DE**/**EN**) öffnet die Auswahl.
+Die Sprache der Oberfläche (Menüs, Buttons, Labels) lässt sich jederzeit über den **Sprachenwechsler** oben rechts im Header umstellen — ein Klick auf das Übersetzungssymbol öffnet die Auswahl **Deutsch**/**Englisch**.
 
-<!-- Screenshot: Sprachenwechsler im Header mit geöffneter DE/EN-Auswahl -->
+<!-- Screenshot: Sprachenwechsler im Header mit geöffneter Sprachauswahl -->
 ![Sprache umschalten](../assets/screenshots/de/01-sprache-umschalten.png)
 
 Die Auswahl wird zugleich als **Backend-Sprache** im Profil gespeichert (siehe [Kapitel 1.4, Profil bearbeiten](01-erste-schritte.md#14-profil-bearbeiten-name-avatar-sprache-passwort)) und bleibt so bei der nächsten Anmeldung erhalten.

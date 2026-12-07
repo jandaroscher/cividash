@@ -43,7 +43,7 @@ Das Header-Menü wird auf der Seite **Seiteneinstellungen** im Abschnitt **Heade
 
 Elemente lassen sich per Drag-Handle (**Verschieben**) neu anordnen; die Reihenfolge im Formular entspricht der Reihenfolge im Frontend-Header.
 
-<!-- Screenshot: Seiteneinstellungen — Header-Abschnitt mit einem Navigations-Element vom Typ Externer Link -->
+<!-- Screenshot: Seiteneinstellungen — Header-Abschnitt mit einem Navigations-Element vom Typ Seite -->
 ![Navigation: Header-Navigations-Element](../assets/screenshots/de/06-navigation.png)
 
 **Wirkung im Frontend:** Die Navigations-Elemente erscheinen in dieser Reihenfolge im Haupt-Header des öffentlichen Dashboards; Untermenü-Elemente werden als Dropdown unter ihrem übergeordneten Element angezeigt.
@@ -347,7 +347,7 @@ Die Übersicht zeigt jeden Account mit E-Mail-Adresse, Name, zugewiesenen Dashbo
 
 #### 6.2.1.2 Neuen Benutzer anlegen
 
-Beim Anlegen eines Kontos legt das Feld **Rolle** fest, ob der Account **Admin** oder **Redaktion** ist. Bei Rolle **Redaktion** wird zusätzlich das Pflichtfeld **Dashboard-Freigaben** eingeblendet — eine Mehrfachauswahl der Dashboards, auf die dieser Account Zugriff erhält.
+Beim Anlegen eines Kontos legt das Feld **Rolle** fest, ob der Account Admin- oder Redaktionsrechte erhält (Auswahl **Administrator** bzw. **Redakteur**). Bei Rolle **Redakteur** wird zusätzlich das Pflichtfeld **Dashboard-Freigaben** eingeblendet — eine Mehrfachauswahl der Dashboards, auf die dieser Account Zugriff erhält.
 
 <!-- Screenshot: Formular "Benutzer erstellen" — Abschnitt Rolle & Dashboard-Freigaben mit Rolle Redakteur -->
 ![Benutzerformular: Rolle und Dashboard-Freigaben](../assets/screenshots/de/07-benutzer-rolle-formular.png)

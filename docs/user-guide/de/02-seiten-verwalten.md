@@ -83,12 +83,12 @@ Kombiniert eine **Überschrift**, formatierbaren **Text** und ein **Bild** (mit 
 
 ### 2.4.3 Slider (Bildkarussell mit Links)
 
-Ein Slider besteht aus einer optionalen **Überschrift** und beliebig vielen **Slider-Elementen**. Jedes Element hat **Titel**, **Beschreibung**, **Bild** (mit Bildtitel, Alt-Text und Copyright, siehe [Kapitel 5.3](05-bilder-und-dateien.md#53-alt-texte-und-barrierefreiheit)), **Link URL** und **Link Text**.
+Ein Slider besteht aus einer optionalen **Überschrift** und beliebig vielen **Slider Items**. Jedes Item hat **Titel**, **Beschreibung**, **Bild** (mit Bildtitel, Alt-Text und Copyright, siehe [Kapitel 5.3](05-bilder-und-dateien.md#53-alt-texte-und-barrierefreiheit)), **Link URL** und **Link Text**.
 
-<!-- Screenshot: Slider-Block mit einem ausgefüllten Slider-Element (Titel, Beschreibung, Link) -->
+<!-- Screenshot: Slider-Block mit einem ausgefüllten Slider Item (Titel, Beschreibung, Link) -->
 ![Slider-Block](../assets/screenshots/de/02-block-slider.png)
 
-**Wirkung im Frontend:** Jedes Slider-Element erscheint als eigene Karte mit Bild, Titel, Beschreibung und einem Link-Button (Beschriftung aus **Link Text**).
+**Wirkung im Frontend:** Jedes Slider Item erscheint als eigene Karte mit Bild, Titel, Beschreibung und einem Link-Button (Beschriftung aus **Link Text**).
 
 ![Slider im Frontend](../assets/screenshots/de/02-frontend-slider.png)
 

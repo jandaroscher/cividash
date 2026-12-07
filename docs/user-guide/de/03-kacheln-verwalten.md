@@ -98,10 +98,10 @@ Zuerst die **Zeitgranularität** wählen: `Jahr`, `Quartal`, `Monat`, `Woche` od
 
 | Feld | Beschreibung |
 |------|-------------|
-| **Label** | Bezeichnung der Kennzahl, erscheint im Frontend |
-| **Metric Key** | Technischer Schlüssel, wird aus dem Label automatisch abgeleitet (schreibgeschützt) |
+| **Bezeichnung** | Name der Kennzahl, erscheint im Frontend |
+| **Kennzahl-Schlüssel** | Technischer Schlüssel, wird aus der Bezeichnung automatisch abgeleitet (schreibgeschützt) |
 | **Einheit** | Freitext, z. B. „km", „t CO₂", „%" |
-| **Indikatortyp** | `Klein` oder `Groß` — steuert die Darstellungsgröße der Kennzahl auf der Kachel |
+| **Indikator-Typ** | `Klein` oder `Groß` — steuert die Darstellungsgröße der Kennzahl auf der Kachel |
 | **Icon** | Optionales Bild aus der Mediathek für die Kennzahl |
 
 Innerhalb jeder Kennzahl folgt eine zweite Ebene **Zeitraumwerte**: die eigentlichen Messwerte je Zeitraum. Über **Zu Zeitraumwerten hinzufügen** einen Wert ergänzen:
