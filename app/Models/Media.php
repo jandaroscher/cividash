@@ -12,6 +12,7 @@ use App\Services\Media\MediaLibrary;
 use Awcodes\Curator\Models\Media as CuratorMedia;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 use Spatie\Translatable\HasTranslations;
 
 /**
@@ -97,6 +98,8 @@ class Media extends CuratorMedia
      */
     public static function uniqueName(string $disk, ?string $directory, string $name, ?string $ext = null, mixed $exceptKey = null): string
     {
+        // A name of only symbols or non-Latin letters slugs to nothing; a long one would overflow the 255-character path column
+        $name = $name === '' ? Str::lower((string) Str::ulid()) : rtrim(mb_strcut($name, 0, 150), '-');
         $candidate = $name;
         for ($count = 1; static::isNameTaken($disk, $directory, $candidate, $ext, $exceptKey); $count++) {
             $candidate = "{$name}-{$count}";

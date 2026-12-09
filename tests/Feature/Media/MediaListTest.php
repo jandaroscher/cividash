@@ -93,10 +93,12 @@ class MediaListTest extends TestCase
             // Clearing the sort, as the header's direction toggle does after "descending", keeps newest first
             ->set('tableSort', null)
             ->assertSet('tableSort', 'created_at:desc')
+            // The header toggles between the two directions instead of clearing the sort
             ->call('sortTable', 'created_at')
-            ->assertSet('tableSort', 'created_at:desc')
-            ->set('tableSort', 'created_at:asc')
-            ->assertCanSeeTableRecords([$older, $newer], inOrder: true);
+            ->assertSet('tableSort', 'created_at:asc')
+            ->assertCanSeeTableRecords([$older, $newer], inOrder: true)
+            ->call('sortTable', 'created_at')
+            ->assertSet('tableSort', 'created_at:desc');
     }
 
     public function test_a_file_url_is_absolute_on_the_host_the_editor_signed_in_through(): void
@@ -137,6 +139,22 @@ class MediaListTest extends TestCase
             Media::orderBy('id')->pluck('path')->all(),
         );
         $this->assertSame(['Original', 'Original', 'Original'], Media::orderBy('id')->get()->map->getTranslation('title', 'de')->all());
+    }
+
+    public function test_a_file_name_without_latin_letters_or_far_too_long_still_gets_a_usable_path(): void
+    {
+        foreach (['日本語.png', str_repeat('bericht ', 60).'.png'] as $name) {
+            Livewire::test(CreateMedia::class)
+                ->set('data.file', UploadedFile::fake()->image($name))
+                ->call('create')
+                ->assertHasNoFormErrors();
+        }
+
+        [$symbols, $long] = Media::orderBy('id')->get()->all();
+        $this->assertMatchesRegularExpression('#/[0-9a-z]{26}\.png$#', $symbols->path);
+        $this->assertLessThanOrEqual(255, strlen($long->path));
+        $this->assertStringStartsWith('bericht-bericht', $long->name);
+        Storage::disk('public')->assertExists([$symbols->path, $long->path]);
     }
 
     public function test_upload_multiple_counts_up_past_taken_names_and_its_own_files(): void

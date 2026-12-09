@@ -61,6 +61,16 @@ class ListMedia extends CuratorListMedia
         parent::updatedTableSort();
     }
 
+    /** A header click after "descending" turns to "ascending" rather than to no sort, which would fall back to the default. */
+    public function sortTable(?string $column = null, ?string $direction = null): void
+    {
+        if ($direction === null && $column !== null && $this->tableSort === "{$column}:desc") {
+            $direction = 'asc';
+        }
+
+        parent::sortTable($column, $direction);
+    }
+
     protected function currentFolder(): ?MediaFolder
     {
         return $this->openFolder ??= $this->folder === null ? null : MediaFolder::query()->find($this->folder);
