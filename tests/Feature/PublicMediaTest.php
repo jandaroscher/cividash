@@ -57,19 +57,27 @@ class PublicMediaTest extends TestCase
     {
         $requests = [];
         $handler = new MockHandler;
-        $handler->append(function (CommandInterface $command) use (&$requests) {
+        $record = function (CommandInterface $command) use (&$requests) {
             $requests[] = $command;
 
             return new Result([]);
-        });
+        };
+        $handler->append($record, $record, $record, $record);
         $disk = Storage::build(array_merge($this->s3PublicDiskConfig(), ['handler' => $handler]));
 
         $this->assertTrue($disk->put('tiles/icon.json', '{}', 'public'));
+        $this->assertTrue($disk->move('tiles/icon.json', 'tiles/renamed.json'));
 
         // Buckets with ACLs disabled or public access blocked (the AWS default) reject
         // public-read, so the upload would fail; media is served by the app instead.
-        $this->assertSame('PutObject', $requests[0]->getName());
-        $this->assertSame('bucket-owner-full-control', $requests[0]['ACL']);
+        // Moves must not need s3:GetObjectAcl, which such buckets may not grant.
+        $writes = array_values(array_filter(
+            $requests,
+            fn (CommandInterface $command) => in_array($command->getName(), ['PutObject', 'CopyObject', 'GetObjectAcl'], true),
+        ));
+        $this->assertSame(['PutObject', 'CopyObject'], array_map(fn ($command) => $command->getName(), $writes));
+        $this->assertSame('bucket-owner-full-control', $writes[0]['ACL']);
+        $this->assertSame('bucket-owner-full-control', $writes[1]['ACL']);
     }
 
     /** The public disk as configured with PUBLIC_DISK_DRIVER=s3, with dummy credentials. */

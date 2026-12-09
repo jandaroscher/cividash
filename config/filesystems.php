@@ -64,6 +64,8 @@ return [
             // so send the one canned ACL they accept. Public reads come from the app or a
             // bucket policy, not from object ACLs.
             'options' => env('PUBLIC_DISK_DRIVER', 'local') === 's3' ? ['ACL' => 'bucket-owner-full-control'] : [],
+            // Copies would otherwise read the source's ACL first (GetObjectAcl) to repeat it.
+            'retain_visibility' => false,
             'throw' => false,
             // Without this a rejected upload leaves no trace in the log.
             'report' => true,
