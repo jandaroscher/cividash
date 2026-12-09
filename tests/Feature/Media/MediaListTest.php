@@ -112,11 +112,11 @@ class MediaListTest extends TestCase
     public function test_searching_the_library_and_the_picker_ignores_letter_case(): void
     {
         $report = $this->media('uploads/report.pdf', ['de' => 'Jahresbericht', 'en' => 'Annual Report']);
-        $report->forceFill(['caption' => 'Haushalt Regensburg'])->saveQuietly();
+        $report->forceFill(['caption' => 'Haushalt Musterstadt'])->saveQuietly();
         $other = $this->media('uploads/other.pdf', ['de' => 'Sonstiges']);
         $panel = Livewire::test('curator-panel');
 
-        foreach (['jahresBERICHT', 'ANNUAL report', 'regensburg', 'HAUSHALT'] as $search) {
+        foreach (['jahresBERICHT', 'ANNUAL report', 'musterstadt', 'HAUSHALT'] as $search) {
             Livewire::test(ListMedia::class)->searchTable($search)
                 ->assertCanSeeTableRecords([$report])
                 ->assertCanNotSeeTableRecords([$other]);
