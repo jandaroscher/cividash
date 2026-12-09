@@ -20,10 +20,10 @@ class ToggleColorTest extends TestCase
         $panel->boot();
 
         $primary = FilamentColor::getColor('primary');
-        $map = app(ToggleComponent::class)->getColorMap($primary);
 
-        // The panel pins shade 600 to the brand red #C83D10; shade 400 is the orange dark-mode link tone.
-        $this->assertSame($primary[600], $primary[$map['bg']]);
-        $this->assertSame($primary[600], $primary[$map['text']]);
+        // The panel pins shade 600 to the brand red #C83D10; shade 500 has the same value, shade 400 is the orange dark-mode link tone.
+        $this->assertSame($primary[600], $primary[500]);
+        $this->assertContains('fi-bg-color-500', FilamentColor::getComponentClasses(ToggleComponent::class, 'primary'));
+        $this->assertContains('fi-text-color-500', FilamentColor::getComponentClasses(ToggleComponent::class, 'primary'));
     }
 }
