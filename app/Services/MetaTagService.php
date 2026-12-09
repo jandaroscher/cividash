@@ -77,8 +77,8 @@ class MetaTagService
             return $this->resolveForTilesList($locale, $host);
         }
 
-        // Tile detail: /tiles/{slug}
-        if (preg_match('#^/tiles/([^/]+)$#', $cleanPath, $matches)) {
+        // Tile detail: /tiles/{slug}, also embedded as /embed/tiles/{slug}
+        if (preg_match('#^(?:/embed)?/tiles/([^/]+)$#', $cleanPath, $matches)) {
             return $this->resolveForTile($matches[1], $locale, $host);
         }
 
@@ -142,7 +142,7 @@ class MetaTagService
         }
 
         if (! $tile) {
-            return $this->getDefaults($locale, $host);
+            return $this->getDefaults($locale, $host, found: false);
         }
 
         return $this->buildFromTile($tile, $locale, $host);
@@ -153,11 +153,7 @@ class MetaTagService
         $page = $this->findPageBySlugPath($slugPath, $locale);
 
         if (! $page) {
-            return $this->getDefaults($locale, $host);
-        }
-
-        if (! $page) {
-            return $this->getDefaults($locale, $host);
+            return $this->getDefaults($locale, $host, found: false);
         }
 
         // Use the page's resolved URL for canonical (not the raw request slug)
@@ -298,7 +294,7 @@ class MetaTagService
         return null;
     }
 
-    public function getDefaults(string $locale = 'de', ?string $host = null): MetaTagData
+    public function getDefaults(string $locale = 'de', ?string $host = null, bool $found = true): MetaTagData
     {
         $siteName = $this->getSiteName();
         $path = $locale === 'en' ? '/en' : '/';
@@ -312,6 +308,7 @@ class MetaTagService
             locale: $locale,
             hreflangLinks: $this->buildSimpleHreflangLinks('/', '/en', $host),
             siteName: $siteName,
+            found: $found,
         );
     }
 

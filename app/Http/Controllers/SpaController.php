@@ -32,12 +32,14 @@ class SpaController extends Controller
         $meta = $metaTagService->resolve($request->path(), $request->getHost());
         $tenant = $request->attributes->get('resolved_tenant');
 
-        return view('app', [
+        // Vue renders its own not-found page; the status keeps crawlers from indexing it.
+        return response()->view('app', [
             'meta' => $meta,
+            'noindex' => ! $general->search_indexing,
             'tenant' => $tenant
                 ? ['slug' => $tenant->slug, 'name' => $tenant->name, 'theme_slug' => $tenant->theme?->slug]
                 : ['slug' => 'default', 'name' => null, 'theme_slug' => null],
             'tracking' => app(TrackingSettings::class)->frontendConfig(),
-        ]);
+        ], $meta->found ? 200 : 404);
     }
 }

@@ -100,6 +100,7 @@ class ManageSiteSettings extends Page implements HasForms
             'site_name' => $settings->site_name,
             'site_active' => $settings->site_active,
             'english_translation_active' => $settings->english_translation_active,
+            'search_indexing' => $settings->search_indexing,
         ];
 
         // Navigation data
@@ -161,6 +162,10 @@ class ManageSiteSettings extends Page implements HasForms
                             ->label(__('filament.pages.manage_site_settings.english_translation_active'))
                             ->helperText(__('filament.pages.manage_site_settings.english_translation_active_helper'))
                             ->default(true),
+                        Toggle::make('search_indexing')
+                            ->label(__('filament.pages.manage_site_settings.search_indexing'))
+                            ->helperText(__('filament.pages.manage_site_settings.search_indexing_helper'))
+                            ->default(false),
                     ]),
 
                 Section::make(__('filament.pages.manage_site_settings.section_header'))
@@ -409,6 +414,7 @@ class ManageSiteSettings extends Page implements HasForms
         $settings->site_name = $data['site_name'];
         $settings->site_active = $data['site_active'] ?? true;
         $settings->english_translation_active = $data['english_translation_active'] ?? true;
+        $settings->search_indexing = $data['search_indexing'] ?? false;
         $settings->save();
 
         // Save Navigation

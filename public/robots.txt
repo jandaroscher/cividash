@@ -1,4 +1,0 @@
-User-agent: *
-Disallow: /
-
-# TODO: Remove disallow when ready to allow crawling

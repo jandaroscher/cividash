@@ -18,6 +18,8 @@ class GeneralSettings extends Settings
 
     public bool $english_translation_active = true;
 
+    public bool $search_indexing = false;
+
     /**
      * Get the settings group name for this settings class.
      *

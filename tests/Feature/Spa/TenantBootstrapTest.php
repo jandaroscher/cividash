@@ -48,7 +48,7 @@ class TenantBootstrapTest extends TestCase
             'metaTagService' => $this->app->make(MetaTagService::class),
         ]);
 
-        $html = $response->render();
+        $html = $response->getContent();
 
         $this->assertStringContainsString('window.__TENANT__', $html);
         $this->assertStringContainsString('"slug":"default"', $html);

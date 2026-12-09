@@ -284,6 +284,8 @@ return [
             'site_active_helper' => 'Wenn deaktiviert, zeigen alle öffentlichen Seiten und eingebetteten Kacheln nur Logo, Seitenname und einen Hinweis, dass die Seite gerade nicht erreichbar ist. Admin-Backend und Daten-API bleiben erreichbar',
             'english_translation_active' => 'Übersetzung Englisch',
             'english_translation_active_helper' => 'Wenn deaktiviert, wird der Sprachumschalter ausgeblendet und englische Routen leiten auf Deutsch um',
+            'search_indexing' => 'Suchmaschinen erlauben',
+            'search_indexing_helper' => 'Wenn aktiviert, dürfen Suchmaschinen und KI-Suchdienste die öffentlichen Seiten und Kacheln erfassen und in ihren Ergebnissen zeigen. Wenn deaktiviert, sperrt die robots.txt alle Seiten und jede Seite ist als noindex markiert',
             'section_footer_navigation' => 'Footer-Navigation',
             'section_social_media' => 'Social Media Links',
             'section_copyright' => 'Copyright',

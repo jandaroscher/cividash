@@ -34,13 +34,16 @@ class AnonymousVisitorSessionTest extends TestCase
             'tile embed' => ['/embed/tiles/some-tile'],
             'english tile embed' => ['/en/embed/tiles/some-tile'],
             'security.txt' => ['/.well-known/security.txt'],
+            'robots.txt' => ['/robots.txt'],
         ];
     }
 
     #[DataProvider('publicPaths')]
     public function test_public_page_sets_no_cookie_and_stores_no_session(string $path): void
     {
-        $response = $this->get($path)->assertOk();
+        // Unknown slugs answer 404, which must stay sessionless as well.
+        $response = $this->get($path);
+        $this->assertContains($response->getStatusCode(), [200, 404]);
 
         $this->assertSame([], $response->headers->getCookies());
         $this->assertSame(0, DB::table('sessions')->count());
