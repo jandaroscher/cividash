@@ -61,7 +61,7 @@ RUN npm ci
 COPY vite.config.js ./
 COPY resources ./resources
 # public/ is the Vite outDir parent; copying it keeps any committed static
-# assets (favicon, robots.txt, etc.) referenced during the build.
+# assets (favicon, etc.) referenced during the build.
 COPY public ./public
 # The Filament admin theme imports Filament's CSS from vendor/ and scans app/Filament
 # for Tailwind classes.

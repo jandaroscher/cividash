@@ -14,6 +14,9 @@ SPDX-License-Identifier: EUPL-1.2+
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $meta->title ?? config('app.name', 'Laravel') }}</title>
+    @if($noindex ?? false)
+    <meta name="robots" content="noindex">
+    @endif
 
     @if(isset($meta))
     <meta name="description" content="{{ $meta->description }}">

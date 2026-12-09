@@ -92,6 +92,26 @@ class ManageSiteSettingsTest extends TestCase
             ->assertHasFormErrors(['site_name']);
     }
 
+    public function test_search_indexing_is_off_by_default_and_saves(): void
+    {
+        Livewire::test(ManageSiteSettings::class)
+            ->assertFormSet(['search_indexing' => false])
+            ->fillForm(['search_indexing' => true])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        app()->forgetInstance(GeneralSettings::class);
+        $this->assertTrue(app(GeneralSettings::class)->search_indexing);
+    }
+
+    public function test_search_indexing_cannot_be_switched_on_where_the_environment_locks_it(): void
+    {
+        config(['dashboard.search_indexing' => false]);
+
+        Livewire::test(ManageSiteSettings::class)
+            ->assertFormFieldDisabled('search_indexing');
+    }
+
     public function test_english_translation_active_saves(): void
     {
         Livewire::test(ManageSiteSettings::class)

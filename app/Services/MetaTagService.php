@@ -77,13 +77,14 @@ class MetaTagService
             return $this->resolveForTilesList($locale, $host);
         }
 
-        // Tile detail: /tiles/{slug}
-        if (preg_match('#^/tiles/([^/]+)$#', $cleanPath, $matches)) {
-            return $this->resolveForTile($matches[1], $locale, $host);
+        // Tile detail: /tiles/{slug}, also embedded as /embed/tiles/{slug}
+        if (preg_match('#^(?:/embed)?/tiles/([^/]+)$#', $cleanPath, $matches)) {
+            // Decode only the captured segment: slugs are free text and may contain "/" or "?".
+            return $this->resolveForTile(rawurldecode($matches[1]), $locale, $host);
         }
 
         // CMS page: /{slug+}
-        $slugPath = ltrim($cleanPath, '/');
+        $slugPath = rawurldecode(ltrim($cleanPath, '/'));
         if ($slugPath !== '') {
             return $this->resolveForPage($slugPath, $locale, $host);
         }
@@ -142,7 +143,7 @@ class MetaTagService
         }
 
         if (! $tile) {
-            return $this->getDefaults($locale, $host);
+            return $this->getDefaults($locale, $host, found: false);
         }
 
         return $this->buildFromTile($tile, $locale, $host);
@@ -153,11 +154,7 @@ class MetaTagService
         $page = $this->findPageBySlugPath($slugPath, $locale);
 
         if (! $page) {
-            return $this->getDefaults($locale, $host);
-        }
-
-        if (! $page) {
-            return $this->getDefaults($locale, $host);
+            return $this->getDefaults($locale, $host, found: false);
         }
 
         // Use the page's resolved URL for canonical (not the raw request slug)
@@ -298,7 +295,7 @@ class MetaTagService
         return null;
     }
 
-    public function getDefaults(string $locale = 'de', ?string $host = null): MetaTagData
+    public function getDefaults(string $locale = 'de', ?string $host = null, bool $found = true): MetaTagData
     {
         $siteName = $this->getSiteName();
         $path = $locale === 'en' ? '/en' : '/';
@@ -312,6 +309,7 @@ class MetaTagService
             locale: $locale,
             hreflangLinks: $this->buildSimpleHreflangLinks('/', '/en', $host),
             siteName: $siteName,
+            found: $found,
         );
     }
 
@@ -337,6 +335,13 @@ class MetaTagService
     {
         $base = $this->getBaseUrl($host);
         $base = rtrim($base, '/');
+
+        if (! $this->englishActive()) {
+            return [
+                ['lang' => 'de', 'url' => $base.$dePath],
+                ['lang' => 'x-default', 'url' => $base.$dePath],
+            ];
+        }
 
         return [
             ['lang' => 'de', 'url' => $base.$dePath],
@@ -364,6 +369,11 @@ class MetaTagService
         }
 
         return rtrim(config('app.url', 'http://localhost'), '/');
+    }
+
+    protected function englishActive(): bool
+    {
+        return rescue(fn () => $this->generalSettings->english_translation_active, true, false);
     }
 
     protected function getSiteName(): string

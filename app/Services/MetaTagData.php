@@ -23,6 +23,7 @@ class MetaTagData
         public readonly ?string $imageAlt = null,
         public readonly ?int $imageWidth = null,
         public readonly ?int $imageHeight = null,
+        public readonly bool $found = true,
     ) {}
 
     /**
