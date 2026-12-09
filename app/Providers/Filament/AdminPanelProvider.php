@@ -77,6 +77,8 @@ class AdminPanelProvider extends PanelProvider
         // each picker keeps its own, smaller limit.
         Curator::maxSize(25 * 1024);
         Curator::acceptedFileTypes(MediaLibrary::UPLOAD_TYPES);
+        // The package reads this setting from its manager, not from the config file
+        Curator::preserveFilenames((bool) config('curator.features.preserve_file_names'));
 
         // Media still used by content can't be deleted (the model enforces it too).
         Curator::configureDeleteActionsUsing(function (Action $action): void {

@@ -26,6 +26,8 @@ Die Suche durchsucht Dateiname, Titel und Alternativen Text in jeder Sprache sow
 <!-- Screenshot: Seite „Medium erstellen“ mit hochgeladener Datei und ausgefüllten Feldern Alternativer Text und Copyright -->
 ![Datei in die Mediathek hochladen](../assets/screenshots/de/05-mediathek-hochladen.png)
 
+Die Datei behält ihren Dateinamen, in Kleinbuchstaben und mit Bindestrichen statt Leer- und Sonderzeichen. Gibt es den Namen im Dashboard schon, wird hochgezählt: `bericht.pdf`, dann `bericht-1.pdf`, dann `bericht-2.pdf`. Das gilt auch für **Mehrere hochladen** und für das Hochladen im Auswahlfenster. Eine vorhandene Datei wird nie überschrieben.
+
 Unter **Details → Dashboard** steht, zu welchem Dashboard die Datei gehört. Im Feld **Ordner** lässt sich die Datei einem Ordner zuordnen (siehe [Ordner](#ordner)); bei **Mehrere hochladen** gilt der gewählte Ordner für alle Dateien.
 
 Alternativer Text und Titel gibt es je Sprache. Bleibt eine Sprache leer, gilt dort der deutsche Text; das Feld zeigt dann einen Hinweis. Copyright, Unterschrift und Beschreibung gelten für alle Sprachen. Inhaltsbilder übernehmen diese Angaben überall dort, wo die Begleitfelder im Block leer bleiben (siehe [5.3](#53-alt-texte-und-barrierefreiheit)).

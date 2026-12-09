@@ -6,14 +6,19 @@
 
 namespace Tests\Feature\Media;
 
+use App\Filament\Media\CreateMedia;
 use App\Filament\Media\ListMedia;
+use App\Filament\Media\MultiUploadIntoFolderAction;
+use App\Filament\Support\MediaPicker;
 use App\Models\Media;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Media\MediaLibrary;
+use App\Support\Media\TenantPathGenerator;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -115,5 +120,53 @@ class MediaListTest extends TestCase
                 ->assertCanNotSeeTableRecords([$other]);
             $this->assertSame([$report->id], collect($panel->set('search', $search)->get('files'))->pluck('id')->all(), $search);
         }
+    }
+
+    public function test_an_upload_with_a_taken_file_name_gets_a_counting_suffix(): void
+    {
+        foreach (range(1, 3) as $ignored) {
+            Livewire::test(CreateMedia::class)
+                ->set('data.file', UploadedFile::fake()->image('Original.png'))
+                ->call('create')
+                ->assertHasNoFormErrors();
+        }
+
+        $directory = TenantPathGenerator::directory($this->tenant->id);
+        $this->assertSame(
+            ["{$directory}/original.png", "{$directory}/original-1.png", "{$directory}/original-2.png"],
+            Media::orderBy('id')->pluck('path')->all(),
+        );
+        $this->assertSame(['Original', 'Original', 'Original'], Media::orderBy('id')->get()->map->getTranslation('title', 'de')->all());
+    }
+
+    public function test_upload_multiple_counts_up_past_taken_names_and_its_own_files(): void
+    {
+        Livewire::test(CreateMedia::class)
+            ->set('data.file', UploadedFile::fake()->image('Original.png'))
+            ->call('create');
+
+        Livewire::test(ListMedia::class)
+            ->callAction(MultiUploadIntoFolderAction::class, ['files' => [UploadedFile::fake()->image('Original.png'), UploadedFile::fake()->image('Original.png')]])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(['original', 'original-1', 'original-2'], Media::orderBy('id')->pluck('name')->all());
+    }
+
+    public function test_the_picker_keeps_file_names_and_counts_up_like_the_library(): void
+    {
+        $this->assertTrue(MediaPicker::make('logo')->shouldPreserveFilenames());
+
+        Livewire::test(CreateMedia::class)
+            ->set('data.file', UploadedFile::fake()->image('Original.png'))
+            ->call('create');
+        Livewire::test('curator-panel', ['settings' => [
+            'acceptedFileTypes' => ['image/png'], 'isMultiple' => true, 'rules' => [], 'statePath' => 'data.media',
+            'shouldPreserveFilenames' => true, 'pathGenerator' => TenantPathGenerator::class,
+        ]])
+            ->set('panelData.files_to_add', [UploadedFile::fake()->image('Original.png')])
+            ->callAction('addFiles')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['original', 'original-1'], Media::orderBy('id')->pluck('name')->all());
     }
 }

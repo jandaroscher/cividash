@@ -92,6 +92,23 @@ class Media extends CuratorMedia
     }
 
     /**
+     * A taken name gets a counting suffix (report, report-1, report-2) instead of the package's
+     * timestamp, so editors recognise the file. Every upload path names its files through here.
+     */
+    public static function uniqueName(string $disk, ?string $directory, string $name, ?string $ext = null, mixed $exceptKey = null): string
+    {
+        $candidate = $name;
+        for ($count = 1; static::isNameTaken($disk, $directory, $candidate, $ext, $exceptKey); $count++) {
+            $candidate = "{$name}-{$count}";
+        }
+
+        // A multi upload names all its files before any record exists, so the name is held for the request
+        static::reservedNames()[static::reservedNameKey($disk, $directory, $candidate)] = true;
+
+        return $candidate;
+    }
+
+    /**
      * Absolute on the host the editor signed in through, so "Copy URL" gives a link that works
      * outside the admin; the local disk's URL is only a path. Object storage URLs stay as they are.
      */

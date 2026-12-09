@@ -26,6 +26,8 @@ The search looks through file name, title and alt text in each language, caption
 <!-- Screenshot: "Create Media Item" page with an uploaded file and filled Alt Text and Copyright fields -->
 ![Upload a file to the media library](../assets/screenshots/en/05-media-upload.png)
 
+The file keeps its file name, in lower case and with hyphens instead of spaces and special characters. If the dashboard already has a file of that name, a number is added: `report.pdf`, then `report-1.pdf`, then `report-2.pdf`. The same applies to **Upload Multiple** and to uploads in the picker. An existing file is never overwritten.
+
 **Details → Dashboard** shows which dashboard the file belongs to. The **Folder** field files it into a folder (see [Folders](#folders)); with **Upload Multiple**, the chosen folder applies to all files.
 
 Alt text and title exist per language. If a language stays empty, the German text applies there, and the field shows a hint. Copyright, caption and description apply to all languages. Content images use these details wherever the companion fields in the block stay empty (see [5.3](#53-alt-text-and-accessibility)).

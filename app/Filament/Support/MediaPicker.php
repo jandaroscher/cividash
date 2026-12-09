@@ -9,6 +9,7 @@ namespace App\Filament\Support;
 use App\Models\Media;
 use App\Services\Media\MediaLibrary;
 use Awcodes\Curator\Components\Forms\CuratorPicker;
+use Awcodes\Curator\Facades\Curator;
 use Awcodes\Curator\Resources\Media\MediaResource;
 use Awcodes\Curator\Support\MediaScope;
 use Closure;
@@ -38,6 +39,8 @@ class MediaPicker extends CuratorPicker
         $this->tenantAware()
             ->disk('public')
             ->buttonLabel(__('filament.media.picker_button'))
+            // The field doesn't fall back to the library setting, so picker uploads would get random names
+            ->preserveFilenames(fn (): bool => Curator::shouldPreserveFilenames())
             ->constrained();
 
         $dehydrateIds = $this->dehydrateStateUsing;
