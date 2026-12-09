@@ -76,6 +76,9 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
+      - name: Build server renderer
+        run: npm run build:ssr
+
   php-audit:
     name: PHP dependency audit
     runs-on: ubuntu-latest

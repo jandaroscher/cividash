@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2+
 
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useLocale } from './useLocale';
 import { loadDotlottie } from '../lib/dotlottie';
 import { logError } from '../lib/log.js';
@@ -172,8 +172,8 @@ export function useIndicator(indicator, currentYear) {
         }
     }
 
-    // Setup on mount
-    onMounted(() => {
+    // Runs during setup so a server render already contains text and icons
+    function init() {
         setText();
         updateArrowVisibility();
 
@@ -188,7 +188,8 @@ export function useIndicator(indicator, currentYear) {
                 imageUrl.value = iconUrl;
             }
         }
-    });
+    }
+    init();
 
     // Watch for currentYear changes
     watch(

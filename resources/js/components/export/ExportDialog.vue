@@ -5,7 +5,7 @@ SPDX-License-Identifier: EUPL-1.2+
 -->
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#teleports">
     <div
       v-if="open"
       ref="dialogRoot"
@@ -207,7 +207,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch, useId } from 'vue';
 import { useExport } from '../../composables/useExport';
 import { useLocale } from '../../composables/useLocale';
 import { useFilterStore } from '../../stores/filter';
@@ -237,8 +237,10 @@ const filterStore = useFilterStore();
 const { currentLocale } = useLocale();
 const { download, tileUrl, filteredTilesUrl, catalogUrl, loading } = useExport();
 
-const titleId = `export-dialog-title-${Math.random().toString(36).slice(2)}`;
-const formId = `export-dialog-form-${Math.random().toString(36).slice(2)}`;
+// useId() matches between server and client render, a random id would not.
+const dialogId = useId();
+const titleId = `export-dialog-title-${dialogId}`;
+const formId = `export-dialog-form-${dialogId}`;
 const format = ref('json');
 const formats = [
     { value: 'json', label: 'formatJson' },

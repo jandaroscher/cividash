@@ -126,10 +126,9 @@ export const usePagesStore = defineStore('pages', {
             if (this.cache.has(cacheKey)) {
                 return this.cache.get(cacheKey);
             }
-            
-            this.loading = true;
-            this.error = null;
-            
+
+            // The list loads in the background (language switcher links), so it
+            // leaves loading and error alone: those belong to the visible page.
             try {
                 const apiUrl = getApiBaseUrl();
                 const res = await fetch(
@@ -149,11 +148,8 @@ export const usePagesStore = defineStore('pages', {
                 this.cache.set(cacheKey, pages);
                 return pages;
             } catch (err) {
-                this.error = err;
                 logError('Failed to fetch page list:', err);
                 return [];
-            } finally {
-                this.loading = false;
             }
         },
         

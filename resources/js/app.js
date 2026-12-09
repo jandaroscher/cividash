@@ -4,52 +4,69 @@
 
 import './bootstrap';
 import './utils/serverMeta';
-import { createApp } from 'vue';
-import { createPinia } from 'pinia';
+import { createWebHistory } from 'vue-router';
 import { createHead } from '@unhead/vue/client';
-import App from './App.vue';
-import router from './router';
+import { createCiviDashApp } from './createCiviDashApp';
+import { setHydrating } from './ssr/context';
 import { useBrandingStore } from './stores/branding';
 import { useHelpStore } from './stores/help';
 import { useHeaderStore } from './stores/header';
 import { useFooterStore } from './stores/footer';
 import { resolveLocale } from './utils/locale';
-import { vIntersectionObserver } from '@vueuse/components';
 import { logError } from './lib/log.js';
 import { installTracking } from './lib/tracking/index.js';
 
-const app = createApp(App);
-const pinia = createPinia();
-const head = createHead();
-app.use(pinia);
-app.use(head);
-app.directive('intersection-observer', vIntersectionObserver);
+// Set by the server when it rendered the page: hydrate its HTML with the same state
+// instead of fetching everything again and rendering from scratch.
+const ssrState = window.__CIVIDASH_SSR_STATE__;
 
-// Fetch branding, help, header and footer content before mounting.
-// Router is installed AFTER stores are populated so that router guards
-// (e.g. the /en redirect when English is disabled) see the real API values
-// instead of default store state during initial navigation.
-const branding = useBrandingStore();
-const helpStore = useHelpStore();
-const headerStore = useHeaderStore();
-const footerStore = useFooterStore();
-
-const defaultLocale = resolveLocale();
+const { app, pinia, router } = createCiviDashApp({
+    history: createWebHistory('/'),
+    head: createHead(),
+    ssr: Boolean(ssrState),
+});
 
 installTracking(router);
 
-Promise.all([
-    branding.fetch(),
-    helpStore.loadHelpContent(),
-    headerStore.fetchConfig(defaultLocale),
-    footerStore.fetchConfig(defaultLocale),
-])
-    .then(() => {
-        app.use(router);
+if (ssrState) {
+    pinia.state.value = ssrState;
+    // JSON cannot carry a Map, so the stores' caches come back empty.
+    for (const store of Object.values(pinia.state.value)) {
+        if (store && 'cache' in store) {
+            store.cache = new Map();
+        }
+    }
+    const branding = useBrandingStore(pinia);
+    branding.applyTheme();
+    if (branding.customFontName && branding.customFontFile) {
+        branding.loadCustomFont(branding.customFontName, branding.customFontFile);
+    }
+    app.use(router);
+    router.isReady().then(() => {
+        setHydrating(true);
         app.mount('#app');
-    })
-    .catch((error) => {
-        logError('Failed to fetch settings, mounting app anyway:', error);
-        app.use(router);
-        app.mount('#app');
+        setHydrating(false);
     });
+} else {
+    // Fetch branding, help, header and footer content before mounting.
+    // Router is installed AFTER stores are populated so that router guards
+    // (e.g. the /en redirect when English is disabled) see the real API values
+    // instead of default store state during initial navigation.
+    const defaultLocale = resolveLocale();
+
+    Promise.all([
+        useBrandingStore(pinia).fetch(),
+        useHelpStore(pinia).loadHelpContent(),
+        useHeaderStore(pinia).fetchConfig(defaultLocale),
+        useFooterStore(pinia).fetchConfig(defaultLocale),
+    ])
+        .then(() => {
+            app.use(router);
+            app.mount('#app');
+        })
+        .catch((error) => {
+            logError('Failed to fetch settings, mounting app anyway:', error);
+            app.use(router);
+            app.mount('#app');
+        });
+}

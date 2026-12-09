@@ -282,7 +282,8 @@ describe('pagesStore', () => {
             const result = await store.fetchPageList('de');
 
             expect(result).toEqual([]);
-            expect(store.error).toBeInstanceOf(Error);
+            // A failed background list must not turn the visible page into an error
+            expect(store.error).toBeNull();
         });
 
         it('handles non-ok response', async () => {
@@ -293,7 +294,8 @@ describe('pagesStore', () => {
             const result = await store.fetchPageList('de');
 
             expect(result).toEqual([]);
-            expect(store.error).toBeInstanceOf(Error);
+            // A failed background list must not turn the visible page into an error
+            expect(store.error).toBeNull();
         });
 
         it('returns empty array when json.data is missing', async () => {

@@ -8,6 +8,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Media\MediaLibrary;
 use App\Services\MetaTagService;
+use App\Services\Rendering\ServerRenderer;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\TrackingSettings;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
 
 class SpaController extends Controller
 {
-    public function index(Request $request, MetaTagService $metaTagService)
+    public function index(Request $request, MetaTagService $metaTagService, ServerRenderer $renderer)
     {
         $general = app(GeneralSettings::class);
 
@@ -39,15 +40,17 @@ class SpaController extends Controller
 
         $meta = $metaTagService->resolve($request->path(), $request->getHost());
         $tenant = $request->attributes->get('resolved_tenant');
+        $tenantConfig = $tenant
+            ? ['slug' => $tenant->slug, 'name' => $tenant->name, 'theme_slug' => $tenant->theme?->slug]
+            : ['slug' => 'default', 'name' => null, 'theme_slug' => null];
 
         // Vue renders its own not-found page; the status keeps crawlers from indexing it.
         return response()->view('app', [
             'meta' => $meta,
             'noindex' => ! $general->indexingAllowed(),
-            'tenant' => $tenant
-                ? ['slug' => $tenant->slug, 'name' => $tenant->name, 'theme_slug' => $tenant->theme?->slug]
-                : ['slug' => 'default', 'name' => null, 'theme_slug' => null],
+            'tenant' => $tenantConfig,
             'tracking' => app(TrackingSettings::class)->frontendConfig(),
+            'ssr' => $renderer->render($request, $tenantConfig),
         ], $meta->found ? 200 : 404);
     }
 }

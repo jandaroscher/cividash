@@ -36,10 +36,11 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <script setup>
 import { logError } from '../../lib/log.js';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted, onServerPrefetch } from 'vue';
 import { useRoute } from 'vue-router';
 import PageView from './PageView.vue';
 import { usePagesStore } from '../../stores/pages';
+import { isHydrating } from '../../ssr/context';
 
 const route = useRoute();
 const pagesStore = usePagesStore();
@@ -47,8 +48,9 @@ const pagesStore = usePagesStore();
 // Get locale from route meta or default to 'de'
 const locale = computed(() => route.meta?.locale || 'de');
 
-const pageData = ref(null);
-const loading = ref(false);
+// After a server render the page is already in the restored store.
+const pageData = ref(isHydrating() ? pagesStore.currentPage : null);
+const loading = ref(!pageData.value);
 const error = ref(null);
 
 // Centralized locale strings
@@ -79,14 +81,15 @@ async function loadPage() {
     }
 }
 
-// Load page on mount and reload when locale changes
-watch(
-    () => locale.value,
-    () => {
+onServerPrefetch(loadPage);
+
+onMounted(() => {
+    if (!pageData.value) {
         loadPage();
-    },
-    { immediate: true }
-);
+    }
+});
+
+watch(locale, loadPage);
 </script>
 
 <style scoped>

@@ -42,7 +42,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onServerPrefetch, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useHead, useSeoMeta } from '@unhead/vue';
 import OverlayHeader from '../overlay/parts/Header.vue';
@@ -50,6 +50,7 @@ import OverlayContent from '../overlay/parts/Content.vue';
 import NotFound from './NotFound.vue';
 import { useTilesStore } from '../../stores/tiles';
 import { getApiBaseUrl } from '../../utils/api';
+import { isHydrating } from '../../ssr/context';
 import { serverDescription } from '../../utils/serverMeta';
 
 const route = useRoute();
@@ -67,8 +68,12 @@ const locale = computed(() => {
 });
 
 const slug = computed(() => route.params.slug || null);
-const tile = ref(null);
-const isNotFound = ref(false);
+
+// After a server render the tile is already in the restored store. Taking it here, in
+// setup, keeps the first client render identical to the server HTML.
+const hydrated = isHydrating();
+const tile = ref(hydrated ? tilesStore.currentTile : null);
+const isNotFound = ref(hydrated && !tilesStore.currentTile && tilesStore.error?.status === 404);
 
 const loading = computed(() => tilesStore.loading);
 const error = computed(() => tilesStore.error);
@@ -146,8 +151,12 @@ useSeoMeta({
     twitterImage: metaImage,
 });
 
+onServerPrefetch(loadTile);
+
 onMounted(() => {
-    loadTile();
+    if (!tile.value && !isNotFound.value) {
+        loadTile();
+    }
 });
 
 watch(

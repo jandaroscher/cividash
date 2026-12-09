@@ -13,12 +13,14 @@
     },
     "scripts": {
         "build": "vite build",
+        "build:ssr": "vite build --ssr",
         "dev": "vite",
         "lint": "eslint resources/js",
         "lint:fix": "eslint resources/js --fix",
         "test:unit": "vitest run",
         "test:e2e": "playwright test",
-        "test:e2e:seed": "ddev exec php artisan e2e:seed-tenant-resolution --json"
+        "test:e2e:seed": "ddev exec php artisan e2e:seed-tenant-resolution --json",
+        "ssr:serve": "node bootstrap/ssr/entry.js"
     },
     "dependencies": {
         "@egjs/flicking-plugins": "^4.8.1",
@@ -33,6 +35,7 @@
         "@vueuse/components": "^15.1.0",
         "axios": "^1.21.1",
         "dompurify": "^3.5.0",
+        "jsdom": "^31.0.1",
         "pinia": "^4.1.0",
         "vue": "^3.5.46",
         "vue-flex-waterfall": "^2.3.1",
@@ -52,7 +55,6 @@
         "eslint-plugin-vue": "^10.12.1",
         "globals": "^17.14.0",
         "happy-dom": "^21.0.4",
-        "jsdom": "^31.0.1",
         "laravel-vite-plugin": "^3.2.1",
         "sass-embedded": "^1.108.2",
         "tailwindcss": "^4.0.0",

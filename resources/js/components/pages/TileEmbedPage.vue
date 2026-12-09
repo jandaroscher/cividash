@@ -35,13 +35,15 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onServerPrefetch, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useHead } from '@unhead/vue';
 import { useTilesStore } from '../../stores/tiles';
 import { useTenantStore } from '../../stores/tenant';
 import { useHeaderStore } from '../../stores/header';
 import { resolveTileComponent } from '../../lib/componentRegistry';
+import { getApiBaseUrl } from '../../utils/api';
+import { isHydrating } from '../../ssr/context';
 
 /**
  * Bare tile for third-party embedding (public/embed.js or a plain iframe).
@@ -51,11 +53,13 @@ const route = useRoute();
 const tilesStore = useTilesStore();
 const tenantStore = useTenantStore();
 const headerStore = useHeaderStore();
-const hostname = window.location.hostname;
+const hostname = new URL(getApiBaseUrl() || 'http://localhost').hostname;
 
 const root = ref(null);
-const tile = ref(null);
-const notFound = ref(false);
+// After a server render the outcome is already in the restored store.
+const hydrated = isHydrating();
+const tile = ref(hydrated ? tilesStore.currentTile : null);
+const notFound = ref(hydrated && !tilesStore.currentTile && tilesStore.error?.status === 404);
 
 const locale = computed(() => (route.meta?.locale === 'en' ? 'en' : 'de'));
 // Embeds credit the dashboard and link back to the full tile page.
@@ -82,8 +86,12 @@ function postHeight() {
 
 let observer = null;
 
+onServerPrefetch(loadTile);
+
 onMounted(() => {
-    loadTile();
+    if (!hydrated) {
+        loadTile();
+    }
     if (typeof ResizeObserver !== 'undefined') {
         observer = new ResizeObserver(postHeight);
         observer.observe(root.value);

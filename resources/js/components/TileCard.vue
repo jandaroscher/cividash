@@ -299,7 +299,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import { loadDotlottie } from '../lib/dotlottie';
 import { logError } from '../lib/log.js';
 import VueSlider from 'vue-slider-component/lib/vue-slider.vue';
@@ -497,8 +497,9 @@ const infoButtonVisible = computed(
 );
 const isSliderInteracting = ref(false);
 
-// Process indicators from metric definitions (new API structure)
-onMounted(() => {
+// Process indicators from metric definitions (new API structure).
+// Runs during setup so a server render already contains the values.
+function buildIndicators() {
     // New API structure: tile.metric_definitions[] -> each definition has values[]
     if (props.tile.metric_definitions && Array.isArray(props.tile.metric_definitions)) {
         // Collect all unique period keys from metric values
@@ -606,7 +607,8 @@ onMounted(() => {
             imageUrl.value = url;
         }
     }
-});
+}
+buildIndicators();
 
 // Gracefully degrade when the tile icon/image fails to load (e.g. broken or
 // missing file on the backend) instead of showing the browser's broken-image

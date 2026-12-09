@@ -58,7 +58,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, useId } from 'vue';
 import { useLocale } from '../../../composables/useLocale';
 import { buildEmbedSnippets } from '../../../utils/embedSnippets';
 
@@ -72,7 +72,8 @@ const props = defineProps({
 
 const { currentLocale } = useLocale();
 
-const headingId = `embed-${Math.random().toString(36).slice(2)}`;
+// useId() matches between server and client render, a random id would not.
+const headingId = `embed-${useId()}`;
 const copied = ref(null);
 
 const translations = {

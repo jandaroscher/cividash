@@ -74,8 +74,17 @@ SPDX-License-Identifier: EUPL-1.2+
     @endif
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if($ssr ?? null)
+    {{-- Theme variables and fonts up front, so server-rendered content does not restyle on load. "<" cannot end the style element. --}}
+    <style>{!! str_replace('<', '\\3c ', $ssr['themeCss']) !!}</style>
+    @endif
 </head>
 <body>
-    <div id="app"></div>
+    <div id="app">{!! $ssr['html'] ?? '' !!}</div>
+    {{-- Teleport target: server-rendered pages cannot hydrate teleports into body. --}}
+    <div id="teleports">{!! $ssr['teleports'] ?? '' !!}</div>
+    @if($ssr ?? null)
+    <script>window.__CIVIDASH_SSR_STATE__ = @json($ssr['state']);</script>
+    @endif
 </body>
 </html>
