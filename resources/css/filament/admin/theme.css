@@ -30,7 +30,7 @@
     @apply bg-white dark:bg-gray-900;
 }
 
-/* Link actions inside running text (e.g. "copy or download" under the recovery codes): Filament centres them with vertical-align: middle, which drops them below the text baseline in some browsers. */
+/* Link actions inside running text (e.g. "copy or download" under the recovery codes): Filament sets vertical-align: middle on links in a span, which can push the link text off the line's baseline. */
 .fi-sc-text > .fi-link {
     vertical-align: baseline;
 }
