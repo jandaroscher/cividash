@@ -30,7 +30,7 @@ SPDX-License-Identifier: EUPL-1.2+
         ref="tooltipRef"
         role="tooltip"
         :class="[
-          'tooltip z-30 px-3 py-2 text-sm rounded shadow-lg pointer-events-none transition-opacity duration-200',
+          'tooltip fixed top-0 left-0 z-30 px-3 py-2 text-sm rounded shadow-lg pointer-events-none transition-opacity duration-200',
           positionClasses,
           'max-w-xs'
         ]"
@@ -116,9 +116,13 @@ const arrowClasses = computed(() => {
     return map[props.position] || map.top;
 });
 
-const tooltipStyles = computed(() => {
+// A ref, not a computed: element rects are not reactive, so the position must be
+// re-measured explicitly once the tooltip is rendered and on scroll or resize.
+const tooltipStyles = ref({});
+
+function updatePosition() {
     if (!isVisible.value || !triggerRef.value || !tooltipRef.value) {
-        return {};
+        return;
     }
     
     const triggerRect = triggerRef.value.getBoundingClientRect();
@@ -175,12 +179,11 @@ const tooltipStyles = computed(() => {
         }
     }
     
-    return {
+    tooltipStyles.value = {
         top: `${top}px`,
         left: `${left}px`,
-        position: 'fixed',
     };
-});
+}
 
 const arrowStyles = computed(() => {
     // Arrow positioning is handled via CSS classes
@@ -263,16 +266,6 @@ function handleKeyEnter() {
         } else {
             showTooltip();
         }
-    }
-}
-
-function updatePosition() {
-    // Force re-computation of position
-    if (tooltipRef.value && triggerRef.value) {
-        // Position is computed via tooltipStyles, so this is mainly for triggering reactivity
-        nextTick(() => {
-            // Position will be recalculated automatically
-        });
     }
 }
 
