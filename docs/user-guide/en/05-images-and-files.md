@@ -9,6 +9,8 @@ The media library is the central store for a dashboard's images and files. It is
 <!-- Screenshot: Media library grid with thumbnails, search and the "Upload Multiple" and "New Media item" buttons -->
 ![Media library grid](../assets/screenshots/en/05-media-library-grid.png)
 
+**List View** and **Grid View** switch the layout. Both show each file's title; a file without a title shows its file name. The list view also shows the file name below the title.
+
 ### Upload a File
 
 1. Open **Content → Media Library** and click **New Media item**. Several files at once can be added via **Upload Multiple**.

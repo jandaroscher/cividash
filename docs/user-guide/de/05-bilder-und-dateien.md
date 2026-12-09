@@ -9,6 +9,8 @@ Die Mediathek ist die zentrale Ablage für Bilder und Dateien eines Dashboards. 
 <!-- Screenshot: Mediathek, Rasteransicht mit Vorschaubildern, Suche und den Schaltflächen „Mehrere hochladen“ und „Erstellen“ -->
 ![Rasteransicht der Mediathek](../assets/screenshots/de/05-mediathek-raster.png)
 
+**Listenansicht** und **Rasteransicht** schalten die Darstellung um. Beide zeigen je Datei den Titel; ohne Titel steht dort der Dateiname. Die Listenansicht nennt unter dem Titel zusätzlich den Dateinamen.
+
 ### Datei hochladen
 
 1. **Inhalte → Mediathek** öffnen und auf **Erstellen** klicken. Mehrere Dateien auf einmal lassen sich über **Mehrere hochladen** übernehmen.

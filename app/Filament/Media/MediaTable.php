@@ -10,6 +10,8 @@ use App\Models\Media;
 use Awcodes\Curator\Resources\Media\Tables\MediaTable as CuratorMediaTable;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
+use Filament\Tables\Columns\Column;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -36,5 +38,15 @@ class MediaTable extends CuratorMediaTable
                     ->deselectRecordsAfterCompletion(),
                 ...$table->getToolbarActions(),
             ]);
+    }
+
+    public static function getDefaultTableColumns(): array
+    {
+        // The stored name is a generated file name, which says little next to a document icon;
+        // the grid shows the title, so the list does too, with the file name beneath it
+        return array_map(fn (Column $column): Column => $column instanceof TextColumn && $column->getName() === 'name'
+            ? $column->getStateUsing(fn (Media $record): string => $record->pretty_name)
+                ->description(fn (Media $record): ?string => filled($record->title) ? "{$record->name}.{$record->ext}" : null)
+            : $column, parent::getDefaultTableColumns());
     }
 }
