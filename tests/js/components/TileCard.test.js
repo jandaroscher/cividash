@@ -297,7 +297,9 @@ describe('TileCard', () => {
         wrapper.find('[class="text-center"]').element.__intersectionCallback([{ isIntersecting: true }]);
         await flushPromises();
 
-        expect(wrapper.find('dotlottie-wc').attributes('src')).toBe(tile.icon);
+        // A later test defines the element, after which Vue sets src as a property.
+        const player = wrapper.find('dotlottie-wc').element;
+        expect(player.src ?? player.getAttribute('src')).toBe(tile.icon);
     });
 
     it('passes autoplay and loop to the player as booleans so the animation plays', async () => {
