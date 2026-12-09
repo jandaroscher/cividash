@@ -163,3 +163,5 @@ Every public tile can be shown on other websites. In the dashboard, click the **
 - **iframe only:** for pages that do not allow scripts. The height is fixed; adjust it in the code if needed.
 
 The embedded tile always shows current data in the language the code was copied in. If the tile is deactivated, the embed shows "Tile not found."
+
+**Embeds of a replaced dashboard:** If this dashboard replaces an older dashboard on the same domain, the old embed codes with a tile number (`/embed/<number>` and `/en/embed/<number>`) keep working. They redirect to the matching tile in the same language. For a dashboard that was already imported, operations sets up the mapping once. The height of such old embeds does not adapt, because they do not load the script. For a clean result, replace them with the current code.

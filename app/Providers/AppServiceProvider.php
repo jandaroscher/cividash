@@ -11,6 +11,7 @@ use App\Contracts\Integration\ExternalDataSourceInterface;
 use App\Contracts\Integration\SyncServiceInterface;
 use App\Contracts\Integration\WritableDataSourceInterface;
 use App\Filament\Media\MediaPanel;
+use App\Filament\Support\BrandToggleComponent;
 use App\Models\Page;
 use App\Models\PersonalAccessToken;
 use App\Observers\PageObserver;
@@ -26,6 +27,7 @@ use BezhanSalleh\LanguageSwitch\Events\LocaleChanged;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
 use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\FileUpload;
+use Filament\Support\View\Components\ToggleComponent;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\Request;
@@ -49,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per request, so each library item is loaded once however often content refers to it.
         $this->app->scoped(MediaLibrary::class);
+
+        $this->app->bind(ToggleComponent::class, BrandToggleComponent::class);
 
         $this->app->bind(ExternalDataSourceInterface::class, fn () => config('integrations.civitas.driver') === 'sensorthings'
             ? SensorThingsClient::fromConfig()

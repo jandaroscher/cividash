@@ -72,6 +72,46 @@ class TileSeederTest extends TestCase
         $this->assertNotNull($tile);
         $this->assertEquals('Test Tile', $tile->getTranslation('title', 'de'));
         $this->assertEquals('Test Tile EN', $tile->getTranslation('title', 'en'));
+        $this->assertSame(1, $tile->legacy_id);
+    }
+
+    public function test_renamed_tile_is_found_by_its_legacy_id(): void
+    {
+        $parsed = fn (string $title) => collect([new ParsedTile(
+            id: 7, title: $title, titleEn: null, description: null, descriptionEn: null, position: 1,
+            icon: null, backgroundText: null, backgroundTextEn: null, contributionText: null,
+            contributionTextEn: null, sliderData: [], categoryIds: [], metricIds: [],
+            handlungsdimension: null, sdgZielIds: [],
+        )]);
+        $this->seeder->run($parsed('Alter Titel'), []);
+        Tile::where('legacy_id', 7)->first()->setTranslation('title', 'de', 'Neuer Titel')->save();
+
+        $this->seeder->run($parsed('Alter Titel'), []);
+
+        $this->assertDatabaseCount('tiles', 1);
+        $this->assertSame(7, Tile::first()->legacy_id);
+    }
+
+    public function test_legacy_id_of_another_dashboard_is_left_alone(): void
+    {
+        $other = Tenant::firstOrCreate(['slug' => 'demo-city'], ['name' => 'Demo City']);
+        $foreign = Tile::create(['title' => ['de' => 'Fremde Kachel'], 'tenant_id' => $other->id]);
+        $sameTitle = Tile::create(['title' => ['de' => 'Eigene Kachel'], 'tenant_id' => $other->id]);
+        $sameTitle->legacy_id = 8;
+        $sameTitle->save();
+        $foreign->legacy_id = 7;
+        $foreign->save();
+
+        $this->seeder->run(collect([new ParsedTile(
+            id: 7, title: 'Eigene Kachel', titleEn: null, description: null, descriptionEn: null, position: 1,
+            icon: null, backgroundText: null, backgroundTextEn: null, contributionText: null,
+            contributionTextEn: null, sliderData: [], categoryIds: [], metricIds: [],
+            handlungsdimension: null, sdgZielIds: [],
+        )]), []);
+
+        $this->assertSame('Fremde Kachel', Tile::withoutGlobalScope('tenant')->find($foreign->id)->getTranslation('title', 'de'));
+        $this->assertSame(8, Tile::withoutGlobalScope('tenant')->find($sameTitle->id)->legacy_id);
+        $this->assertSame(7, Tile::whereTranslation('title', 'de', 'Eigene Kachel')->first()->legacy_id);
     }
 
     public function test_tile_seeder_is_idempotent(): void

@@ -6,9 +6,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\Tenant;
 use App\Models\Tile;
 use App\Services\MediaDownloadService;
 use App\Services\ParsedTile;
+use Filament\Facades\Filament;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -46,10 +48,19 @@ class TileSeeder extends Seeder
     ): array {
         $tileIdMap = [];
 
+        // Console runs skip the tenant scope; legacy IDs are only unique per dashboard.
+        $tenantId = (Filament::getTenant() ?? Tenant::where('slug', 'default')->first())?->id;
+
         foreach ($tiles as $parsedTile) {
             $titleDe = $parsedTile->title;
 
-            $tile = Tile::whereTranslation('title', 'de', $titleDe)->first();
+            // The legacy ID survives a renamed title; matching by title alone would create a
+            // second tile with the same legacy ID and break the unique index.
+            $query = fn () => $tenantId
+                ? Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenantId)
+                : Tile::query();
+            $tile = $query()->where('legacy_id', $parsedTile->id)->first()
+                ?? $query()->whereTranslation('title', 'de', $titleDe)->first();
 
             $sourceHash = $this->calculateSourceHash($parsedTile);
 
@@ -67,6 +78,7 @@ class TileSeeder extends Seeder
                 $tile->icon = $iconPath;
                 $tile->position = $parsedTile->position ?? 0;
                 $this->setTranslatableBackgroundBlocks($tile, $parsedTile);
+                $tile->legacy_id = $parsedTile->id;
                 $tile->last_synced_at = now();
                 $tile->source_hash = $sourceHash;
                 $tile->save();
@@ -109,6 +121,11 @@ class TileSeeder extends Seeder
                 if ($oldDe !== $newDeBlocks || $oldEn !== $newEnBlocks) {
                     $tile->setTranslation('background_blocks', 'de', $newDeBlocks);
                     $tile->setTranslation('background_blocks', 'en', $newEnBlocks);
+                    $needsUpdate = true;
+                }
+
+                if ($tile->legacy_id !== $parsedTile->id) {
+                    $tile->legacy_id = $parsedTile->id;
                     $needsUpdate = true;
                 }
 

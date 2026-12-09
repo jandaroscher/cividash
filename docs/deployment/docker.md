@@ -132,8 +132,9 @@ Content-Security-Policy.
 
 Tile embeds are the one exception to `X-Frame-Options: SAMEORIGIN`: `/embed/tiles/{slug}` and
 `/en/embed/tiles/{slug}` are served without it so other websites can frame them (via
-`public/embed.js` or a plain iframe). If your proxy adds its own `X-Frame-Options` or a CSP
-`frame-ancestors` directive, exempt these two paths as well, or embedded tiles stay blank.
+`public/embed.js` or a plain iframe), as are the legacy embed redirects `/embed/{id}` and
+`/en/embed/{id}`. If your proxy adds its own `X-Frame-Options` or a CSP `frame-ancestors`
+directive, exempt these paths as well, or embedded tiles stay blank.
 
 ## Limitations
 
