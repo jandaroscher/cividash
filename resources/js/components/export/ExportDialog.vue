@@ -69,7 +69,7 @@ SPDX-License-Identifier: EUPL-1.2+
         >
           <fieldset>
             <legend
-              class="font-bold mb-2"
+              class="text-theme-base font-bold mb-2"
               :style="textPrimaryStyle"
             >
               {{ labels.format }}
@@ -105,7 +105,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
           <fieldset>
             <legend
-              class="font-bold mb-2"
+              class="text-theme-base font-bold mb-2"
               :style="textPrimaryStyle"
             >
               {{ labels.fields }}
@@ -182,7 +182,7 @@ SPDX-License-Identifier: EUPL-1.2+
         >
           <button
             type="button"
-            class="px-4 py-2 font-bold hover:opacity-70 transition-opacity"
+            class="px-4 py-2 text-theme-base font-bold hover:opacity-70 transition-opacity"
             :style="textPrimaryStyle"
             @click="close"
           >
@@ -192,7 +192,7 @@ SPDX-License-Identifier: EUPL-1.2+
             type="submit"
             :form="formId"
             :disabled="loading || selectedFields.length === 0"
-            class="px-4 py-2 font-bold disabled:opacity-50"
+            class="px-4 py-2 text-theme-base font-bold disabled:opacity-50"
             :style="{
               backgroundColor: brandingStore.primaryColor,
               color: inverseColor,

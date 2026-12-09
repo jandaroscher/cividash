@@ -163,14 +163,21 @@ function handleFocusTrap(e) {
     
     const firstElement = focusableElements[0];
     const lastElement = focusableElements[focusableElements.length - 1];
-    
+    const active = document.activeElement;
+    // A jump-mark target (tabindex="-1") can hold focus beyond the first or last tabbable element.
+    const position = (el) => active.compareDocumentPosition(el);
+    const nothingBefore = active === firstElement
+        || (position(firstElement) & Node.DOCUMENT_POSITION_FOLLOWING && !(position(firstElement) & Node.DOCUMENT_POSITION_CONTAINED_BY));
+    const nothingAfter = active === lastElement || position(lastElement) & Node.DOCUMENT_POSITION_PRECEDING;
+    const inside = sidebarContainer.value.contains(active);
+
     // If Shift+Tab is pressed on the first element, move focus to the last element
-    if (e.shiftKey && document.activeElement === firstElement) {
+    if (e.shiftKey && inside && nothingBefore) {
         e.preventDefault();
         lastElement.focus();
     }
     // If Tab is pressed on the last element, move focus to the first element
-    else if (!e.shiftKey && document.activeElement === lastElement) {
+    else if (!e.shiftKey && inside && nothingAfter) {
         e.preventDefault();
         firstElement.focus();
     }

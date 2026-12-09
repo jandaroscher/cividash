@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2+
 
-/* global document, Element */
+/* global document, Element, KeyboardEvent */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -71,5 +71,46 @@ describe('overlay jump marks', () => {
         await overlay.find('a[href="#ziel"]').trigger('click');
 
         expect(document.activeElement).toBe(document.getElementById('ziel'));
+    });
+
+    describe('focus trap after a jump to a section', () => {
+        function mountOverlay(content) {
+            useOverlayStore().openOverlay({ id: 7, title: 'Radwege' });
+            const overlay = mount(Overlay, {
+                attachTo: document.body,
+                global: {
+                    stubs: {
+                        teleport: true,
+                        OverlayHeader: { template: '<header><button id="first">Schließen</button></header>' },
+                        OverlayContent: { template: content },
+                    },
+                },
+            });
+            mounted.push(overlay);
+            return overlay;
+        }
+
+        function pressTab() {
+            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+            document.dispatchEvent(event);
+            return event;
+        }
+
+        it('wraps to the first control when the last section holds only text', () => {
+            mountOverlay('<div><a href="/radwege">Mehr</a><div id="section-1" tabindex="-1"><p>Nur Text</p></div></div>');
+            document.getElementById('section-1').focus();
+
+            const event = pressTab();
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(document.activeElement.id).toBe('first');
+        });
+
+        it('lets Tab continue into a link inside the focused section', () => {
+            mountOverlay('<div><div id="section-1" tabindex="-1"><a href="/radwege">Mehr</a></div></div>');
+            document.getElementById('section-1').focus();
+
+            expect(pressTab().defaultPrevented).toBe(false);
+        });
     });
 });
