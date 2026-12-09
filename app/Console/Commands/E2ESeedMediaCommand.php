@@ -137,7 +137,9 @@ class E2ESeedMediaCommand extends Command
     private function clean(array $tenants): void
     {
         $like = '%'.self::MARKER.'%';
-        $marked = fn ($query, string $column) => $query->withoutGlobalScopes()->whereIn('tenant_id', $tenants)->whereRaw("CAST({$column} AS TEXT) LIKE ?", [$like]);
+        // JSON columns need a cast before LIKE on PostgreSQL; MySQL has no TEXT cast and PostgreSQL's CHAR keeps one character
+        $marked = fn ($query, string $column) => $query->withoutGlobalScopes()->whereIn('tenant_id', $tenants)
+            ->whereRaw('CAST('.$column.' AS '.($query->getConnection()->getDriverName() === 'pgsql' ? 'TEXT' : 'CHAR').') LIKE ?', [$like]);
         $media = $marked(Media::query(), 'title')->orWhere(fn ($q) => $q->whereIn('tenant_id', $tenants)->where('path', 'like', $like))->get();
         // A setting holds a path or a media id, as a string or a number
         $ours = function (mixed $value) use ($media): bool {
