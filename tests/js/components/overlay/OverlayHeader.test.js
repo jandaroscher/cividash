@@ -52,6 +52,8 @@ describe('OverlayHeader', () => {
         useOverlayStore().view = 'embed';
         const wrapper = shallowMount(OverlayHeader, { props: { tile: { ...tile, background_blocks: [] }, embeddable: true } });
 
+        expect(wrapper.find(embedButton).attributes('aria-disabled')).toBe('true');
+
         await wrapper.find(embedButton).trigger('click');
 
         expect(useOverlayStore().view).toBe('embed');

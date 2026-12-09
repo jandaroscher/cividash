@@ -63,10 +63,11 @@ SPDX-License-Identifier: EUPL-1.2+
         <button
           v-if="tileSlug && embeddable"
           class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
-          :class="{ 'shadow-info': embedView }"
+          :class="{ 'shadow-info': embedView, 'cursor-default': embedView && !hasDetails }"
           :style="{ color: brandingStore.primaryColor }"
           :aria-label="currentLocale === 'en' ? 'Embed tile' : 'Kachel einbetten'"
           :aria-pressed="embedView"
+          :aria-disabled="embedView && !hasDetails"
           @click="toggleEmbedView"
         >
           <svg
