@@ -291,9 +291,9 @@ class MetaTagService
             ->map(fn ($key) => preg_replace('/^(\d{4})-Q\d$/', '$1', (string) $key))
             ->sort()->values();
 
-        // The export resolves slugs before ids; only a "/" in the slug, which the route rejects, needs the id.
+        // The export resolves slugs before ids, so an id could name another tile's slug.
         $slug = $translate($tile, 'slug');
-        $exportKey = $slug !== '' && ! str_contains($slug, '/') ? rawurlencode($slug) : $tile->id;
+        $exportKey = $slug !== '' ? rawurlencode($slug) : $tile->id;
         $formats = [
             'csv' => 'text/csv',
             'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
