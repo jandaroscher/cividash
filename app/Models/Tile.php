@@ -77,6 +77,7 @@ class Tile extends Model
         'meta_title' => 'array',
         'meta_description' => 'array',
         'last_synced_at' => 'datetime',
+        'legacy_id' => 'integer',
     ];
 
     /**
