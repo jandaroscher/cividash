@@ -57,6 +57,11 @@ SPDX-License-Identifier: EUPL-1.2+
     @foreach($meta->hreflangLinks as $hreflang)
     <link rel="alternate" hreflang="{{ $hreflang['lang'] }}" href="{{ $hreflang['url'] }}">
     @endforeach
+
+    @if($meta->jsonLd)
+    {{-- JSON_HEX_TAG keeps editor text from closing the script element. --}}
+    <script type="application/ld+json">{!! json_encode($meta->jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+    @endif
     @endif
 
     @if($faviconUrl)
