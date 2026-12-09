@@ -23,7 +23,7 @@ SPDX-License-Identifier: EUPL-1.2+
       <slot />
     </div>
         
-    <Teleport to="body">
+    <Teleport to="#teleports">
       <div
         v-if="isVisible && !props.disabled"
         :id="tooltipId"

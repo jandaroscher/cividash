@@ -5,7 +5,7 @@ SPDX-License-Identifier: EUPL-1.2+
 -->
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#teleports">
     <div
       v-if="open"
       ref="dialogRoot"

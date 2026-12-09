@@ -13,6 +13,13 @@ export default defineConfig({
         // Baseline Widely Available, which drops Safari and iOS before 16.4.
         target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     },
+    ssr: {
+        // Bundle dependencies into the SSR build: some ship CommonJS that Node cannot
+        // import by name, and a self-contained bundle needs no node_modules at runtime.
+        noExternal: true,
+        // jsdom loads files at runtime and cannot be bundled; it stays a Node dependency.
+        external: ['jsdom'],
+    },
     server: {
         cors: {
             origin: [
@@ -33,6 +40,7 @@ export default defineConfig({
                 'resources/css/admin-contrast.css',
                 'resources/css/filament/admin/theme.css',
             ],
+            ssr: 'resources/js/ssr.js',
             refresh: true,
         }),
         vue({

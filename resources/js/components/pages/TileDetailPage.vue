@@ -42,7 +42,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onServerPrefetch, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useHead, useSeoMeta } from '@unhead/vue';
 import OverlayHeader from '../overlay/parts/Header.vue';
@@ -66,7 +66,14 @@ const locale = computed(() => {
 });
 
 const slug = computed(() => route.params.slug || null);
-const tile = ref(null);
+
+// After a server render the tile is already in the hydrated store. Taking it here, in
+// setup, keeps the first client render identical to the server HTML.
+function hydratedTile() {
+    const current = tilesStore.currentTile;
+    return current && current.slug === slug.value && tilesStore.locale === locale.value ? current : null;
+}
+const tile = ref(hydratedTile());
 const isNotFound = ref(false);
 
 const loading = computed(() => tilesStore.loading);
@@ -86,6 +93,7 @@ async function loadTile() {
     isNotFound.value = false;
     tile.value = null;
 
+    tilesStore.setLocale(locale.value);
     const data = await tilesStore.fetchBySlug(slug.value, locale.value, true);
 
     if (data) {
@@ -144,8 +152,12 @@ useSeoMeta({
     twitterImage: metaImage,
 });
 
+onServerPrefetch(loadTile);
+
 onMounted(() => {
-    loadTile();
+    if (!tile.value) {
+        loadTile();
+    }
 });
 
 watch(

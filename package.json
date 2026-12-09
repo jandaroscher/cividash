@@ -13,7 +13,9 @@
     },
     "scripts": {
         "build": "vite build",
+        "build:ssr": "vite build --ssr",
         "dev": "vite",
+        "ssr:preview": "node scripts/ssr-preview/server.mjs",
         "lint": "eslint resources/js",
         "lint:fix": "eslint resources/js --fix",
         "test:unit": "vitest run",

@@ -69,5 +69,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </head>
 <body>
     <div id="app"></div>
+    {{-- Teleport target: server-rendered pages cannot hydrate teleports into body. --}}
+    <div id="teleports"></div>
 </body>
 </html>

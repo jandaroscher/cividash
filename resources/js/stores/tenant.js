@@ -4,10 +4,13 @@
 
 import { defineStore } from 'pinia';
 
+// On the server there is no window; the renderer sets this store's state per request.
+const bootTenant = () => (typeof window !== 'undefined' ? window.__TENANT__ : null);
+
 export const useTenantStore = defineStore('tenant', {
     state: () => ({
-        slug: window.__TENANT__?.slug ?? 'default',
-        name: window.__TENANT__?.name ?? null,
-        themeSlug: window.__TENANT__?.theme_slug ?? null,
+        slug: bootTenant()?.slug ?? 'default',
+        name: bootTenant()?.name ?? null,
+        themeSlug: bootTenant()?.theme_slug ?? null,
     }),
 });

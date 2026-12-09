@@ -180,107 +180,115 @@ export const useBrandingStore = defineStore('branding', {
                 // Load custom font file, if one was uploaded. Without an uploaded file,
                 // the CSS font-family falls back to the system font stack below
                 // (no third-party font requests, DSB requirement).
-                if (this.customFontFile && this.customFontName) {
+                if (typeof document !== 'undefined' && this.customFontFile && this.customFontName) {
                     this.loadCustomFont(this.customFontName, this.customFontFile);
                 }
 
-                // Set CSS variables
-                document.documentElement.style.setProperty('--primary-color', this.primaryColor || '#1976d2');
-                document.documentElement.style.setProperty('--secondary-color', this.secondaryColor || '#0d47a1');
-                
-                // Set accent color (use accent_color if provided, otherwise fallback to primary_color or default)
-                const effectiveAccentColor = this.accentColor || this.primaryColor || '#E30613';
-                document.documentElement.style.setProperty('--accent-color', effectiveAccentColor);
-                document.documentElement.style.setProperty('--accent-color-dark', this.secondaryColor || '#891F00');
-
-                // Set typography CSS variables (--font-sans is set with the body font below)
-                const effectiveFontFamily = this.customFontName || this.typographyFontFamily;
-                const fontFamilyValue = `'${effectiveFontFamily}', ui-sans-serif, system-ui, sans-serif`;
-                document.documentElement.style.setProperty('--font-family', fontFamilyValue);
-
-                // Set font size CSS variables
-                if (this.typographyFontSizes) {
-                    Object.keys(this.typographyFontSizes).forEach(key => {
-                        document.documentElement.style.setProperty(`--font-size-${key}`, this.typographyFontSizes[key]);
-                    });
-                }
-
-                // Set heading/body font and font-scale CSS variables
-                const effectiveHeadingFont = this.fontFamilyHeading || fontFamilyValue;
-                const effectiveBodyFont = this.fontFamilyBody || fontFamilyValue;
-                document.documentElement.style.setProperty('--font-heading', effectiveHeadingFont);
-                document.documentElement.style.setProperty('--font-body', effectiveBodyFont);
-                // Body text uses --font-sans (Tailwind), so it must follow the body font
-                document.documentElement.style.setProperty('--font-sans', effectiveBodyFont);
-                document.documentElement.style.setProperty('--font-size-base', FONT_SCALE_SIZES[this.fontScale] || FONT_SCALE_SIZES.default);
-
-                // Inject @font-face rules for self-hosted font faces
-                this.applyFontFaces(this.fontFaces);
-
-                // Set slider colors as CSS variables
-                document.documentElement.style.setProperty('--slider-rail-color', this.sliderColors.rail || '#191919');
-                document.documentElement.style.setProperty('--slider-handle-color', this.sliderColors.handle || effectiveAccentColor);
-                document.documentElement.style.setProperty('--slider-handle-border-color', this.sliderColors.handleBorder || '#191919');
-
-                // Set background colors as CSS variables
-                if (this.backgroundColor) {
-                    document.documentElement.style.setProperty('--background-color', this.backgroundColor);
-                }
-                document.documentElement.style.setProperty('--card-background-color', this.cardBackgroundColor || '#FFFFFF');
-                document.documentElement.style.setProperty('--hero-background-color', this.heroBackgroundColor || '#111827');
-                document.documentElement.style.setProperty('--overlay-background-color', this.overlayBackgroundColor || 'rgba(0,0,0,0.4)');
-                document.documentElement.style.setProperty('--header-background-color', this.headerBackgroundColor || '#FFFFFF');
-                document.documentElement.style.setProperty('--footer-background-color', this.footerBackgroundColor || '#E5E7EB');
-
-                // Set text colors as CSS variables
-                if (this.textPrimaryColor) {
-                    document.documentElement.style.setProperty('--text-primary-color', this.textPrimaryColor);
-                }
-                if (this.textSecondaryColor) {
-                    document.documentElement.style.setProperty('--text-secondary-color', this.textSecondaryColor);
-                }
-                if (this.textInverseColor) {
-                    document.documentElement.style.setProperty('--text-inverse-color', this.textInverseColor);
-                }
-                // Link colors (fallback to accent colors if not set)
-                const effectiveLinkColor = this.linkColor || this.accentColor || this.primaryColor || '#E30613';
-                const effectiveLinkHoverColor = this.linkHoverColor || this.secondaryColor || '#891F00';
-                document.documentElement.style.setProperty('--link-color', effectiveLinkColor);
-                document.documentElement.style.setProperty('--link-hover-color', effectiveLinkHoverColor);
-
-                // Set border and shadow colors as CSS variables
-                if (this.borderColor) {
-                    document.documentElement.style.setProperty('--border-color', this.borderColor);
-                }
-                if (this.dividerColor) {
-                    document.documentElement.style.setProperty('--divider-color', this.dividerColor);
-                }
-                document.documentElement.style.setProperty('--shadow-color', this.shadowColor || '#000000');
-                
-                // Set navigation colors as CSS variables
-                document.documentElement.style.setProperty('--nav-text-color', this.navTextColor || '#374151');
-                document.documentElement.style.setProperty('--nav-text-color-inactive', this.navTextColorInactive || '#6B7280');
-                document.documentElement.style.setProperty('--nav-hover-color', this.navHoverColor || effectiveAccentColor);
-
-                // Set structural card tokens as CSS variables (only when configured -
-                // otherwise the CSS var(..., default) fallback in app.css applies)
-                if (this.cardRadius != null) {
-                    document.documentElement.style.setProperty('--card-radius', this.cardRadius);
-                } else {
-                    document.documentElement.style.removeProperty('--card-radius');
-                }
-                if (this.cardBorderWidth != null) {
-                    document.documentElement.style.setProperty('--card-border-width', this.cardBorderWidth);
-                } else {
-                    document.documentElement.style.removeProperty('--card-border-width');
-                }
-                if (this.cardBorderColor != null) {
-                    document.documentElement.style.setProperty('--card-border-color', this.cardBorderColor);
-                } else {
-                    document.documentElement.style.removeProperty('--card-border-color');
+                if (typeof document !== 'undefined') {
+                    this.applyTheme();
                 }
             } catch (error) {
                 logError('Failed to fetch branding settings:', error);
+            }
+        },
+        // `style` only needs setProperty/removeProperty, so the server can collect the
+        // variables into inline CSS instead of touching a DOM it does not have.
+        applyTheme(style = document.documentElement.style) {
+            // Set CSS variables
+            style.setProperty('--primary-color', this.primaryColor || '#1976d2');
+            style.setProperty('--secondary-color', this.secondaryColor || '#0d47a1');
+            
+            // Set accent color (use accent_color if provided, otherwise fallback to primary_color or default)
+            const effectiveAccentColor = this.accentColor || this.primaryColor || '#E30613';
+            style.setProperty('--accent-color', effectiveAccentColor);
+            style.setProperty('--accent-color-dark', this.secondaryColor || '#891F00');
+
+            // Set typography CSS variables (--font-sans is set with the body font below)
+            const effectiveFontFamily = this.customFontName || this.typographyFontFamily;
+            const fontFamilyValue = `'${effectiveFontFamily}', ui-sans-serif, system-ui, sans-serif`;
+            style.setProperty('--font-family', fontFamilyValue);
+
+            // Set font size CSS variables
+            if (this.typographyFontSizes) {
+                Object.keys(this.typographyFontSizes).forEach(key => {
+                    style.setProperty(`--font-size-${key}`, this.typographyFontSizes[key]);
+                });
+            }
+
+            // Set heading/body font and font-scale CSS variables
+            const effectiveHeadingFont = this.fontFamilyHeading || fontFamilyValue;
+            const effectiveBodyFont = this.fontFamilyBody || fontFamilyValue;
+            style.setProperty('--font-heading', effectiveHeadingFont);
+            style.setProperty('--font-body', effectiveBodyFont);
+            // Body text uses --font-sans (Tailwind), so it must follow the body font
+            style.setProperty('--font-sans', effectiveBodyFont);
+            style.setProperty('--font-size-base', FONT_SCALE_SIZES[this.fontScale] || FONT_SCALE_SIZES.default);
+
+
+            // Set slider colors as CSS variables
+            style.setProperty('--slider-rail-color', this.sliderColors.rail || '#191919');
+            style.setProperty('--slider-handle-color', this.sliderColors.handle || effectiveAccentColor);
+            style.setProperty('--slider-handle-border-color', this.sliderColors.handleBorder || '#191919');
+
+            // Set background colors as CSS variables
+            if (this.backgroundColor) {
+                style.setProperty('--background-color', this.backgroundColor);
+            }
+            style.setProperty('--card-background-color', this.cardBackgroundColor || '#FFFFFF');
+            style.setProperty('--hero-background-color', this.heroBackgroundColor || '#111827');
+            style.setProperty('--overlay-background-color', this.overlayBackgroundColor || 'rgba(0,0,0,0.4)');
+            style.setProperty('--header-background-color', this.headerBackgroundColor || '#FFFFFF');
+            style.setProperty('--footer-background-color', this.footerBackgroundColor || '#E5E7EB');
+
+            // Set text colors as CSS variables
+            if (this.textPrimaryColor) {
+                style.setProperty('--text-primary-color', this.textPrimaryColor);
+            }
+            if (this.textSecondaryColor) {
+                style.setProperty('--text-secondary-color', this.textSecondaryColor);
+            }
+            if (this.textInverseColor) {
+                style.setProperty('--text-inverse-color', this.textInverseColor);
+            }
+            // Link colors (fallback to accent colors if not set)
+            const effectiveLinkColor = this.linkColor || this.accentColor || this.primaryColor || '#E30613';
+            const effectiveLinkHoverColor = this.linkHoverColor || this.secondaryColor || '#891F00';
+            style.setProperty('--link-color', effectiveLinkColor);
+            style.setProperty('--link-hover-color', effectiveLinkHoverColor);
+
+            // Set border and shadow colors as CSS variables
+            if (this.borderColor) {
+                style.setProperty('--border-color', this.borderColor);
+            }
+            if (this.dividerColor) {
+                style.setProperty('--divider-color', this.dividerColor);
+            }
+            style.setProperty('--shadow-color', this.shadowColor || '#000000');
+            
+            // Set navigation colors as CSS variables
+            style.setProperty('--nav-text-color', this.navTextColor || '#374151');
+            style.setProperty('--nav-text-color-inactive', this.navTextColorInactive || '#6B7280');
+            style.setProperty('--nav-hover-color', this.navHoverColor || effectiveAccentColor);
+
+            // Set structural card tokens as CSS variables (only when configured -
+            // otherwise the CSS var(..., default) fallback in app.css applies)
+            if (this.cardRadius != null) {
+                style.setProperty('--card-radius', this.cardRadius);
+            } else {
+                style.removeProperty('--card-radius');
+            }
+            if (this.cardBorderWidth != null) {
+                style.setProperty('--card-border-width', this.cardBorderWidth);
+            } else {
+                style.removeProperty('--card-border-width');
+            }
+            if (this.cardBorderColor != null) {
+                style.setProperty('--card-border-color', this.cardBorderColor);
+            } else {
+                style.removeProperty('--card-border-color');
+            }
+            if (typeof document !== 'undefined') {
+                this.applyFontFaces(this.fontFaces);
             }
         },
         applyFontFaces(fontFaces) {
