@@ -335,6 +335,13 @@ class MetaTagService
         $base = $this->getBaseUrl($host);
         $base = rtrim($base, '/');
 
+        if (! $this->englishActive()) {
+            return [
+                ['lang' => 'de', 'url' => $base.$dePath],
+                ['lang' => 'x-default', 'url' => $base.$dePath],
+            ];
+        }
+
         return [
             ['lang' => 'de', 'url' => $base.$dePath],
             ['lang' => 'en', 'url' => $base.$enPath],
@@ -361,6 +368,11 @@ class MetaTagService
         }
 
         return rtrim(config('app.url', 'http://localhost'), '/');
+    }
+
+    protected function englishActive(): bool
+    {
+        return rescue(fn () => $this->generalSettings->english_translation_active, true, false);
     }
 
     protected function getSiteName(): string

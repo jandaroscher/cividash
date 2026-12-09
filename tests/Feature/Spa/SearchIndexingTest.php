@@ -110,4 +110,51 @@ class SearchIndexingTest extends TestCase
         $this->get('/embed/tiles/energie')->assertOk();
         $this->get('/en/embed/tiles/energy')->assertOk();
     }
+
+    public function test_tile_slugs_with_umlauts_and_spaces_resolve(): void
+    {
+        Tile::create(['title' => ['de' => 'Über uns'], 'slug' => ['de' => 'über uns']]);
+
+        $this->get('/tiles/%C3%BCber%20uns')->assertOk()->assertSee('<title>Über uns', false);
+    }
+
+    public function test_nested_pages_and_the_landing_page_stay_reachable(): void
+    {
+        $root = Page::create([
+            'title' => ['de' => 'Start', 'en' => 'Home'],
+            'slug' => ['de' => '/', 'en' => '/'],
+            'layout' => 'landingpage',
+            'blocks' => ['de' => [], 'en' => []],
+        ]);
+        $parent = Page::create([
+            'title' => ['de' => 'Kontakt', 'en' => 'Contact'],
+            'slug' => ['de' => 'kontakt', 'en' => 'contact'],
+            'layout' => 'default',
+            'blocks' => ['de' => [], 'en' => []],
+        ]);
+        Page::create([
+            'title' => ['de' => 'Team', 'en' => 'Team'],
+            'slug' => ['de' => 'team', 'en' => 'team'],
+            'layout' => 'default',
+            'parent_id' => $parent->id,
+            'blocks' => ['de' => [], 'en' => []],
+        ]);
+
+        $this->get('/')->assertOk()->assertSee('<title>Start</title>', false);
+        $this->get('/kontakt')->assertOk();
+        $this->get('/kontakt/team')->assertOk();
+        $this->get('/en/contact/team')->assertOk();
+    }
+
+    public function test_english_urls_redirect_to_german_while_english_is_off(): void
+    {
+        $settings = app(GeneralSettings::class);
+        $settings->english_translation_active = false;
+        $settings->save();
+        app()->forgetInstance(GeneralSettings::class);
+
+        $this->get('/en/kontakt/team?x=1')->assertRedirect('/kontakt/team?x=1')->assertStatus(301);
+        $this->get('/en')->assertRedirect('/')->assertStatus(301);
+        $this->get('/tiles')->assertOk()->assertDontSee('hreflang="en"', false);
+    }
 }

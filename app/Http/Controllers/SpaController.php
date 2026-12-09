@@ -29,7 +29,16 @@ class SpaController extends Controller
             ], 503);
         }
 
-        $meta = $metaTagService->resolve($request->path(), $request->getHost());
+        // Same redirect as the Vue router guard, so crawlers get a real one instead of duplicates.
+        if (! $general->english_translation_active && preg_match('#^en(/|$)#', $request->path())) {
+            $dePath = '/'.ltrim(substr($request->path(), 2), '/');
+            $query = $request->getQueryString();
+
+            return redirect($dePath.($query ? "?{$query}" : ''), 301);
+        }
+
+        // Decoded, because the frontend links tiles with encodeURIComponent and slugs are free text.
+        $meta = $metaTagService->resolve($request->decodedPath(), $request->getHost());
         $tenant = $request->attributes->get('resolved_tenant');
 
         // Vue renders its own not-found page; the status keeps crawlers from indexing it.
