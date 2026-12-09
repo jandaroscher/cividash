@@ -262,25 +262,46 @@ class TileShareImage
             $this->line($img, 28, 36, $x, $y, $ink, $this->fitWords($period, 28, self::PANEL_WIDTH, true), true);
             $y += 48;
         }
+        $size = $this->gridValueSize($metrics, $columnWidth);
         foreach ($metrics as $i => $metric) {
             $cx = $x + ($i % $columns) * ($columnWidth + self::COLUMN_GAP);
             $cy = $y + intdiv($i, $columns) * ($rowHeight + 16);
-            $this->drawFigure($img, $metric, $cx, $cy, $columnWidth, $ink);
+            $this->drawFigure($img, $metric, $cx, $cy, $columnWidth, $ink, $size);
         }
     }
 
     /**
+     * One size for all values of the grid, so they stay comparable: 52px, one
+     * step smaller (44, then 36) while a value with its unit is wider than its column.
+     *
+     * @param  list<array{value: string, unit: string, label: string}>  $metrics
+     */
+    protected function gridValueSize(array $metrics, int $columnWidth): int
+    {
+        foreach ([52, 44, 36] as $size) {
+            $fits = collect($metrics)->every(fn ($m) => $this->width($m['value'], $size, true)
+                + ($m['unit'] === '' ? 0 : 8 + $this->width($m['unit'], 28, true)) <= $columnWidth);
+            if ($fits) {
+                break;
+            }
+        }
+
+        return $size;
+    }
+
+    /**
      * One value with its unit and a label of up to two lines, inside $width.
+     * A value wider than $width even at $size is cut.
      *
      * @param  array{value: string, unit: string, label: string}  $metric
      */
-    protected function drawFigure(GdImage $img, array $metric, int $x, int $y, int $width, int $ink): void
+    protected function drawFigure(GdImage $img, array $metric, int $x, int $y, int $width, int $ink, int $size = 52): void
     {
-        $value = $this->fit($metric['value'], 52, $width, true);
-        $valueWidth = $this->line($img, 52, 60, $x, $y, $ink, $value, true);
+        $value = $this->fit($metric['value'], $size, $width, true);
+        $valueWidth = $this->line($img, $size, 60, $x, $y, $ink, $value, true);
         $room = $width - $valueWidth - 8;
         if ($metric['unit'] !== '' && $room > 0) {
-            $this->onBaseline($img, 28, $x + $valueWidth + 8, $this->baseline($y, 52, 60), $ink, $this->fitWords($metric['unit'], 28, $room, true), true);
+            $this->onBaseline($img, 28, $x + $valueWidth + 8, $this->baseline($y, $size, 60), $ink, $this->fitWords($metric['unit'], 28, $room, true), true);
         }
         foreach ($this->wrap($metric['label'], 26, $width, 2, true) as $i => $text) {
             $this->line($img, 26, 32, $x, $y + 60 + $i * 32, $ink, $text, true);

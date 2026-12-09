@@ -300,6 +300,21 @@ class TileShareImageTest extends TestCase
         $this->assertNull($rightTop($render(true)));
     }
 
+    public function test_long_values_in_the_grid_get_smaller_instead_of_cut(): void
+    {
+        $image = app(TileShareImage::class);
+        $size = fn (array $values) => (new \ReflectionMethod($image, 'gridValueSize'))->invoke($image,
+            array_map(fn ($v) => ['value' => $v, 'unit' => '€', 'label' => ''], $values), 316);
+        $width = fn (string $text, int $px) => (new \ReflectionMethod($image, 'width'))->invoke($image, $text, $px, true);
+
+        $this->assertSame(52, $size(['12', '34']));
+
+        // One wide value makes every value of the grid smaller, and the widest then fits its column.
+        $small = $size(['12', '999.999.999,99']);
+        $this->assertLessThan(52, $small);
+        $this->assertLessThanOrEqual(316, $width('999.999.999,99', $small) + 8 + $width('€', 28));
+    }
+
     public function test_the_preview_knows_whether_the_tile_leads_with_a_big_indicator(): void
     {
         $tile = $this->tileWithValue(1);
