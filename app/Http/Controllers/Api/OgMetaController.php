@@ -8,6 +8,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\MetaTagService;
+use App\Settings\GeneralSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,7 +25,14 @@ class OgMetaController extends Controller
             $request->getHost()
         );
 
-        return response()->json($meta->toArray())
+        // Everything the HTML shell of the SPA carries, so a frontend served without
+        // this application can build the same head and status code.
+        return response()->json([
+            ...$meta->toArray(),
+            'found' => $meta->found,
+            'noindex' => ! app(GeneralSettings::class)->indexingAllowed(),
+            'json_ld' => $meta->jsonLd,
+        ])
             ->setPrivate()
             ->setMaxAge(300);
     }

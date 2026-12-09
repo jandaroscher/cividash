@@ -8,6 +8,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\Page;
 use App\Models\Tile;
+use App\Settings\GeneralSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -102,5 +103,25 @@ class OgMetaApiTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertStringNotContainsString('utm_source', $response->json('canonical_url'));
+    }
+
+    public function test_og_meta_tells_whether_the_path_exists(): void
+    {
+        Tile::create(['title' => ['de' => 'Energie'], 'slug' => ['de' => 'energie']]);
+
+        $this->getJson('/api/v1/og-meta?path=/tiles/energie')->assertOk()->assertJsonPath('found', true);
+        $this->getJson('/api/v1/og-meta?path=/tiles/gibt-es-nicht')->assertOk()->assertJsonPath('found', false);
+    }
+
+    public function test_og_meta_keeps_search_engines_out_until_the_dashboard_allows_them(): void
+    {
+        $this->getJson('/api/v1/og-meta?path=/tiles')->assertJsonPath('noindex', true);
+
+        $settings = app(GeneralSettings::class);
+        $settings->search_indexing = true;
+        $settings->save();
+        app()->forgetInstance(GeneralSettings::class);
+
+        $this->getJson('/api/v1/og-meta?path=/tiles')->assertJsonPath('noindex', false);
     }
 }

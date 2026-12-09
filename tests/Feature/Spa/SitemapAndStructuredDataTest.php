@@ -300,4 +300,15 @@ class SitemapAndStructuredDataTest extends TestCase
 
         $this->get('/tiles/strom')->assertSee('<meta name="description" content="Eigener Text">', false);
     }
+
+    public function test_the_api_hands_out_the_same_structured_data_as_the_page(): void
+    {
+        $this->tileWithFigures();
+
+        $fromPage = $this->jsonLd($this->get('/tiles/strom')->getContent());
+        $fromApi = $this->getJson('/api/v1/og-meta?path=/tiles/strom')->assertOk()->json('json_ld');
+
+        $this->assertNotEmpty($fromPage);
+        $this->assertSame($fromPage, [$fromApi]);
+    }
 }

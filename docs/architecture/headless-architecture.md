@@ -133,6 +133,26 @@ and renders them into `app.blade.php`, so crawlers that do not execute JavaScrip
 **Limitation**: Page content itself is rendered client-side, so search engines that do not run
 JavaScript do not see it.
 
+## Serving the Frontend Without Laravel
+
+`app.blade.php` is only a thin shell. Everything it carries is also available from the
+public API, so the Vue app can be served by another server, for example a static host or a
+Node renderer:
+
+| Shell content | API source |
+|---|---|
+| Title, description, Open Graph, canonical, hreflang | `GET /api/v1/og-meta?path=/tiles/energy` |
+| Structured data (`application/ld+json`) | `json_ld` of `/api/v1/og-meta` |
+| HTTP status 404 for unknown paths | `found` of `/api/v1/og-meta` |
+| `<meta name="robots" content="noindex">` | `noindex` of `/api/v1/og-meta` |
+| `window.__TENANT__` | `GET /api/v1/config/tenant` |
+| `window.__TRACKING__` | `GET /api/v1/config/tracking` (`null` when off) |
+| Favicon, site name, maintenance mode (503) | `GET /api/v1/config/general` |
+
+The API resolves the dashboard from the request host, as described in
+[tenant resolution](../api/tenant-resolution.md). A server in front of it therefore has to
+forward the visitor's host (`Host` or a trusted `X-Forwarded-Host`).
+
 ## Development
 
 ### Local Development

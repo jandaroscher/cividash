@@ -47,6 +47,7 @@ Route::middleware(['throttle:public-api', 'resolve.tenant'])->group(function () 
     Route::get('/config/header', [ConfigController::class, 'header']);
     Route::get('/config/footer', [ConfigController::class, 'footer']);
     Route::get('/config/tenant', [ConfigController::class, 'tenant']);
+    Route::get('/config/tracking', [ConfigController::class, 'tracking']);
     Route::get('/config/dashboard', [ConfigController::class, 'dashboard']);
     Route::get('/config/content', [ConfigController::class, 'content']);
 
