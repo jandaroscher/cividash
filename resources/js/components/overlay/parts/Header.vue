@@ -9,7 +9,8 @@ SPDX-License-Identifier: EUPL-1.2+
     class="px-6 xl:px-20 py-8 shadow-header flex flex-col gap-6"
     :style="{ backgroundColor: 'var(--card-background-color, #FFFFFF)' }"
   >
-    <div class="flex flex-row justify-between space-x-4">
+    <!-- Below md the buttons go above the title, so a long title keeps the full width. -->
+    <div class="flex flex-col-reverse gap-4 md:flex-row md:justify-between">
       <component
         :is="headingLevel"
         v-if="tile"
@@ -17,7 +18,7 @@ SPDX-License-Identifier: EUPL-1.2+
       >
         {{ title }}
       </component>
-      <div class="flex items-center gap-3 shrink-0">
+      <div class="flex items-center justify-end gap-3 shrink-0">
         <button
           v-if="tileSlug"
           class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
