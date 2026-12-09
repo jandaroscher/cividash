@@ -136,6 +136,10 @@ In the **Tile properties** panel on the right of the form, below the URL slug an
 
 If left empty, sensible defaults apply (e.g. the tile title) — identical to the behavior for pages (see [Chapter 2.6, Manage Metadata](02-managing-pages.md#26-manage-metadata-seo-title-description-preview-image)).
 
+Without an SEO description, the dashboard writes one: first the first metric in the current period with value and unit, then the tile description, cut to about 155 characters.
+
+For search engines, each tile also describes its data as a dataset (schema.org `Dataset`): title, description, metrics with unit, covered period and the download links of the exports (CSV, XLSX, XML, JSON). If the description is shorter than 50 characters, the dashboard appends the metric names. When search engines are allowed (see [Chapter 6](06-settings.md)), `sitemap.xml` lists all public pages and tiles.
+
 Without an SEO image, the dashboard generates the preview image itself: tile title, the values of up to four metrics in the current period with unit, logo (PNG or JPEG, otherwise the site name) and the branding colors (primary, accent, card and text colors). Text colors with too little contrast are replaced by a readable color. When values or branding change, the next share uses a new image.
 
 In the frontend, the **Share tile** button in the tile overlay shares the link to the tile: on mobile devices through the device's share menu, otherwise as a copied link.
