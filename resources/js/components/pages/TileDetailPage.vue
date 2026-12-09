@@ -50,6 +50,7 @@ import OverlayContent from '../overlay/parts/Content.vue';
 import NotFound from './NotFound.vue';
 import { useTilesStore } from '../../stores/tiles';
 import { getApiBaseUrl } from '../../utils/api';
+import { serverDescription } from '../../utils/serverMeta';
 
 const route = useRoute();
 const router = useRouter();
@@ -114,7 +115,8 @@ const metaTitle = computed(() => {
 
 const metaDescription = computed(() => {
     if (!tile.value) return '';
-    return tile.value.meta?.description || '';
+    // Without an editor text the server writes one from the latest figure; keep it.
+    return tile.value.meta?.description || serverDescription();
 });
 
 const metaImage = computed(() => {

@@ -11,6 +11,7 @@ use App\Models\Tile;
 use App\Services\Media\MediaLibrary;
 use App\Services\Sharing\TileShareImage;
 use App\Settings\GeneralSettings;
+use Illuminate\Support\Str;
 
 class MetaTagService
 {
@@ -99,11 +100,17 @@ class MetaTagService
             ->where('is_public', true)
             ->first();
 
-        if ($page) {
-            return $this->buildFromPage($page, $locale, '/', $host);
-        }
+        $meta = $page
+            ? $this->buildFromPage($page, $locale, '/', $host)
+            : $this->getDefaults($locale, $host);
 
-        return $this->getDefaults($locale, $host);
+        return $meta->withJsonLd([
+            '@context' => 'https://schema.org',
+            '@type' => 'WebSite',
+            'name' => $meta->siteName,
+            'url' => $meta->canonicalUrl,
+            'inLanguage' => $locale,
+        ]);
     }
 
     public function resolveForTilesList(string $locale, ?string $host = null): MetaTagData
@@ -175,9 +182,9 @@ class MetaTagService
             $title = "{$title} - {$siteName}";
         }
 
+        $content = $this->shareImage->content($tile, $locale);
         $description = $tile->getTranslation('meta_description', $locale, false)
-            ?: $tile->getTranslation('description', $locale, false)
-            ?: '';
+            ?: $this->leadFigureDescription($content);
 
         // An uploaded meta image wins; otherwise a generated preview of the tile.
         $imageAlt = null;
@@ -186,7 +193,6 @@ class MetaTagService
         if ($tile->meta_image) {
             $image = app(MediaLibrary::class)->url($tile->meta_image);
         } else {
-            $content = $this->shareImage->content($tile, $locale);
             $image = $this->buildCanonicalUrl(
                 $this->shareImage->path($tile, $locale, $this->shareImage->version($content)),
                 $host,
@@ -215,7 +221,88 @@ class MetaTagService
             imageAlt: $imageAlt,
             imageWidth: $imageWidth,
             imageHeight: $imageHeight,
+            jsonLd: $this->buildDataset($tile, $locale, $content, $canonicalUrl, $host),
         );
+    }
+
+    /**
+     * Snippet for tiles without an editor-written description: the figure the
+     * tile opens on comes first, so it survives the cut.
+     *
+     * @param  array<string, mixed>  $content  TileShareImage::content()
+     */
+    protected function leadFigureDescription(array $content): string
+    {
+        $lead = $content['headline'];
+        $figure = $lead
+            ? trim("{$lead['label']} {$lead['period']}").': '.trim("{$lead['value']} {$lead['unit']}").'. '
+            : '';
+
+        return Str::limit(trim($figure.$content['description']), 155, '…', preserveWords: true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $content  TileShareImage::content()
+     * @return array<string, mixed>
+     */
+    protected function buildDataset(Tile $tile, string $locale, array $content, string $url, ?string $host): array
+    {
+        $translate = fn ($model, string $field) => (string) ($model->getTranslation($field, $locale, false)
+            ?: $model->getTranslation($field, 'de', false));
+
+        $variables = $tile->metricDefinitions()->where('is_active', true)->get()
+            ->map(fn ($definition) => array_filter([
+                '@type' => 'PropertyValue',
+                'name' => $translate($definition, 'label'),
+                'unitText' => $translate($definition, 'unit'),
+            ], fn ($value) => $value !== ''))
+            ->all();
+
+        $description = $content['description'];
+        if (mb_strlen($description) < 50 && $variables) {
+            $list = implode(', ', array_column($variables, 'name'));
+            $description = trim($description.' '.__('common.dataset.indicators', ['list' => $list], $locale));
+        }
+
+        $periods = $tile->timePeriods()->pluck('period_key')
+            // Quarters ("2024-Q1") are no ISO 8601 date; the year is.
+            ->map(fn ($key) => preg_replace('/^(\d{4})-Q\d$/', '$1', (string) $key))
+            ->sort()->values();
+
+        $slug = rawurlencode((string) ($tile->getTranslation('slug', $locale, false) ?: $tile->getTranslation('slug', 'de', false)));
+        $formats = [
+            'csv' => 'text/csv',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'xml' => 'application/xml',
+            'json' => 'application/json',
+        ];
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Dataset',
+            'name' => $content['title'],
+            'description' => Str::limit($description, 5000, '…', preserveWords: true),
+            'url' => $url,
+            'inLanguage' => $locale,
+            'isAccessibleForFree' => true,
+            'dateModified' => collect([$tile->updated_at, $tile->last_synced_at])->filter()->max()?->toAtomString(),
+            'temporalCoverage' => match ($periods->count()) {
+                0 => null,
+                1 => $periods->first(),
+                default => $periods->first().'/'.$periods->last(),
+            },
+            'variableMeasured' => $variables ?: null,
+            'distribution' => collect($formats)->map(fn ($mime, $format) => [
+                '@type' => 'DataDownload',
+                'encodingFormat' => $mime,
+                'contentUrl' => $this->buildCanonicalUrl("/api/v1/tiles/{$slug}/export", $host)."?format={$format}&locale={$locale}",
+            ])->values()->all(),
+            'includedInDataCatalog' => [
+                '@type' => 'DataCatalog',
+                'name' => $content['site_name'],
+                'url' => $this->buildCanonicalUrl($locale === 'en' ? '/en/tiles' : '/tiles', $host),
+            ],
+        ], fn ($value) => $value !== null);
     }
 
     protected function buildFromPage(Page $page, string $locale, string $path, ?string $host): MetaTagData

@@ -1,0 +1,217 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 JANDA+ROSCHER GmbH & Co. KG
+//
+// SPDX-License-Identifier: EUPL-1.2+
+
+namespace Tests\Feature\Spa;
+
+use App\Models\MetricDefinition;
+use App\Models\MetricValue;
+use App\Models\Page;
+use App\Models\Tile;
+use App\Models\TimePeriod;
+use App\Settings\GeneralSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SitemapAndStructuredDataTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function settings(array $values): void
+    {
+        $settings = app(GeneralSettings::class);
+        foreach ($values as $key => $value) {
+            $settings->{$key} = $value;
+        }
+        $settings->save();
+        app()->forgetInstance(GeneralSettings::class);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function jsonLd(string $html): array
+    {
+        preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $matches);
+
+        return array_map(fn ($json) => json_decode($json, true, flags: JSON_THROW_ON_ERROR), $matches[1]);
+    }
+
+    private function tileWithFigures(array $attributes = []): Tile
+    {
+        $tile = Tile::create($attributes + [
+            'title' => ['de' => 'Strom', 'en' => 'Electricity'],
+            'slug' => ['de' => 'strom', 'en' => 'electricity'],
+            'description' => ['de' => '<p>Wie viel Strom die Stadtverwaltung in ihren eigenen Gebäuden verbraucht.</p>', 'en' => '<p>Electricity used in municipal buildings.</p>'],
+        ]);
+        $lead = MetricDefinition::factory()->forTile($tile)->create([
+            'label' => ['de' => 'Stromverbrauch', 'en' => 'Electricity use'],
+            'unit' => ['de' => 'MWh', 'en' => 'MWh'],
+            'indicator_type' => 'big',
+            'sort_order' => 1,
+        ]);
+        $share = MetricDefinition::factory()->forTile($tile)->create([
+            'label' => ['de' => 'Anteil Ökostrom', 'en' => 'Green share'],
+            'unit' => ['de' => '%', 'en' => '%'],
+            'indicator_type' => 'small',
+            'sort_order' => 2,
+        ]);
+        foreach (['2019' => 1500, '2023' => 1234.5] as $year => $value) {
+            $period = TimePeriod::create(['tile_id' => $tile->id, 'period_key' => $year, 'label' => $year, 'granularity' => 'year', 'sort' => (int) $year, 'tenant_id' => $tile->tenant_id]);
+            MetricValue::create(['metric_definition_id' => $lead->id, 'time_period_id' => $period->id, 'value' => $value, 'is_active' => true, 'tenant_id' => $tile->tenant_id]);
+            MetricValue::create(['metric_definition_id' => $share->id, 'time_period_id' => $period->id, 'value' => 40, 'is_active' => true, 'tenant_id' => $tile->tenant_id]);
+        }
+
+        return $tile;
+    }
+
+    public function test_the_sitemap_stays_closed_while_indexing_is_off(): void
+    {
+        $this->get('/sitemap.xml')->assertNotFound();
+        $this->assertStringNotContainsString('Sitemap:', $this->get('/robots.txt')->getContent());
+    }
+
+    public function test_robots_txt_points_to_the_sitemap_once_indexing_is_on(): void
+    {
+        $this->settings(['search_indexing' => true]);
+
+        $this->assertStringContainsString("Sitemap: http://localhost/sitemap.xml\n", $this->get('/robots.txt')->getContent());
+    }
+
+    public function test_the_sitemap_lists_every_public_url_in_both_languages(): void
+    {
+        $this->settings(['search_indexing' => true]);
+        Tile::create(['title' => ['de' => 'Energie'], 'slug' => ['de' => 'energie', 'en' => 'energy']]);
+        Tile::create(['title' => ['de' => 'Intern'], 'slug' => ['de' => 'intern'], 'is_public' => false]);
+        Page::create(['title' => ['de' => 'Impressum'], 'slug' => ['de' => 'impressum', 'en' => 'imprint'], 'blocks' => ['de' => []], 'layout' => 'default', 'is_public' => true]);
+        Page::create(['title' => ['de' => 'Entwurf'], 'slug' => ['de' => 'entwurf'], 'blocks' => ['de' => []], 'layout' => 'default', 'is_public' => false]);
+
+        $response = $this->get('/sitemap.xml')->assertOk();
+        $this->assertStringStartsWith('application/xml', $response->headers->get('Content-Type'));
+        $xml = simplexml_load_string($response->getContent());
+        $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $xml->registerXPathNamespace('x', 'http://www.w3.org/1999/xhtml');
+        $locs = array_map('strval', $xml->xpath('//s:loc'));
+
+        foreach (['/', '/en', '/tiles', '/en/tiles', '/tiles/energie', '/en/tiles/energy', '/impressum', '/en/imprint'] as $path) {
+            $this->assertContains(rtrim('http://localhost'.$path, '/'), array_map(fn ($l) => rtrim($l, '/'), $locs), $path);
+        }
+        $this->assertCount(8, $locs);
+        $this->assertStringNotContainsString('intern', $response->getContent());
+        $this->assertStringNotContainsString('entwurf', $response->getContent());
+
+        $alternates = $xml->xpath('//s:url[s:loc="http://localhost/tiles/energie"]/x:link');
+        $this->assertSame(
+            ['de' => 'http://localhost/tiles/energie', 'en' => 'http://localhost/en/tiles/energy', 'x-default' => 'http://localhost/tiles/energie'],
+            collect($alternates)->mapWithKeys(fn ($l) => [(string) $l['hreflang'] => (string) $l['href']])->all(),
+        );
+        $this->assertNotEmpty($xml->xpath('//s:url[s:loc="http://localhost/tiles/energie"]/s:lastmod'));
+    }
+
+    public function test_the_sitemap_leaves_out_english_while_it_is_off(): void
+    {
+        $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
+        Tile::create(['title' => ['de' => 'Energie'], 'slug' => ['de' => 'energie', 'en' => 'energy']]);
+
+        $body = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('localhost/en', $body);
+        $this->assertStringNotContainsString('hreflang', $body);
+        $this->assertStringContainsString('<loc>http://localhost/tiles/energie</loc>', $body);
+    }
+
+    public function test_sitemap_urls_are_escaped(): void
+    {
+        $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
+        Tile::create(['title' => ['de' => 'Rad/Fuß'], 'slug' => ['de' => 'rad/fuß & co']]);
+
+        $body = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<loc>http://localhost/tiles/rad%2Ffu%C3%9F%20%26%20co</loc>', $body);
+        $this->get('/tiles/rad%2Ffu%C3%9F%20%26%20co')->assertOk();
+    }
+
+    public function test_a_tile_page_describes_its_figures_as_a_dataset(): void
+    {
+        $this->tileWithFigures();
+
+        $html = $this->get('/tiles/strom')->assertOk()->getContent();
+        $dataset = collect($this->jsonLd($html))->firstWhere('@type', 'Dataset');
+
+        $this->assertNotNull($dataset);
+        $this->assertSame('Strom', $dataset['name']);
+        $this->assertSame('http://localhost/tiles/strom', $dataset['url']);
+        $this->assertSame('de', $dataset['inLanguage']);
+        $this->assertSame('2019/2023', $dataset['temporalCoverage']);
+        $this->assertGreaterThanOrEqual(50, mb_strlen($dataset['description']));
+        $this->assertStringNotContainsString('<p>', $dataset['description']);
+        $this->assertSame(
+            [['@type' => 'PropertyValue', 'name' => 'Stromverbrauch', 'unitText' => 'MWh'], ['@type' => 'PropertyValue', 'name' => 'Anteil Ökostrom', 'unitText' => '%']],
+            $dataset['variableMeasured'],
+        );
+        $this->assertSame(
+            ['text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/xml', 'application/json'],
+            array_column($dataset['distribution'], 'encodingFormat'),
+        );
+        $this->assertSame('http://localhost/api/v1/tiles/strom/export?format=csv&locale=de', $dataset['distribution'][0]['contentUrl']);
+        $this->get('/api/v1/tiles/strom/export?format=csv&locale=de')->assertOk();
+    }
+
+    public function test_a_short_tile_description_is_completed_with_the_figures_it_shows(): void
+    {
+        $this->tileWithFigures(['description' => ['de' => 'Strom.']]);
+
+        $dataset = collect($this->jsonLd($this->get('/tiles/strom')->getContent()))->firstWhere('@type', 'Dataset');
+
+        $this->assertGreaterThanOrEqual(50, mb_strlen($dataset['description']));
+        $this->assertStringContainsString('Stromverbrauch', $dataset['description']);
+    }
+
+    public function test_the_home_page_names_the_website(): void
+    {
+        $this->settings(['site_name' => 'Nachhaltigkeit </script><b>']);
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $website = collect($this->jsonLd($html))->firstWhere('@type', 'WebSite');
+
+        $this->assertSame('Nachhaltigkeit </script><b>', $website['name']);
+        $this->assertSame('http://localhost', rtrim($website['url'], '/'));
+        $this->assertStringNotContainsString('</script><b>', $html);
+    }
+
+    public function test_unknown_urls_carry_no_structured_data(): void
+    {
+        $this->assertSame([], $this->jsonLd($this->get('/tiles/gibt-es-nicht')->getContent()));
+    }
+
+    public function test_a_tile_without_meta_description_leads_with_its_latest_figure(): void
+    {
+        $this->tileWithFigures();
+
+        $html = $this->get('/tiles/strom')->getContent();
+        preg_match('#<meta name="description" content="([^"]*)">#', $html, $m);
+        $description = html_entity_decode($m[1]);
+
+        $this->assertStringStartsWith('Stromverbrauch 2023: 1.234,5 MWh. Wie viel Strom', $description);
+        $this->assertStringNotContainsString('<', $description);
+        $this->assertLessThanOrEqual(160, mb_strlen($description));
+    }
+
+    public function test_a_long_fallback_description_is_cut_at_a_word(): void
+    {
+        $this->tileWithFigures(['description' => ['de' => str_repeat('Langer Beschreibungstext ', 20)]]);
+
+        preg_match('#<meta name="description" content="([^"]*)">#', $this->get('/tiles/strom')->getContent(), $m);
+        $description = html_entity_decode($m[1]);
+
+        $this->assertLessThanOrEqual(160, mb_strlen($description));
+        $this->assertMatchesRegularExpression('/(Beschreibungstext|Langer)…$/u', $description);
+    }
+
+    public function test_an_editor_meta_description_still_wins(): void
+    {
+        $this->tileWithFigures(['meta_description' => ['de' => 'Eigener Text']]);
+
+        $this->get('/tiles/strom')->assertSee('<meta name="description" content="Eigener Text">', false);
+    }
+}
