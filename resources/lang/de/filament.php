@@ -106,6 +106,7 @@ return [
                 'delete' => 'Gelöscht',
                 'unchanged' => 'Unverändert',
                 'errors_heading' => 'Fehler (:count)',
+                'row' => 'Zeile :row',
                 'warnings_heading' => 'Warnungen (:count)',
                 'more_errors' => '… und :count weitere Fehler.',
             ],
@@ -120,6 +121,16 @@ return [
                 'errors' => 'Fehler',
                 'duration' => 'Dauer',
                 'user' => 'Benutzer',
+                'model_label' => 'Import-Lauf',
+                'plural_model_label' => 'Import-Läufe',
+            ],
+            'modes' => [
+                'dry_run' => 'Dry-Run',
+                'commit' => 'Import',
+            ],
+            'statuses' => [
+                'success' => 'Erfolgreich',
+                'failed' => 'Fehlgeschlagen',
             ],
         ],
         'manage_header' => [
@@ -303,6 +314,7 @@ return [
             'show_server_time' => 'Serverzeit anzeigen',
             'stats_section' => 'Statistiken',
             'made_with_text' => 'Made-with-Text',
+            'made_with_text_placeholder' => 'Mit ❤️ in Demo City entwickelt',
         ],
         'dashboard_overview' => [
             'title' => 'Übersicht',

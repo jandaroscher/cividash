@@ -208,6 +208,8 @@ class DataImport extends Page implements HasForms, HasTable
         return $table
             ->query(ImportRun::query()->latest('id'))
             ->modifyQueryUsing(fn (Builder $query) => $query->where('tenant_id', Filament::getTenant()?->id))
+            ->modelLabel(__('filament.pages.data_import.table.model_label'))
+            ->pluralModelLabel(__('filament.pages.data_import.table.plural_model_label'))
             ->columns([
                 TextColumn::make('created_at')
                     ->label(__('filament.pages.data_import.table.created_at'))
@@ -219,6 +221,7 @@ class DataImport extends Page implements HasForms, HasTable
                 TextColumn::make('mode')
                     ->label(__('filament.pages.data_import.table.mode'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __("filament.pages.data_import.modes.{$state}"))
                     ->color(fn (string $state): string => match ($state) {
                         'dry_run' => 'warning',
                         'commit' => 'success',
@@ -227,6 +230,7 @@ class DataImport extends Page implements HasForms, HasTable
                 TextColumn::make('status')
                     ->label(__('filament.pages.data_import.table.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __("filament.pages.data_import.statuses.{$state}"))
                     ->color(fn (string $state): string => match ($state) {
                         'success' => 'success',
                         'failed' => 'danger',

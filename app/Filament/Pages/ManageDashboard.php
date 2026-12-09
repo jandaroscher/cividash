@@ -102,7 +102,7 @@ class ManageDashboard extends SettingsPage
                             ->url(),
                         TextInput::make('made_with_text')
                             ->label(__('filament.pages.manage_dashboard.made_with_text'))
-                            ->placeholder('Made with ❤️ in Demo City')
+                            ->placeholder(__('filament.pages.manage_dashboard.made_with_text_placeholder'))
                             ->nullable()
                             ->maxLength(255),
                     ])
