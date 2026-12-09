@@ -140,7 +140,7 @@ Without an SEO description, the dashboard writes one: first the first metric in 
 
 For search engines, each tile also describes its data as a dataset (schema.org `Dataset`): title, description, metrics with unit, covered period and the download links of the exports (CSV, XLSX, XML, JSON). If the description is shorter than 50 characters, the dashboard appends the metric names. When search engines are allowed (see [Chapter 6](06-settings.md)), `sitemap.xml` lists all public pages and tiles.
 
-Without an SEO image, the dashboard generates the preview image itself: tile title, the values of up to four metrics in the current period with unit, logo (PNG or JPEG, otherwise the site name) and the branding colors (primary, accent, card and text colors). Text colors with too little contrast are replaced by a readable color. When values or branding change, the next share uses a new image.
+Without an SEO image, the dashboard generates the preview image itself: site name and tile title, the logo to their right (PNG or JPEG only), the values of up to four metrics in the current period with unit, and the branding colors (primary, accent, card and text colors). If the tile's first metric is a big indicator, its value is large in the image too; otherwise the image shows all values at the same size. Text colors with too little contrast are replaced by a readable color. When values or branding change, the next share uses a new image.
 
 In the frontend, the **Share tile** button in the tile overlay shares the link to the tile: on mobile devices through the device's share menu, otherwise as a copied link.
 

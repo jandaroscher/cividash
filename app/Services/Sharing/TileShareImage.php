@@ -26,7 +26,7 @@ class TileShareImage
     public const HEIGHT = 630;
 
     // Bump when the layout changes so cached images and crawler caches refresh.
-    private const LAYOUT_VERSION = 3;
+    private const LAYOUT_VERSION = 4;
 
     private const FALLBACK_COLOR = '#0d47a1';
 
@@ -45,6 +45,11 @@ class TileShareImage
     private const COLUMN = 316;
 
     private const COLUMN_GAP = 32;
+
+    // Largest box the logo is scaled into, right of the title.
+    private const LOGO_WIDTH = 260;
+
+    private const LOGO_HEIGHT = 100;
 
     public function __construct(
         protected BrandingSettings $branding,
@@ -138,8 +143,9 @@ class TileShareImage
     }
 
     /**
-     * Draws the layout from the design: accent bar, a head with sender and title,
-     * and a panel in the primary colour with the values or the description.
+     * Draws the layout: accent bar, a head with sender, title and logo, and a
+     * panel in the primary colour with the values or the description. The panel
+     * takes all height the head leaves, so the values can be large.
      *
      * @param  array<string, mixed>  $content
      */
@@ -150,39 +156,25 @@ class TileShareImage
         imagefilledrectangle($img, 0, 0, self::WIDTH - 1, self::HEIGHT - 1, $colors['surface']);
         imagefilledrectangle($img, 0, 0, self::WIDTH - 1, 19, $colors['accent']);
 
-        $headline = $content['headline'];
-        $more = $headline ? $this->fittingMore($content['more'] ?? []) : [];
-        $panelHeight = $more ? 308 : 240;
-        $panelTop = self::HEIGHT - self::PANEL_INSET - $panelHeight;
+        $panelTop = $this->drawHead($img, $content, $colors);
+        $panelBottom = self::HEIGHT - self::PANEL_INSET;
+        imagefilledrectangle($img, self::PANEL_INSET, $panelTop, self::WIDTH - self::PANEL_INSET - 1, $panelBottom - 1, $colors['panel']);
 
-        $this->drawHead($img, $content, $colors, 20, $panelTop);
-
-        imagefilledrectangle($img, self::PANEL_INSET, $panelTop, self::WIDTH - self::PANEL_INSET - 1, $panelTop + $panelHeight - 1, $colors['panel']);
         $x = self::PANEL_INSET + self::INSET;
-        $innerTop = $panelTop + 28;
-        $innerHeight = $panelHeight - 58;
         $ink = $colors['panel_text'];
+        $headline = $content['headline'];
+        $metrics = $headline ? [$headline, ...$content['more'] ?? []] : [];
 
-        if ($headline) {
-            $y = $innerTop + intdiv($innerHeight - 140 - ($more ? 110 : 0), 2);
-            $this->drawHeadline($img, $headline, $x, $y, $ink);
-            $caption = implode(' · ', array_filter([$headline['label'], $headline['period']]));
-            $this->line($img, 28, 36, $x, $y + 104, $ink, $this->fitWords($caption, 28, self::PANEL_WIDTH, false));
-
-            foreach ($more as $i => $metric) {
-                $cx = $x + $i * (self::COLUMN + self::COLUMN_GAP);
-                $valueWidth = $this->line($img, 40, 48, $cx, $y + 170, $ink, $metric['value'], true);
-                if ($metric['unit'] !== '') {
-                    $this->onBaseline($img, 24, $cx + $valueWidth + 8, $this->baseline($y + 170, 40, 48), $ink, $metric['unit'], true);
-                }
-                $this->line($img, 24, 32, $cx, $y + 218, $ink, $this->fitWords($metric['label'], 24, self::COLUMN, false));
-            }
-        } else {
-            $lines = $this->wrap($content['description'], 32, self::PANEL_WIDTH, 3, false);
-            $y = $innerTop + intdiv($innerHeight - count($lines) * 44, 2);
+        if (! $headline) {
+            $lines = $this->wrap($content['description'], 36, self::PANEL_WIDTH, 4, true);
+            $y = $this->centre($panelTop, $panelBottom, count($lines) * 48);
             foreach ($lines as $i => $text) {
-                $this->line($img, 32, 44, $x, $y + $i * 44, $ink, $text);
+                $this->line($img, 36, 48, $x, $y + $i * 48, $ink, $text, true);
             }
+        } elseif (($headline['big'] ?? true) || count($metrics) === 1) {
+            $this->drawWithHeadline($img, $headline, $this->fittingMore($content['more'] ?? []), $x, $panelTop, $panelBottom, $ink);
+        } else {
+            $this->drawGrid($img, $metrics, $headline['period'], $x, $panelTop, $panelBottom, $ink);
         }
 
         ob_start();
@@ -193,43 +185,123 @@ class TileShareImage
     }
 
     /**
+     * Sender and title on the left, the logo on the right. Returns the top of
+     * the panel, which follows right below the head.
+     *
      * @param  array<string, mixed>  $content
      * @param  array<string, int>  $colors
      */
-    protected function drawHead(GdImage $img, array $content, array $colors, int $top, int $bottom): void
+    protected function drawHead(GdImage $img, array $content, array $colors): int
     {
-        $width = self::WIDTH - 2 * self::INSET;
         $logo = $this->loadLogo($content['logo']);
-        $lines = $this->wrap($content['title'], 52, $width, 2, true);
-        $senderHeight = $logo ? 80 : 32;
-        $y = $top + max(24, intdiv($bottom - $top - ($senderHeight + 20 + count($lines) * 60), 2));
-
+        $logoWidth = $logoHeight = 0;
         if ($logo) {
-            $scale = min(80 / max(1, imagesy($logo)), 360 / max(1, imagesx($logo)));
-            $w = max(1, (int) round(imagesx($logo) * $scale));
-            $h = max(1, (int) round(imagesy($logo) * $scale));
-            imagecopyresampled($img, $logo, self::INSET, $y + intdiv(80 - $h, 2), 0, 0, $w, $h, imagesx($logo), imagesy($logo));
-            imagedestroy($logo);
-        } else {
-            $this->line($img, 26, 32, self::INSET, $y, $colors['sender'], $this->fitWords($content['site_name'], 26, $width, true), true);
+            $scale = min(self::LOGO_HEIGHT / max(1, imagesy($logo)), self::LOGO_WIDTH / max(1, imagesx($logo)));
+            $logoWidth = max(1, (int) round(imagesx($logo) * $scale));
+            $logoHeight = max(1, (int) round(imagesy($logo) * $scale));
         }
 
-        $y += $senderHeight + 20;
+        $width = self::WIDTH - 2 * self::INSET - ($logo ? $logoWidth + 40 : 0);
+        $lines = $this->wrap($content['title'], 52, $width, 2, true);
+        $textHeight = 32 + 8 + count($lines) * 60;
+        $top = 20 + 28;
+        $headHeight = max($textHeight, $logoHeight);
+        $y = $top + intdiv($headHeight - $textHeight, 2);
+
+        $this->line($img, 26, 32, self::INSET, $y, $colors['sender'], $this->fitWords($content['site_name'], 26, $width, true), true);
         foreach ($lines as $i => $text) {
-            $this->line($img, 52, 60, self::INSET, $y + $i * 60, $colors['title'], $text, true);
+            $this->line($img, 52, 60, self::INSET, $y + 40 + $i * 60, $colors['title'], $text, true);
+        }
+
+        if ($logo) {
+            imagecopyresampled($img, $logo, self::WIDTH - self::INSET - $logoWidth, $top + intdiv($headHeight - $logoHeight, 2),
+                0, 0, $logoWidth, $logoHeight, imagesx($logo), imagesy($logo));
+            imagedestroy($logo);
+        }
+
+        return $top + $headHeight + 28;
+    }
+
+    /**
+     * Tiles that lead with a big indicator: the first value large, up to three
+     * more in a row below it.
+     *
+     * @param  array{value: string, unit: string, label: string, period: string}  $headline
+     * @param  list<array{value: string, unit: string, label: string}>  $more
+     */
+    protected function drawWithHeadline(GdImage $img, array $headline, array $more, int $x, int $top, int $bottom, int $ink): void
+    {
+        $caption = implode(' · ', array_filter([$headline['label'], $headline['period']]));
+        $height = 104 + 40 + ($more ? 24 + 60 + 2 * 32 : 0);
+        $y = $this->centre($top, $bottom, $height);
+
+        $this->drawHeadline($img, $headline, $x, $y, $ink);
+        $this->line($img, 30, 40, $x, $y + 104, $ink, $this->fitWords($caption, 30, self::PANEL_WIDTH, true), true);
+
+        foreach ($more as $i => $metric) {
+            $this->drawFigure($img, $metric, $x + $i * (self::COLUMN + self::COLUMN_GAP), $y + 168, self::COLUMN, $ink);
         }
     }
 
     /**
-     * Headline value at 86px, one step smaller (72, then 64) while value and unit
-     * are wider than the panel; never larger than 86.
+     * Tiles without a big indicator: all values at the same size, as on the card.
+     * Up to three side by side, four as two rows of two; the period heads the panel.
+     *
+     * @param  list<array{value: string, unit: string, label: string}>  $metrics
+     */
+    protected function drawGrid(GdImage $img, array $metrics, string $period, int $x, int $top, int $bottom, int $ink): void
+    {
+        $columns = count($metrics) <= 3 ? count($metrics) : 2;
+        $rows = (int) ceil(count($metrics) / $columns);
+        $columnWidth = intdiv(self::PANEL_WIDTH - ($columns - 1) * self::COLUMN_GAP, $columns);
+        $rowHeight = 60 + 2 * 32;
+        $height = ($period !== '' ? 48 : 0) + $rows * $rowHeight + ($rows - 1) * 16;
+        $y = $this->centre($top, $bottom, $height);
+
+        if ($period !== '') {
+            $this->line($img, 28, 36, $x, $y, $ink, $this->fitWords($period, 28, self::PANEL_WIDTH, true), true);
+            $y += 48;
+        }
+        foreach ($metrics as $i => $metric) {
+            $cx = $x + ($i % $columns) * ($columnWidth + self::COLUMN_GAP);
+            $cy = $y + intdiv($i, $columns) * ($rowHeight + 16);
+            $this->drawFigure($img, $metric, $cx, $cy, $columnWidth, $ink);
+        }
+    }
+
+    /**
+     * One value with its unit and a label of up to two lines, inside $width.
+     *
+     * @param  array{value: string, unit: string, label: string}  $metric
+     */
+    protected function drawFigure(GdImage $img, array $metric, int $x, int $y, int $width, int $ink): void
+    {
+        $value = $this->fit($metric['value'], 52, $width, true);
+        $valueWidth = $this->line($img, 52, 60, $x, $y, $ink, $value, true);
+        $room = $width - $valueWidth - 8;
+        if ($metric['unit'] !== '' && $room > 0) {
+            $this->onBaseline($img, 28, $x + $valueWidth + 8, $this->baseline($y, 52, 60), $ink, $this->fitWords($metric['unit'], 28, $room, true), true);
+        }
+        foreach ($this->wrap($metric['label'], 26, $width, 2, true) as $i => $text) {
+            $this->line($img, 26, 32, $x, $y + 60 + $i * 32, $ink, $text, true);
+        }
+    }
+
+    protected function centre(int $top, int $bottom, int $height): int
+    {
+        return $top + max(24, intdiv($bottom - $top - $height, 2));
+    }
+
+    /**
+     * Headline value at 96px, one step smaller (80, then 64) while value and unit
+     * are wider than the panel; never larger than 96.
      *
      * @param  array{value: string, unit: string}  $headline
      */
     protected function drawHeadline(GdImage $img, array $headline, int $x, int $y, int $ink): void
     {
-        $unitWidth = $headline['unit'] === '' ? 0 : 16 + $this->width($headline['unit'], 40, true);
-        foreach ([86, 72, 64] as $size) {
+        $unitWidth = $headline['unit'] === '' ? 0 : 16 + $this->width($headline['unit'], 44, true);
+        foreach ([96, 80, 64] as $size) {
             if ($this->width($headline['value'], $size, true) + $unitWidth <= self::PANEL_WIDTH) {
                 break;
             }
@@ -238,14 +310,14 @@ class TileShareImage
         $value = $this->fit($headline['value'], $size, self::PANEL_WIDTH, true);
         $valueWidth = $this->line($img, $size, 104, $x, $y, $ink, $value, true);
         if ($headline['unit'] !== '' && self::PANEL_WIDTH - $valueWidth - 16 > 0) {
-            $this->onBaseline($img, 40, $x + $valueWidth + 16, $this->baseline($y, $size, 104), $ink,
-                $this->fitWords($headline['unit'], 40, self::PANEL_WIDTH - $valueWidth - 16, true), true);
+            $this->onBaseline($img, 44, $x + $valueWidth + 16, $this->baseline($y, $size, 104), $ink,
+                $this->fitWords($headline['unit'], 44, self::PANEL_WIDTH - $valueWidth - 16, true), true);
         }
     }
 
     /**
      * Further metrics are shown only when every one fits its column; otherwise
-     * the row is left out and the panel stays at its smaller height.
+     * the row is left out.
      *
      * @param  list<array{value: string, unit: string, label: string}>  $more
      * @return list<array{value: string, unit: string, label: string}>
@@ -253,8 +325,8 @@ class TileShareImage
     protected function fittingMore(array $more): array
     {
         foreach ($more as $metric) {
-            $width = $this->width($metric['value'], 40, true)
-                + ($metric['unit'] === '' ? 0 : 8 + $this->width($metric['unit'], 24, true));
+            $width = $this->width($metric['value'], 52, true)
+                + ($metric['unit'] === '' ? 0 : 8 + $this->width($metric['unit'], 28, true));
             if ($width > self::COLUMN) {
                 return [];
             }
@@ -307,7 +379,11 @@ class TileShareImage
         ])->values()->all();
 
         return [
-            'headline' => $metrics[0] + ['period' => (string) ($period->label ?: $period->period_key)],
+            // The card shows the first value large only for a big indicator; the image follows it.
+            'headline' => $metrics[0] + [
+                'period' => (string) ($period->label ?: $period->period_key),
+                'big' => $definitions->first()->indicator_type === 'big',
+            ],
             'more' => array_slice($metrics, 1),
         ];
     }
