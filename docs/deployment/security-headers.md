@@ -23,8 +23,9 @@ install sends none of these headers unless your web server adds them, see
 [installation-standalone.md](installation-standalone.md).
 
 Tile embeds (`/embed/tiles/{slug}` and `/en/embed/tiles/{slug}`) are meant to be framed by
-other websites, through `public/embed.js` or a plain iframe. Any header that restricts framing
-must exempt these two paths, or embedded tiles stay blank.
+other websites, through `public/embed.js` or a plain iframe. The same holds for the legacy embed
+redirects `/embed/{id}` and `/en/embed/{id}`. Any header that restricts framing must exempt these
+paths, or embedded tiles stay blank.
 
 ## Recommended headers for operators
 
