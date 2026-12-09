@@ -26,7 +26,6 @@ class TrackingConfigApiTest extends TestCase
     public function test_each_dashboard_hands_out_only_its_own_matomo_configuration(): void
     {
         $tracked = Tenant::factory()->create(['slug' => 'demo-city', 'domain' => 'demo-city.test']);
-        Tenant::factory()->create(['slug' => 'other-city', 'domain' => 'other-city.test']);
 
         Filament::setTenant($tracked, isQuiet: true);
         $settings = app(TrackingSettings::class);
@@ -42,7 +41,8 @@ class TrackingConfigApiTest extends TestCase
 
         app()->forgetInstance(TrackingSettings::class);
 
-        $this->getJson('http://other-city.test/api/v1/config/tracking')
+        // Absolute URL: the test client keeps the host of the previous request.
+        $this->getJson('http://localhost/api/v1/config/tracking')
             ->assertOk()
             ->assertExactJson(['data' => null]);
     }

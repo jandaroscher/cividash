@@ -111,6 +111,22 @@ class OgMetaApiTest extends TestCase
 
         $this->getJson('/api/v1/og-meta?path=/tiles/energie')->assertOk()->assertJsonPath('found', true);
         $this->getJson('/api/v1/og-meta?path=/tiles/gibt-es-nicht')->assertOk()->assertJsonPath('found', false);
+        $this->getJson('/api/v1/og-meta?path=/tiles')->assertOk()->assertJsonPath('found', true)->assertJsonPath('json_ld', null);
+    }
+
+    public function test_og_meta_points_english_paths_to_german_while_english_is_off(): void
+    {
+        $this->getJson('/api/v1/og-meta?path=/en/tiles')->assertJsonPath('redirect', null);
+
+        $settings = app(GeneralSettings::class);
+        $settings->english_translation_active = false;
+        $settings->save();
+        app()->forgetInstance(GeneralSettings::class);
+
+        $this->getJson('/api/v1/og-meta?path=/en/tiles?x=1')->assertJsonPath('redirect', '/tiles?x=1');
+        $this->getJson('/api/v1/og-meta?path=/en')->assertJsonPath('redirect', '/');
+        $this->getJson('/api/v1/og-meta?path=/en//evil.example')->assertJsonPath('redirect', '/evil.example');
+        $this->getJson('/api/v1/og-meta?path=/entwurf')->assertJsonPath('redirect', null);
     }
 
     public function test_og_meta_keeps_search_engines_out_until_the_dashboard_allows_them(): void

@@ -483,6 +483,21 @@ class MetaTagService
         return rtrim(config('app.url', 'http://localhost'), '/');
     }
 
+    /**
+     * German path an English path redirects to while English is switched off, else null.
+     * Leading slashes are collapsed so "/en//host" cannot become a protocol-relative URL.
+     */
+    public function englishRedirect(string $path): ?string
+    {
+        $path = '/'.ltrim($path, '/');
+
+        if ($this->englishActive() || ! preg_match('#^/en(/|\?|$)#', $path)) {
+            return null;
+        }
+
+        return '/'.ltrim(substr($path, 3), '/');
+    }
+
     protected function englishActive(): bool
     {
         return rescue(fn () => $this->generalSettings->english_translation_active, true, false);
