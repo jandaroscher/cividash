@@ -23,7 +23,9 @@ use App\Settings\BrandingSettings;
 use App\Settings\ContentSettings;
 use App\Settings\DashboardSettings;
 use App\Settings\GeneralSettings;
+use App\Settings\TrackingSettings;
 use Filament\Facades\Filament;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Schema;
@@ -158,6 +160,24 @@ class ConfigController extends Controller
             'site_active' => $settings->site_active,
             'favicon_url' => app(MediaLibrary::class)->url($settings->favicon),
         ]);
+    }
+
+    /**
+     * Retrieve the visitor tracking configuration of the dashboard.
+     *
+     * Returns `null` when tracking is off. The frontend loads the tracker only after the
+     * visitor has opted in.
+     *
+     * @group Public API - Configuration
+     *
+     * @unauthenticated
+     *
+     * @response 200 scenario="Tracking configured" {"data": {"provider": "matomo", "url": "https://matomo.example.org/", "site_id": "7"}}
+     * @response 200 scenario="Tracking off" {"data": null}
+     */
+    public function tracking(): JsonResponse
+    {
+        return response()->json(['data' => app(TrackingSettings::class)->frontendConfig()]);
     }
 
     /**

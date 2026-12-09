@@ -30,8 +30,7 @@ class SpaController extends Controller
         }
 
         // Same redirect as the Vue router guard, so crawlers get a real one instead of duplicates.
-        if (! $general->english_translation_active && preg_match('#^en(/|$)#', $request->path())) {
-            $dePath = '/'.ltrim(substr($request->path(), 2), '/');
+        if ($dePath = $metaTagService->englishRedirect($request->path())) {
             $query = $request->getQueryString();
 
             return redirect($dePath.($query ? "?{$query}" : ''), 301);
