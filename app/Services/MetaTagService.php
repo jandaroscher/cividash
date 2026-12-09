@@ -182,9 +182,13 @@ class MetaTagService
             $title = "{$title} - {$siteName}";
         }
 
-        $content = $this->shareImage->content($tile, $locale);
+        // Costs several queries and a storage call; only needed for fallbacks.
+        $shareContent = null;
+        $content = function () use (&$shareContent, $tile, $locale) {
+            return $shareContent ??= $this->shareImage->content($tile, $locale);
+        };
         $description = $tile->getTranslation('meta_description', $locale, false)
-            ?: $this->leadFigureDescription($content);
+            ?: $this->leadFigureDescription($content());
 
         // An uploaded meta image wins; otherwise a generated preview of the tile.
         $imageAlt = null;
@@ -194,10 +198,10 @@ class MetaTagService
             $image = app(MediaLibrary::class)->url($tile->meta_image);
         } else {
             $image = $this->buildCanonicalUrl(
-                $this->shareImage->path($tile, $locale, $this->shareImage->version($content)),
+                $this->shareImage->path($tile, $locale, $this->shareImage->version($content())),
                 $host,
             );
-            $imageAlt = $this->shareImage->alt($content);
+            $imageAlt = $this->shareImage->alt($content());
             $imageWidth = TileShareImage::WIDTH;
             $imageHeight = TileShareImage::HEIGHT;
         }
@@ -221,7 +225,7 @@ class MetaTagService
             imageAlt: $imageAlt,
             imageWidth: $imageWidth,
             imageHeight: $imageHeight,
-            jsonLd: $this->buildDataset($tile, $locale, $content, $canonicalUrl, $host),
+            jsonLd: $this->buildDataset($tile, $locale, (string) $fallbackTitle, $siteName, $canonicalUrl, $host),
         );
     }
 
@@ -234,18 +238,21 @@ class MetaTagService
     protected function leadFigureDescription(array $content): string
     {
         $lead = $content['headline'];
-        $figure = $lead
-            ? trim("{$lead['label']} {$lead['period']}").': '.trim("{$lead['value']} {$lead['unit']}").'. '
-            : '';
+        $figure = '';
+        if ($lead) {
+            $name = trim("{$lead['label']} {$lead['period']}");
+            $figure = ($name !== '' ? "{$name}: " : '').trim("{$lead['value']} {$lead['unit']}").'. ';
+        }
 
         return Str::limit(trim($figure.$content['description']), 155, '…', preserveWords: true);
     }
 
     /**
-     * @param  array<string, mixed>  $content  TileShareImage::content()
-     * @return array<string, mixed>
+     * Null when Google would reject it: a dataset needs a name and 50 characters of description.
+     *
+     * @return array<string, mixed>|null
      */
-    protected function buildDataset(Tile $tile, string $locale, array $content, string $url, ?string $host): array
+    protected function buildDataset(Tile $tile, string $locale, string $name, string $siteName, string $url, ?string $host): ?array
     {
         $translate = fn ($model, string $field) => (string) ($model->getTranslation($field, $locale, false)
             ?: $model->getTranslation($field, 'de', false));
@@ -258,10 +265,16 @@ class MetaTagService
             ], fn ($value) => $value !== ''))
             ->all();
 
-        $description = $content['description'];
+        $description = $this->shareImage->plainText($translate($tile, 'description'));
         if (mb_strlen($description) < 50 && $variables) {
             $list = implode(', ', array_column($variables, 'name'));
             $description = trim($description.' '.__('common.dataset.indicators', ['list' => $list], $locale));
+        }
+        if (mb_strlen($description) < 50) {
+            $description = trim("{$description} {$name} – {$siteName}");
+        }
+        if ($name === '' || mb_strlen($description) < 50) {
+            return null;
         }
 
         $periods = $tile->timePeriods()->pluck('period_key')
@@ -269,7 +282,6 @@ class MetaTagService
             ->map(fn ($key) => preg_replace('/^(\d{4})-Q\d$/', '$1', (string) $key))
             ->sort()->values();
 
-        $slug = rawurlencode((string) ($tile->getTranslation('slug', $locale, false) ?: $tile->getTranslation('slug', 'de', false)));
         $formats = [
             'csv' => 'text/csv',
             'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -280,8 +292,8 @@ class MetaTagService
         return array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'Dataset',
-            'name' => $content['title'],
-            'description' => Str::limit($description, 5000, '…', preserveWords: true),
+            'name' => $name,
+            'description' => Str::limit($description, 4999, '…', preserveWords: true),
             'url' => $url,
             'inLanguage' => $locale,
             'isAccessibleForFree' => true,
@@ -295,11 +307,12 @@ class MetaTagService
             'distribution' => collect($formats)->map(fn ($mime, $format) => [
                 '@type' => 'DataDownload',
                 'encodingFormat' => $mime,
-                'contentUrl' => $this->buildCanonicalUrl("/api/v1/tiles/{$slug}/export", $host)."?format={$format}&locale={$locale}",
+                // The id, not the slug: slugs are free text and may hold characters routes reject.
+                'contentUrl' => $this->buildCanonicalUrl("/api/v1/tiles/{$tile->id}/export", $host)."?format={$format}&locale={$locale}",
             ])->values()->all(),
             'includedInDataCatalog' => [
                 '@type' => 'DataCatalog',
-                'name' => $content['site_name'],
+                'name' => $siteName,
                 'url' => $this->buildCanonicalUrl($locale === 'en' ? '/en/tiles' : '/tiles', $host),
             ],
         ], fn ($value) => $value !== null);

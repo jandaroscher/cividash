@@ -18,7 +18,7 @@ class SitemapController extends Controller
 {
     public function __invoke(Request $request, GeneralSettings $settings, MetaTagService $meta): Response
     {
-        abort_unless($settings->search_indexing, 404);
+        abort_unless($settings->search_indexing && $settings->site_active, 404);
 
         $locales = $settings->english_translation_active ? ['de', 'en'] : ['de'];
         $url = fn (string $path) => $meta->buildCanonicalUrl($path, $request->getHost());
@@ -33,9 +33,7 @@ class SitemapController extends Controller
             ['paths' => ['de' => '/', 'en' => '/en'], 'lastmod' => $landing?->updated_at],
             ['paths' => ['de' => '/tiles', 'en' => '/en/tiles'], 'lastmod' => $tiles->max('updated_at')],
             ...$tiles->map(fn (Tile $tile) => [
-                'paths' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => ($locale === 'en' ? '/en/tiles/' : '/tiles/')
-                    // The whole slug is one path segment: editors may type "/" into it.
-                    .rawurlencode((string) ($tile->getTranslation('slug', $locale, false) ?: $tile->getTranslation('slug', 'de', false)))])->all(),
+                'paths' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => $encodeSegments($tile->getUrl(['locale' => $locale]))])->all(),
                 'lastmod' => collect([$tile->updated_at, $tile->last_synced_at])->filter()->max(),
             ]),
             ...$pages->map(fn (Page $page) => [
