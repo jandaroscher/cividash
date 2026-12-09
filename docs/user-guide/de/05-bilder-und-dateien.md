@@ -39,7 +39,7 @@ Die Mediathek zeigt zuerst die Ordner der obersten Ebene und die Dateien ohne Or
 2. Auf **Neuer Ordner** klicken.
 3. **Titel** eingeben und bestätigen.
 
-In einem geöffneten Ordner lässt er sich über **Ordner bearbeiten** umbenennen oder unter **Übergeordneter Ordner** verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
+In einem geöffneten Ordner enthält das Menü **Ordner** die Punkte **Ordner bearbeiten** und **Ordner löschen**. Über **Ordner bearbeiten** lässt er sich umbenennen oder unter **Übergeordneter Ordner** verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
 
 Eine Datei liegt in höchstens einem Ordner. **Erstellen** und **Mehrere hochladen** legen neue Dateien in den geöffneten Ordner; im Feld **Ordner** lässt sich ein anderer wählen. Auf der Seite **Medium bearbeiten** lässt sich der Ordner im Feld **Ordner** ändern, für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
 

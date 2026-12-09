@@ -39,9 +39,9 @@ The media library first shows the top-level folders and the files in no folder. 
 2. Click **New folder**.
 3. Enter a **Title** and confirm.
 
-In an open folder, **Edit folder** renames it or moves it under **Parent folder**. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
+In an open folder, the **Folder** menu holds **Edit folder** and **Delete folder**. **Edit folder** renames it or moves it under **Parent folder**. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
 
-A file is in at most one folder. **Create** and **Upload Multiple** put new files into the open folder; the **Folder** field picks another one. On the **Edit Media Item** page, the **Folder** field changes the folder; for several files at once, select them in the media library and choose **Move to folder**.
+A file is in at most one folder. **New Media item** and **Upload Multiple** put new files into the open folder; the **Folder** field picks another one. On the **Edit Media Item** page, the **Folder** field changes the folder; for several files at once, select them in the media library and choose **Move to folder**.
 
 **Delete folder** removes the open folder. Its files and subfolders move to the parent folder; no file is deleted. The parent folder then opens.
 

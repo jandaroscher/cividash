@@ -10,6 +10,7 @@ use App\Models\MediaFolder;
 use Awcodes\Curator\Actions\MultiUploadAction;
 use Awcodes\Curator\Resources\Media\Pages\ListMedia as CuratorListMedia;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -76,8 +77,13 @@ class ListMedia extends CuratorListMedia
                 default => $action,
             }, parent::getHeaderActions()),
             $this->createFolderAction(),
-            $this->editFolderAction(),
-            $this->deleteFolderAction(),
+            // Grouped so the header stays one row inside a folder
+            ActionGroup::make([$this->editFolderAction(), $this->deleteFolderAction()])
+                ->label(__('filament.media_folders.label'))
+                ->icon('heroicon-o-folder')
+                ->color('gray')
+                ->button()
+                ->visible(fn (): bool => $this->currentFolder() !== null),
         ];
     }
 
