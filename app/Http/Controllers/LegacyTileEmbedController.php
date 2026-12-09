@@ -15,14 +15,21 @@ use Illuminate\Http\RedirectResponse;
  */
 class LegacyTileEmbedController extends Controller
 {
-    public function __invoke(int $legacyId, string $locale): RedirectResponse
+    public function __invoke(string $legacyId, string $locale): RedirectResponse
     {
-        $tile = Tile::where('is_public', true)->where('legacy_id', $legacyId)->firstOrFail();
+        // More digits would overflow the integer column.
+        abort_if(strlen($legacyId) > 18, 404);
 
-        $slug = $tile->getTranslation('slug', $locale, false)
-            ?: $tile->getTranslation('slug', 'de', false);
+        $tile = Tile::where('is_public', true)->where('legacy_id', (int) $legacyId)->firstOrFail();
+
+        $slug = (string) ($tile->getTranslation('slug', $locale, false)
+            ?: $tile->getTranslation('slug', 'de', false));
+        abort_if($slug === '', 404);
+
         $prefix = $locale === 'en' ? '/en' : '';
 
-        return redirect()->to("{$prefix}/embed/tiles/{$slug}", 301);
+        // Slugs can be edited later, so browsers may cache the redirect for a day only.
+        return redirect()->to($prefix.'/embed/tiles/'.rawurlencode($slug), 301)
+            ->header('Cache-Control', 'public, max-age=86400');
     }
 }

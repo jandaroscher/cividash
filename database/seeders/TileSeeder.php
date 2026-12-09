@@ -49,7 +49,10 @@ class TileSeeder extends Seeder
         foreach ($tiles as $parsedTile) {
             $titleDe = $parsedTile->title;
 
-            $tile = Tile::whereTranslation('title', 'de', $titleDe)->first();
+            // The legacy ID survives a renamed title; matching by title alone would create a
+            // second tile with the same legacy ID and break the unique index.
+            $tile = Tile::where('legacy_id', $parsedTile->id)->first()
+                ?? Tile::whereTranslation('title', 'de', $titleDe)->first();
 
             $sourceHash = $this->calculateSourceHash($parsedTile);
 

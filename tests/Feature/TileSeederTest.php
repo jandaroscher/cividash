@@ -75,6 +75,23 @@ class TileSeederTest extends TestCase
         $this->assertSame(1, $tile->legacy_id);
     }
 
+    public function test_renamed_tile_is_found_by_its_legacy_id(): void
+    {
+        $parsed = fn (string $title) => collect([new ParsedTile(
+            id: 7, title: $title, titleEn: null, description: null, descriptionEn: null, position: 1,
+            icon: null, backgroundText: null, backgroundTextEn: null, contributionText: null,
+            contributionTextEn: null, sliderData: [], categoryIds: [], metricIds: [],
+            handlungsdimension: null, sdgZielIds: [],
+        )]);
+        $this->seeder->run($parsed('Alter Titel'), []);
+        Tile::where('legacy_id', 7)->first()->setTranslation('title', 'de', 'Neuer Titel')->save();
+
+        $this->seeder->run($parsed('Alter Titel'), []);
+
+        $this->assertDatabaseCount('tiles', 1);
+        $this->assertSame(7, Tile::first()->legacy_id);
+    }
+
     public function test_tile_seeder_is_idempotent(): void
     {
         $tiles = collect([

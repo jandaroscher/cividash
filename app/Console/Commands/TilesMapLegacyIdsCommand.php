@@ -41,6 +41,12 @@ class TilesMapLegacyIdsCommand extends Command
             return Command::FAILURE;
         }
 
+        if ($this->option('path') && $this->option('url')) {
+            $this->error('Pass either --path or --url, not both.');
+
+            return Command::FAILURE;
+        }
+
         $path = $this->option('path');
 
         if ($url = $this->option('url')) {
@@ -62,21 +68,42 @@ class TilesMapLegacyIdsCommand extends Command
             return Command::FAILURE;
         }
 
+        try {
+            $legacyTiles = $parser->parse($path)['tiles'];
+        } catch (\RuntimeException $e) {
+            $this->error($e->getMessage());
+
+            return Command::FAILURE;
+        } finally {
+            if ($url) {
+                @unlink($path);
+            }
+        }
+
         // Filter by the given tenant, not by whatever tenant the console context resolves.
-        $tiles = Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->get()
-            ->keyBy(fn (Tile $tile) => trim((string) $tile->getTranslation('title', 'de', false)));
+        $tilesByTitle = Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->get()
+            ->groupBy(fn (Tile $tile) => trim((string) $tile->getTranslation('title', 'de', false)));
+        $legacyByTitle = $legacyTiles->groupBy(fn ($legacy) => trim($legacy->title));
 
         $mapping = [];
-        foreach ($parser->parse($path)['tiles'] as $legacy) {
-            $tile = $tiles->get(trim($legacy->title));
+        foreach ($legacyTiles as $legacy) {
+            $title = trim($legacy->title);
+            $matches = $tilesByTitle->get($title, collect());
 
-            if (! $tile) {
+            // An ambiguous title would map silently to an arbitrary tile.
+            if ($legacyByTitle->get($title)->count() > 1 || $matches->count() > 1) {
+                $this->warn("Skipped legacy ID {$legacy->id}: title '{$title}' is not unique.");
+
+                continue;
+            }
+
+            if ($matches->isEmpty()) {
                 $this->warn("No tile titled '{$legacy->title}' for legacy ID {$legacy->id}.");
 
                 continue;
             }
 
-            $mapping[$legacy->id] = $tile;
+            $mapping[$legacy->id] = $matches->first();
         }
 
         $this->table(
@@ -91,8 +118,10 @@ class TilesMapLegacyIdsCommand extends Command
         }
 
         DB::transaction(function () use ($tenant, $mapping) {
-            // The export is the whole mapping; clearing first also avoids unique clashes when IDs move.
-            Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->update(['legacy_id' => null]);
+            // Free the IDs first, so moving an ID to another tile does not hit the unique index.
+            // Tiles without a match here keep the ID they have.
+            Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)
+                ->whereIn('legacy_id', array_keys($mapping))->update(['legacy_id' => null]);
 
             foreach ($mapping as $legacyId => $tile) {
                 Tile::withoutGlobalScope('tenant')->whereKey($tile->id)->update(['legacy_id' => $legacyId]);
