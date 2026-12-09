@@ -68,12 +68,12 @@ SPDX-License-Identifier: EUPL-1.2+
               :key="index"
             >
               <component
-                :is="shouldUseAnchor(item) ? 'a' : 'RouterLink'"
-                v-bind="linkAttrs(item)"
+                :is="navLink(item.url).is"
+                v-bind="navLink(item.url).attrs"
                 class="group transition-colors duration-200 footer-link"
               >
                 <svg
-                  v-if="isExternalLink(item)"
+                  v-if="isExternalUrl(item.url)"
                   class="inline-block -top-px relative"
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -91,7 +91,7 @@ SPDX-License-Identifier: EUPL-1.2+
                     stroke-width="2"
                   />
                 </svg>
-                <span :class="{ 'ml-2': isExternalLink(item) }">{{ item.label }}</span>
+                <span :class="{ 'ml-2': isExternalUrl(item.url) }">{{ item.label }}</span>
               </component>
             </div>
 
@@ -138,6 +138,7 @@ import { useFooterStore } from '../../stores/footer';
 import { useBrandingStore } from '../../stores/branding';
 import { useLocale } from '../../composables/useLocale';
 import { getApiBaseUrl } from '../../utils/api';
+import { isExternalUrl, navLink } from '../../utils/navLink';
 import SocialIcon from './SocialIcon.vue';
 
 const footerStore = useFooterStore();
@@ -154,26 +155,6 @@ function sponsorAlignment(index) {
     if (index === 0) return 'justify-start';
     if (index === (footerStore.sponsors?.length || 1) - 1) return 'justify-end';
     return 'justify-center';
-}
-
-function shouldUseAnchor(item) {
-    return /^(https?:|mailto:|tel:)/i.test(item.url || '');
-}
-
-function isExternalLink(item) {
-    return /^https?:/i.test(item.url || '');
-}
-
-function linkAttrs(item) {
-    if (shouldUseAnchor(item)) {
-        return {
-            href: item.url,
-            ...(isExternalLink(item)
-                ? { target: '_blank', rel: 'noopener noreferrer' }
-                : {}),
-        };
-    }
-    return { to: item.url };
 }
 
 function resolveStorageUrl(path) {
