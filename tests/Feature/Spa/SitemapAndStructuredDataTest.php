@@ -134,8 +134,21 @@ class SitemapAndStructuredDataTest extends TestCase
 
         $this->assertStringContainsString('<loc>http://localhost/tiles/rad%2Ffu%C3%9F</loc>', $this->get('/sitemap.xml')->getContent());
         $dataset = collect($this->jsonLd($this->get('/tiles/rad%2Ffu%C3%9F')->assertOk()->getContent()))->firstWhere('@type', 'Dataset');
-        $this->assertSame("http://localhost/api/v1/tiles/{$tile->id}/export?format=csv&locale=de", $dataset['distribution'][0]['contentUrl']);
-        $this->get("/api/v1/tiles/{$tile->id}/export?format=csv&locale=de")->assertOk();
+        $this->assertSame('http://localhost/api/v1/tiles/rad%2Ffu%C3%9F/export?format=csv&locale=de', $dataset['distribution'][0]['contentUrl']);
+        $this->get('/api/v1/tiles/rad%2Ffu%C3%9F/export?format=csv&locale=de')->assertOk();
+    }
+
+    public function test_a_download_link_exports_its_own_tile_even_if_another_slug_is_its_id(): void
+    {
+        $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
+        $tile = $this->tileWithFigures(['slug' => ['de' => 'rad/fuß']]);
+        Tile::create(['title' => ['de' => 'Wasser'], 'slug' => ['de' => (string) $tile->id]]);
+
+        $dataset = collect($this->jsonLd($this->get('/tiles/rad%2Ffu%C3%9F')->getContent()))->firstWhere('@type', 'Dataset');
+        $json = $this->get(str_replace('format=csv', 'format=json', $dataset['distribution'][0]['contentUrl']))->assertOk()->streamedContent();
+
+        $this->assertStringContainsString('Strom', $json);
+        $this->assertStringNotContainsString('Wasser', $json);
     }
 
     public function test_changed_figures_count_as_a_tile_change(): void

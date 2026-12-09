@@ -63,7 +63,7 @@ Route::middleware(['throttle:public-api', 'resolve.tenant'])->group(function () 
 // since exports are more expensive than regular list endpoints. Data is public
 // (same as /api/v1/tiles) — no authentication required.
 Route::middleware(['throttle:export', 'resolve.tenant'])->group(function () {
-    Route::get('/tiles/{slug}/export', [ExportController::class, 'tile']);
+    Route::get('/tiles/{slug}/export', [ExportController::class, 'tile'])->where('slug', '.+'); // Slugs may contain "/".
     Route::get('/exports/tiles', [ExportController::class, 'tiles']);
     Route::get('/exports/catalog', [ExportController::class, 'catalog']);
 });
