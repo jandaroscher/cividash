@@ -6,9 +6,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\Tenant;
 use App\Models\Tile;
 use App\Services\MediaDownloadService;
 use App\Services\ParsedTile;
+use Filament\Facades\Filament;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -46,12 +48,15 @@ class TileSeeder extends Seeder
     ): array {
         $tileIdMap = [];
 
+        // Console runs skip the tenant scope; legacy IDs are only unique per dashboard.
+        $tenantId = (Filament::getTenant() ?? Tenant::where('slug', 'default')->first())?->id;
+
         foreach ($tiles as $parsedTile) {
             $titleDe = $parsedTile->title;
 
             // The legacy ID survives a renamed title; matching by title alone would create a
             // second tile with the same legacy ID and break the unique index.
-            $tile = Tile::where('legacy_id', $parsedTile->id)->first()
+            $tile = ($tenantId ? Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->where('legacy_id', $parsedTile->id)->first() : null)
                 ?? Tile::whereTranslation('title', 'de', $titleDe)->first();
 
             $sourceHash = $this->calculateSourceHash($parsedTile);

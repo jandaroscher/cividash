@@ -92,6 +92,24 @@ class TileSeederTest extends TestCase
         $this->assertSame(7, Tile::first()->legacy_id);
     }
 
+    public function test_legacy_id_of_another_dashboard_is_left_alone(): void
+    {
+        $other = Tenant::firstOrCreate(['slug' => 'demo-city'], ['name' => 'Demo City']);
+        $foreign = Tile::create(['title' => ['de' => 'Fremde Kachel'], 'tenant_id' => $other->id]);
+        $foreign->legacy_id = 7;
+        $foreign->save();
+
+        $this->seeder->run(collect([new ParsedTile(
+            id: 7, title: 'Eigene Kachel', titleEn: null, description: null, descriptionEn: null, position: 1,
+            icon: null, backgroundText: null, backgroundTextEn: null, contributionText: null,
+            contributionTextEn: null, sliderData: [], categoryIds: [], metricIds: [],
+            handlungsdimension: null, sdgZielIds: [],
+        )]), []);
+
+        $this->assertSame('Fremde Kachel', Tile::withoutGlobalScope('tenant')->find($foreign->id)->getTranslation('title', 'de'));
+        $this->assertSame(7, Tile::whereTranslation('title', 'de', 'Eigene Kachel')->first()->legacy_id);
+    }
+
     public function test_tile_seeder_is_idempotent(): void
     {
         $tiles = collect([

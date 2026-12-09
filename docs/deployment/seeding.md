@@ -178,7 +178,7 @@ php artisan tiles:map-legacy-ids <dashboard-slug> --path=/path/to/dashboard.json
 
 When CiviDash replaces a legacy dashboard on the same domain, external sites may still embed tiles with the legacy codes `/embed/<id>` and `/en/embed/<id>`. CiviDash answers these with a permanent redirect (301) to `/embed/tiles/<slug>` or `/en/embed/tiles/<slug>` of the tile in the same dashboard. Unknown IDs and hidden tiles return 404. Browsers may cache the redirect for one day, so a changed slug takes effect after that.
 
-The command reads the tile IDs from the legacy `dashboard.json` and stores each one on the tile of the given dashboard with the same German title (leading and trailing spaces ignored). It changes nothing else, so edits made since the import stay. Legacy tiles without a match, or whose title is not unique on either side, are skipped with a warning; tiles that keep no match keep their current ID. `dashboard:seed` stores the IDs as well and finds tiles by legacy ID before their title, so renamed tiles stay matched.
+The command reads the tile IDs from the legacy `dashboard.json` and stores each one on the tile of the given dashboard with the same German title (leading and trailing spaces ignored). It changes nothing else, so edits made since the import stay. Legacy tiles without a match, or whose title is not unique on either side, are skipped with a warning; tiles that no legacy ID is mapped to keep their current ID. `dashboard:seed` stores the IDs as well and finds tiles by legacy ID before their title, so renamed tiles stay matched.
 
 Run it before the domain switches to CiviDash, while the legacy `dashboard.json` is still reachable, or keep a copy of the file.
 

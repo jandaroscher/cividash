@@ -70,7 +70,7 @@ class TilesMapLegacyIdsCommand extends Command
 
         try {
             $legacyTiles = $parser->parse($path)['tiles'];
-        } catch (\RuntimeException $e) {
+        } catch (\RuntimeException|\TypeError $e) {
             $this->error($e->getMessage());
 
             return Command::FAILURE;

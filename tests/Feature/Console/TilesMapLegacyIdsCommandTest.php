@@ -113,13 +113,21 @@ class TilesMapLegacyIdsCommandTest extends TestCase
 
     public function test_fetches_the_export_from_a_url(): void
     {
-        Http::fake(['legacy.example.org/*' => Http::response(file_get_contents($this->export))]);
+        Http::fake([
+            'legacy.example.org/dashboard.json' => Http::response(file_get_contents($this->export)),
+            'legacy.example.org/broken.json' => Http::response('{not json'),
+        ]);
         $housing = $this->tile('Wohnbauoffensive');
+        $tempFiles = fn () => count(glob(sys_get_temp_dir().'/legacy-dashboard*'));
+        $before = $tempFiles();
 
         $this->artisan('tiles:map-legacy-ids', ['tenant' => 'demo-city', '--url' => 'https://legacy.example.org/dashboard.json'])
             ->assertSuccessful();
+        $this->artisan('tiles:map-legacy-ids', ['tenant' => 'demo-city', '--url' => 'https://legacy.example.org/broken.json'])
+            ->assertFailed();
 
         $this->assertSame(542673, $housing->fresh()->legacy_id);
+        $this->assertSame($before, $tempFiles());
     }
 
     public function test_dry_run_saves_nothing(): void
@@ -136,9 +144,15 @@ class TilesMapLegacyIdsCommandTest extends TestCase
     public function test_invalid_input_fails(): void
     {
         $this->artisan('tiles:map-legacy-ids', ['tenant' => 'nope', '--path' => $this->export])->assertFailed();
-        $this->map(['--url' => 'https://legacy.example.org/dashboard.json'])->assertFailed();
+        Http::preventStrayRequests();
+        $this->map(['--url' => 'https://legacy.example.org/dashboard.json'])
+            ->expectsOutputToContain('Pass either --path or --url, not both.')
+            ->assertFailed();
 
         file_put_contents($this->export, '{not json');
         $this->map()->expectsOutputToContain('Invalid JSON')->assertFailed();
+
+        file_put_contents($this->export, '{"kacheln": ["not a tile"]}');
+        $this->map()->assertFailed();
     }
 }

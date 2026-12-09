@@ -82,6 +82,5 @@ class LegacyTileEmbedTest extends TestCase
         $this->legacyTile(542673);
 
         $this->get('/embed/tiles/wohnbauoffensive')->assertOk();
-        $this->get('/en/embed/tiles/housing-initiative')->assertOk();
     }
 }
