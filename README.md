@@ -156,6 +156,7 @@ Defaults below are the code defaults from `config/`.
 | SSO | `KEYCLOAK_SSO_ENABLED` / `KEYCLOAK_SSO_PASSWORD_LOGIN` | `false` / `true` | Keycloak login for the admin panel; `false` disables password login while SSO is on |
 | SSO | `KEYCLOAK_BASE_URL` / `KEYCLOAK_REALM` / `KEYCLOAK_CLIENT_ID` / `KEYCLOAK_CLIENT_SECRET` | empty / `civitas` / empty / empty | OIDC client; the secret is secret |
 | Demo | `DASHBOARD_DEMO_RESET` | `false` | `true` deletes all content of the `default` tenant and reseeds Demo City nightly. Never enable on real data |
+| SEO | `DASHBOARD_SEARCH_INDEXING` | `true` | `false` locks the instance for search engines, whatever the "Allow search engines" setting says, and sends `X-Robots-Tag: noindex, nofollow` on every response. Set it on test and staging instances |
 
 ### Media on S3
 

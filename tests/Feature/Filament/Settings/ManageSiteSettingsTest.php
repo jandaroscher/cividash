@@ -104,6 +104,14 @@ class ManageSiteSettingsTest extends TestCase
         $this->assertTrue(app(GeneralSettings::class)->search_indexing);
     }
 
+    public function test_search_indexing_cannot_be_switched_on_where_the_environment_locks_it(): void
+    {
+        config(['dashboard.search_indexing' => false]);
+
+        Livewire::test(ManageSiteSettings::class)
+            ->assertFormFieldDisabled('search_indexing');
+    }
+
     public function test_english_translation_active_saves(): void
     {
         Livewire::test(ManageSiteSettings::class)

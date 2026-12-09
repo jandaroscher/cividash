@@ -178,4 +178,23 @@ class SearchIndexingTest extends TestCase
 
         $this->get('/en/kontakt')->assertStatus(503);
     }
+
+    public function test_an_instance_locked_by_its_environment_never_opens_to_search_engines(): void
+    {
+        config(['dashboard.search_indexing' => false]);
+        $this->allowIndexing();
+        app()->forgetInstance(GeneralSettings::class);
+
+        $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('/robots.txt')->getContent());
+        $this->get('/')->assertSee('<meta name="robots" content="noindex">', false)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get('/api/v1/tiles')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function test_instances_without_the_lock_send_no_robots_header(): void
+    {
+        $this->allowIndexing();
+
+        $this->get('/')->assertHeaderMissing('X-Robots-Tag');
+    }
 }

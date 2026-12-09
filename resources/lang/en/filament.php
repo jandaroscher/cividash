@@ -305,6 +305,7 @@ return [
             'english_translation_active' => 'English Translation',
             'english_translation_active_helper' => 'When disabled, the language switcher is hidden and English routes redirect to German',
             'search_indexing' => 'Allow search engines',
+            'search_indexing_locked' => 'This instance is locked for search engines by its server configuration (DASHBOARD_SEARCH_INDEXING=false), for example because it is a test instance',
             'search_indexing_helper' => 'When enabled, search engines and AI search services may crawl the public pages and tiles and show them in their results. When disabled, robots.txt blocks every page and each page is marked noindex',
             'section_footer_navigation' => 'Footer Navigation',
             'section_social_media' => 'Social Media Links',

@@ -4,6 +4,7 @@ use App\Console\Commands\DashboardSeedCommand;
 use App\Console\Commands\PagesSeedCommand;
 use App\Console\Commands\TenancyBackfillCommand;
 use App\Http\Middleware\AddDeprecatedApiAliasHeaders;
+use App\Http\Middleware\BlockSearchIndexing;
 use App\Http\Middleware\EnsureAdminApiAccess;
 use App\Http\Middleware\EnsureAdminTenantResolved;
 use App\Http\Middleware\LocaleDetector;
@@ -61,6 +62,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             LocaleDetector::class,
         ]);
+
+        $middleware->append(BlockSearchIndexing::class);
 
         // Sort the alias header middleware outermost, so 401/429 responses from
         // auth and throttle middleware still carry the deprecation headers.
