@@ -13,17 +13,19 @@ use Filament\Notifications\Notification;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Curator's media table, searching the title of each language instead of its raw JSON,
+ * Curator's media table, searching like the picker (texts of each language, any letter case),
  * with an action that moves the selected files into a folder.
  */
 class MediaTable extends CuratorMediaTable
 {
     public static function configure(Table $table): Table
     {
-        $table = parent::configure($table)->searchable([...MediaPanel::translatedColumns('title'), 'caption', 'description']);
+        $table = parent::configure($table)
+            ->searchUsing(fn (Builder $query, string $search): Builder => MediaPanel::whereSearchMatches($query, $search));
 
         return $table
             // Styles hide the sort select's empty choice for this table only (see admin-overrides.css)

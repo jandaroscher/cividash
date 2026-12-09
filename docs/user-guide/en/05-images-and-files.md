@@ -13,6 +13,8 @@ The media library is the central store for a dashboard's images and files. It is
 
 The newest files come first. In the grid view, **Sort by** picks another column and direction; in the list view, click a column heading.
 
+The search looks through file name, title and alt text in each language, caption and description. It ignores upper and lower case. The same applies to the search in the picker.
+
 ### Upload a File
 
 1. Open **Content → Media Library** and click **New Media item**. Several files at once can be added via **Upload Multiple**.

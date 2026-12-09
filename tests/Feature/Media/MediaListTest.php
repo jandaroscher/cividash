@@ -101,4 +101,19 @@ class MediaListTest extends TestCase
 
         $this->assertSame('https://dashboard.example.org/storage/'.$media->path, $media->fresh()->url);
     }
+
+    public function test_searching_the_library_and_the_picker_ignores_letter_case(): void
+    {
+        $report = $this->media('uploads/report.pdf', ['de' => 'Jahresbericht', 'en' => 'Annual Report']);
+        $report->forceFill(['caption' => 'Haushalt Regensburg'])->saveQuietly();
+        $other = $this->media('uploads/other.pdf', ['de' => 'Sonstiges']);
+        $panel = Livewire::test('curator-panel');
+
+        foreach (['jahresBERICHT', 'ANNUAL report', 'regensburg', 'HAUSHALT'] as $search) {
+            Livewire::test(ListMedia::class)->searchTable($search)
+                ->assertCanSeeTableRecords([$report])
+                ->assertCanNotSeeTableRecords([$other]);
+            $this->assertSame([$report->id], collect($panel->set('search', $search)->get('files'))->pluck('id')->all(), $search);
+        }
+    }
 }
