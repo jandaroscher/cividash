@@ -163,3 +163,5 @@ Jede öffentliche Kachel lässt sich auf anderen Webseiten anzeigen. Im Dashboar
 - **Nur iFrame:** für Seiten, die keine Skripte zulassen. Die Höhe ist fest und muss bei Bedarf im Code angepasst werden.
 
 Die eingebettete Kachel zeigt immer den aktuellen Stand und die Sprache, in der der Code kopiert wurde. Wird die Kachel deaktiviert, zeigt die Einbettung den Hinweis „Kachel nicht gefunden“.
+
+**Einbettungen eines abgelösten Dashboards:** Ersetzt das Dashboard ein älteres Dashboard unter derselben Domain, funktionieren dessen Einbettungscodes mit Kachelnummer (`/embed/<Nummer>` und `/en/embed/<Nummer>`) weiter. Sie leiten auf die passende Kachel in derselben Sprache weiter. Die Zuordnung richtet der Betrieb einmalig ein. Die Höhe solcher alten Einbettungen passt sich nicht an, weil sie das Skript nicht laden. Für eine saubere Darstellung den neuen Code einbauen.

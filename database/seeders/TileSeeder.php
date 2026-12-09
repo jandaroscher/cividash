@@ -67,6 +67,7 @@ class TileSeeder extends Seeder
                 $tile->icon = $iconPath;
                 $tile->position = $parsedTile->position ?? 0;
                 $this->setTranslatableBackgroundBlocks($tile, $parsedTile);
+                $tile->legacy_id = $parsedTile->id;
                 $tile->last_synced_at = now();
                 $tile->source_hash = $sourceHash;
                 $tile->save();
@@ -109,6 +110,11 @@ class TileSeeder extends Seeder
                 if ($oldDe !== $newDeBlocks || $oldEn !== $newEnBlocks) {
                     $tile->setTranslation('background_blocks', 'de', $newDeBlocks);
                     $tile->setTranslation('background_blocks', 'en', $newEnBlocks);
+                    $needsUpdate = true;
+                }
+
+                if ($tile->legacy_id !== $parsedTile->id) {
+                    $tile->legacy_id = $parsedTile->id;
                     $needsUpdate = true;
                 }
 

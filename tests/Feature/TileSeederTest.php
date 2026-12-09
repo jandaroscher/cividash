@@ -72,6 +72,7 @@ class TileSeederTest extends TestCase
         $this->assertNotNull($tile);
         $this->assertEquals('Test Tile', $tile->getTranslation('title', 'de'));
         $this->assertEquals('Test Tile EN', $tile->getTranslation('title', 'en'));
+        $this->assertSame(1, $tile->legacy_id);
     }
 
     public function test_tile_seeder_is_idempotent(): void

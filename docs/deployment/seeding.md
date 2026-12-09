@@ -166,6 +166,24 @@ php artisan dashboard:reset --force
 
 The command runs as a nightly cron job (see [Scheduler and Cron Setup](#scheduler-and-cron-setup)).
 
+### 5. Legacy embed links (`tiles:map-legacy-ids`)
+
+```bash
+# Preview the mapping
+php artisan tiles:map-legacy-ids <dashboard-slug> --url=https://dashboard.example.org/dashboard.json --dry-run
+
+# Save it
+php artisan tiles:map-legacy-ids <dashboard-slug> --path=/path/to/dashboard.json
+```
+
+When CiviDash replaces a legacy dashboard on the same domain, external sites may still embed tiles with the legacy codes `/embed/<id>` and `/en/embed/<id>`. CiviDash answers these with a permanent redirect (301) to `/embed/tiles/<slug>` or `/en/embed/tiles/<slug>` of the tile in the same dashboard. Unknown IDs and hidden tiles return 404.
+
+The command reads the tile IDs from the legacy `dashboard.json` and stores each one on the tile of the given dashboard with the same German title (leading and trailing spaces ignored). It changes nothing else, so edits made since the import stay. Tiles without a match are listed as warnings. Each run replaces the dashboard's whole mapping. `dashboard:seed` stores the IDs as well.
+
+Run it before the domain switches to CiviDash, while the legacy `dashboard.json` is still reachable, or keep a copy of the file.
+
+Limit: legacy embeds are plain iframes without `embed.js`, so their height does not follow the content. Recommend the current embed code for a clean result.
+
 ## Recommended execution order
 
 ### On first installation

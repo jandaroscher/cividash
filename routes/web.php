@@ -6,6 +6,7 @@
 
 use App\Http\Controllers\Auth\KeycloakSsoController;
 use App\Http\Controllers\Auth\PasswordResetRedirectController;
+use App\Http\Controllers\LegacyTileEmbedController;
 use App\Http\Controllers\PublicMediaController;
 use App\Http\Controllers\ResizedMediaController;
 use App\Http\Controllers\SpaController;
@@ -66,6 +67,20 @@ Route::get('/share/tiles/{tile}.png', TileShareImageController::class)
     ->middleware(['resolve.tenant'])
     ->withoutMiddleware($sessionless)
     ->name('share.tile-image');
+
+// Embed links of a replaced legacy dashboard on the same domain point to numeric tile IDs.
+Route::get('/embed/{legacyId}', LegacyTileEmbedController::class)
+    ->whereNumber('legacyId')
+    ->defaults('locale', 'de')
+    ->middleware(['resolve.tenant'])
+    ->withoutMiddleware($sessionless)
+    ->name('embed.legacy-tile');
+Route::get('/en/embed/{legacyId}', LegacyTileEmbedController::class)
+    ->whereNumber('legacyId')
+    ->defaults('locale', 'en')
+    ->middleware(['resolve.tenant'])
+    ->withoutMiddleware($sessionless)
+    ->name('embed.legacy-tile-en');
 
 // Vue SPA catch-all route
 // Excludes API routes, admin routes, and other system routes
