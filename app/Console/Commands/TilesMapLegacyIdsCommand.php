@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Http;
  * dashboard:seed, which would overwrite content edited since the import.
  *
  * Usage:
- *   php artisan tiles:map-legacy-ids stadt-regensburg --url=https://example.org/dashboard.json --dry-run
+ *   php artisan tiles:map-legacy-ids demo-city --url=https://example.org/dashboard.json --dry-run
  */
 class TilesMapLegacyIdsCommand extends Command
 {
