@@ -33,11 +33,12 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <script setup>
 import { logError } from '../../lib/log.js';
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, onServerPrefetch, watch, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import PageView from './PageView.vue';
 import NotFound from './NotFound.vue';
 import { usePagesStore } from '../../stores/pages';
+import { isHydrating } from '../../ssr/context';
 
 const route = useRoute();
 const pagesStore = usePagesStore();
@@ -67,10 +68,12 @@ const slug = computed(() => {
     return Array.isArray(rawSlug) ? rawSlug.join('/') : rawSlug;
 });
 
-const pageData = ref(null);
+// After a server render the outcome is already in the restored store.
+const hydrated = isHydrating();
+const pageData = ref(hydrated ? pagesStore.currentPage : null);
 const loading = ref(false);
 const error = ref(null);
-const isNotFound = ref(false);
+const isNotFound = ref(hydrated && !pagesStore.currentPage && pagesStore.error?.status === 404);
 
 async function loadPage() {
     if (!slug.value) {
@@ -104,8 +107,12 @@ async function loadPage() {
     }
 }
 
+onServerPrefetch(loadPage);
+
 onMounted(() => {
-    loadPage();
+    if (!pageData.value && !isNotFound.value) {
+        loadPage();
+    }
 });
 
 // Reload page when slug or locale changes

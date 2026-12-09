@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2+
 
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter } from 'vue-router';
 import { supportedLocales, defaultLocale } from '../utils/locale';
 import { useHeaderStore } from '../stores/header';
 
@@ -79,56 +79,60 @@ const routes = [
     },
 ];
 
-const router = createRouter({
-    history: createWebHistory('/'),
-    routes,
-});
+// One router per app instance: on the server every request renders its own app, and the
+// guard must read that request's Pinia instead of whichever one is active.
+export function createAppRouter(history, pinia) {
+    const router = createRouter({
+        history,
+        routes,
+    });
 
-// Router guard for locale handling
-router.beforeEach((to) => {
-    // Redirect /en/ routes to German equivalent when English translation is disabled
-    if (/^\/en(\/|$)/.test(to.path)) {
-        const headerStore = useHeaderStore();
-        if (!headerStore.englishTranslationActive) {
-            const dePath = to.path.replace(/^\/en\/?/, '/') || '/';
-            return { path: dePath, query: to.query, hash: to.hash };
-        }
-    }
-
-    // Extract locale from route meta or path
-    let locale = to.meta?.locale;
-
-    if (!locale) {
-        // Try to extract from path
+    // Router guard for locale handling
+    router.beforeEach((to) => {
+        // Redirect /en/ routes to German equivalent when English translation is disabled
         if (/^\/en(\/|$)/.test(to.path)) {
-            locale = 'en';
-        } else {
-            locale = 'de';
+            const headerStore = useHeaderStore(pinia);
+            if (!headerStore.englishTranslationActive) {
+                const dePath = to.path.replace(/^\/en\/?/, '/') || '/';
+                return { path: dePath, query: to.query, hash: to.hash };
+            }
         }
-    }
 
-    // Validate locale
-    if (!supportedLocales.includes(locale)) {
-        // Try localStorage as fallback
-        if (typeof window !== 'undefined') {
-            const stored = localStorage.getItem('locale');
-            if (stored && supportedLocales.includes(stored)) {
-                locale = stored;
+        // Extract locale from route meta or path
+        let locale = to.meta?.locale;
+
+        if (!locale) {
+            // Try to extract from path
+            if (/^\/en(\/|$)/.test(to.path)) {
+                locale = 'en';
+            } else {
+                locale = 'de';
+            }
+        }
+
+        // Validate locale
+        if (!supportedLocales.includes(locale)) {
+            // Try localStorage as fallback
+            if (typeof window !== 'undefined') {
+                const stored = localStorage.getItem('locale');
+                if (stored && supportedLocales.includes(stored)) {
+                    locale = stored;
+                } else {
+                    locale = defaultLocale;
+                }
             } else {
                 locale = defaultLocale;
             }
-        } else {
-            locale = defaultLocale;
         }
-    }
 
-    // Store locale in route meta for components to access
-    to.meta = { ...to.meta, locale };
+        // Store locale in route meta for components to access
+        to.meta = { ...to.meta, locale };
 
-    // Persist locale in localStorage
-    if (typeof window !== 'undefined') {
-        localStorage.setItem('locale', locale);
-    }
-});
+        // Persist locale in localStorage
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('locale', locale);
+        }
+    });
 
-export default router;
+    return router;
+}

@@ -3,6 +3,19 @@
 // SPDX-License-Identifier: EUPL-1.2+
 
 import DOMPurify from 'dompurify';
+import { getApiBaseUrl } from './api';
+
+// In the browser DOMPurify is ready to use. In Node it is a factory that needs a DOM
+// window, which the server renderer passes in via useDomWindow().
+let purify = DOMPurify;
+
+/**
+ * @param {Window} domWindow e.g. new JSDOM('').window
+ */
+export function useDomWindow(domWindow) {
+    purify = DOMPurify(domWindow);
+    hookRegistered = false;
+}
 
 /**
  * Check whether an href points to an external URL.
@@ -22,14 +35,15 @@ export function isExternalUrl(href) {
     }
 
     try {
-        const url = new URL(href, window.location.origin);
+        const origin = getApiBaseUrl() || 'http://localhost';
+        const url = new URL(href, origin);
 
         // Only treat http(s) as potentially external
         if (url.protocol !== 'http:' && url.protocol !== 'https:') {
             return false;
         }
 
-        return url.hostname !== window.location.hostname;
+        return url.hostname !== new URL(origin).hostname;
     } catch {
         return false;
     }
@@ -42,7 +56,7 @@ function ensureHookRegistered() {
     if (hookRegistered) return;
     hookRegistered = true;
 
-    DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    purify.addHook('afterSanitizeAttributes', (node) => {
         if (node.tagName !== 'A') return;
 
         const href = node.getAttribute('href');
@@ -63,7 +77,7 @@ function ensureHookRegistered() {
 export function sanitizeHtml(html) {
     ensureHookRegistered();
 
-    return DOMPurify.sanitize(html, {
+    return purify.sanitize(html, {
         ADD_ATTR: ['target', 'rel'],
     });
 }

@@ -64,4 +64,22 @@ return [
     // An empty or zero value would reject every public request, so fall back to the default.
     'public_api_rate_limit' => (int) env('PUBLIC_API_RATE_LIMIT') ?: 300,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Server-side rendering
+    |--------------------------------------------------------------------------
+    |
+    | Base URL of the Node renderer (`npm run ssr:serve` after
+    | `npm run build:ssr`), e.g. http://127.0.0.1:13714. Empty keeps the
+    | client-only page. Pages then arrive with their content in the HTML, so
+    | they show before the JavaScript has loaded and crawlers that do not run
+    | JavaScript can read them. If the renderer fails or takes longer than the
+    | timeout (seconds), the page falls back to the client-only version.
+    |
+    */
+    'ssr' => [
+        'url' => env('DASHBOARD_SSR_URL'),
+        'timeout' => (float) env('DASHBOARD_SSR_TIMEOUT', 2),
+    ],
+
 ];

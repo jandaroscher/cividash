@@ -4,9 +4,11 @@
 
 // Read at boot, before the head manager rewrites the tags: the server-rendered
 // head only belongs to the URL the page was loaded with.
-const initialPath = window.location.pathname;
-const initialDescription = document.querySelector('meta[name="description"]')?.content || '';
+// On the server there is no window; the server renders no head tags, so nothing is lost.
+const inBrowser = typeof window !== 'undefined';
+const initialPath = inBrowser ? window.location.pathname : null;
+const initialDescription = inBrowser ? document.querySelector('meta[name="description"]')?.content || '' : '';
 
 export function serverDescription() {
-    return window.location.pathname === initialPath ? initialDescription : '';
+    return inBrowser && window.location.pathname === initialPath ? initialDescription : '';
 }

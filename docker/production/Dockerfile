@@ -7,6 +7,9 @@
 #   2. assets  — node:22-alpine  -> compiles the Vue/Tailwind frontend and the admin theme (public/build)
 #   3. runtime — php:8.4.28-fpm-alpine -> final image: app code + vendor + built assets
 #
+# Optional target: ssr — node:22-alpine -> the server renderer
+# (docker build --target ssr ..., see docs/deployment/server-side-rendering.md).
+#
 # The image runs PHP-FPM on tcp 9000 as the non-root www-data user. It is the
 # single source workload for: fpm (php-fpm), queue (queue:work), scheduler
 # (schedule:run loop) and migrate (migrate --force). The sibling cividash-web image
@@ -68,11 +71,31 @@ COPY public ./public
 COPY --from=vendor /app/vendor ./vendor
 COPY app ./app
 
-# Produces public/build (manifest.json + hashed assets).
-RUN npm run build
+# Produces public/build (manifest.json + hashed assets) and bootstrap/ssr (the
+# optional server renderer, used only by the ssr image below).
+RUN npm run build && npm run build:ssr
 
 # ---------------------------------------------------------------------------
-# Stage 3: runtime — the final PHP-FPM image.
+# Optional image: the Node server renderer (`--target ssr`). The backend uses
+# it when DASHBOARD_SSR_URL points at it; without it pages render client-side.
+# ---------------------------------------------------------------------------
+FROM node:22-alpine AS ssr
+
+WORKDIR /app
+ENV NODE_ENV=production SSR_HOST=0.0.0.0 SSR_PORT=13714
+
+# The bundle inlines the app; only packages kept external (jsdom) load at runtime.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+COPY --from=assets /app/bootstrap/ssr ./bootstrap/ssr
+
+USER node
+EXPOSE 13714
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:13714/health || exit 1
+CMD ["node", "bootstrap/ssr/entry.js"]
+
+# ---------------------------------------------------------------------------
+# Stage 3: runtime — the final PHP-FPM image (the default target).
 # ---------------------------------------------------------------------------
 # PHP 8.4 line (security support until end of 2028), pinned to an exact patch release.
 FROM php:8.4.28-fpm-alpine AS runtime

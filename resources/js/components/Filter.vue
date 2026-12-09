@@ -127,17 +127,16 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { logError } from '../lib/log.js';
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useFilterStore } from '../stores/filter';
 import { useBrandingStore } from '../stores/branding';
 import { useLocale } from '../composables/useLocale';
 import { useHelpContext } from '../composables/useHelpContext';
-import { getApiBaseUrl } from '../utils/api';
 import { hexToRgba } from '../utils/color';
 import { t } from '../lib/uiStrings';
 import Tooltip from './help/Tooltip.vue';
 import FilterGroup from './filter/FilterGroup.vue';
+import { isHydrating } from '../ssr/context';
 
 const props = defineProps({
     showSearch: {
@@ -174,7 +173,6 @@ const effectiveHeading = computed(() => {
     return props.heading || null;
 });
 
-const apiUrl = computed(() => getApiBaseUrl());
 
 function handleSearchInput(event) {
     const value = event.target.value;
@@ -210,32 +208,12 @@ watch(
     }
 );
 
-async function fetchFilterGroups(locale) {
-    try {
-        filterStore.setLoading(true);
-        filterStore.setError(null);
-        const res = await fetch(`${apiUrl.value}/api/v1/filters?locale=${locale}`);
-
-        if (!res.ok) {
-            throw new Error(`HTTP error! status: ${res.status}`);
-        }
-
-        const json = await res.json();
-        const data = json.data || json;
-
-        filterStore.setGroups(data.groups || []);
-        filterStore.restoreFromUrl();
-    } catch (err) {
-        logError('Error fetching filter groups:', err);
-        filterStore.setGroups([]);
-        filterStore.setError(err.message || 'Failed to load filters');
-    } finally {
-        filterStore.setLoading(false);
-    }
-}
 
 onMounted(() => {
-    fetchFilterGroups(currentLocale.value);
+    // After a server render the groups are already in the restored store
+    if (!isHydrating() || filterGroups.value.length === 0) {
+        filterStore.fetchGroups(currentLocale.value);
+    }
 });
 
 onBeforeUnmount(() => {
@@ -246,7 +224,7 @@ onBeforeUnmount(() => {
 });
 
 watch(currentLocale, (newLocale) => {
-    fetchFilterGroups(newLocale);
+    filterStore.fetchGroups(newLocale);
 });
 
 function getGroupTitle(group) {
