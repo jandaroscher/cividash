@@ -23,6 +23,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Search engine indexing
+    |--------------------------------------------------------------------------
+    |
+    | Set to false on test and staging instances. It overrides the "Allow
+    | search engines" setting of every dashboard, also one copied over from a
+    | production database, and adds "X-Robots-Tag: noindex, nofollow" to
+    | every response.
+    |
+    */
+
+    'search_indexing' => env('DASHBOARD_SEARCH_INDEXING', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Seeded admin password
     |--------------------------------------------------------------------------
     |

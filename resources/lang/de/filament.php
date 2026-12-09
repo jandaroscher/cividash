@@ -285,6 +285,7 @@ return [
             'english_translation_active' => 'Übersetzung Englisch',
             'english_translation_active_helper' => 'Wenn deaktiviert, wird der Sprachumschalter ausgeblendet und englische Routen leiten auf Deutsch um',
             'search_indexing' => 'Suchmaschinen erlauben',
+            'search_indexing_locked' => 'Diese Instanz ist per Server-Konfiguration für Suchmaschinen gesperrt (DASHBOARD_SEARCH_INDEXING=false), etwa weil sie eine Testinstanz ist',
             'search_indexing_helper' => 'Wenn aktiviert, dürfen Suchmaschinen und KI-Suchdienste die öffentlichen Seiten und Kacheln erfassen und in ihren Ergebnissen zeigen. Wenn deaktiviert, sperrt die robots.txt alle Seiten und jede Seite ist als noindex markiert',
             'section_footer_navigation' => 'Footer-Navigation',
             'section_social_media' => 'Social Media Links',

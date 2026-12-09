@@ -164,7 +164,10 @@ class ManageSiteSettings extends Page implements HasForms
                             ->default(true),
                         Toggle::make('search_indexing')
                             ->label(__('filament.pages.manage_site_settings.search_indexing'))
-                            ->helperText(__('filament.pages.manage_site_settings.search_indexing_helper'))
+                            ->helperText(fn () => config('dashboard.search_indexing')
+                                ? __('filament.pages.manage_site_settings.search_indexing_helper')
+                                : __('filament.pages.manage_site_settings.search_indexing_locked'))
+                            ->disabled(! config('dashboard.search_indexing'))
                             ->default(false),
                     ]),
 

@@ -23,7 +23,7 @@ The **Basic Information** section contains the installation-wide, language-indep
 | **Site name** | Name of the entire installation. Appears in the browser tab title and in system emails, among other places. Shared across all dashboards (tenants). |
 | **Site active** | Toggle, on by default. When disabled, all public pages and embedded tiles of this dashboard only show the logo, the site name and the note “The page is currently not available.” in German and English. Preview images of shared tiles are not served either. The admin panel and the data API stay available. |
 | **English Translation** | Toggle. When disabled, the language switcher is hidden in the frontend and English routes redirect to German. |
-| **Allow search engines** | Toggle, off by default. While it is off, this dashboard's `robots.txt` blocks every page and each public page carries `noindex`. When enabled, search engines and AI search services may crawl the public pages and tiles; the admin panel stays blocked. It can take days to weeks until pages show up in search results. |
+| **Allow search engines** | Toggle, off by default. While it is off, this dashboard's `robots.txt` blocks every page and each public page carries `noindex`. When enabled, search engines and AI search services may crawl the public pages and tiles; the admin panel stays blocked. It can take days to weeks until pages show up in search results. On test instances the server configuration locks the toggle; it is greyed out then. |
 
 <!-- Screenshot: Site settings: name and multilingual content -->
 ![Site settings: name and multilingual content](../assets/screenshots/en/06-general-settings.png)

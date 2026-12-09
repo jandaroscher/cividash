@@ -43,7 +43,7 @@ class SpaController extends Controller
         // Vue renders its own not-found page; the status keeps crawlers from indexing it.
         return response()->view('app', [
             'meta' => $meta,
-            'noindex' => ! $general->search_indexing,
+            'noindex' => ! $general->indexingAllowed(),
             'tenant' => $tenant
                 ? ['slug' => $tenant->slug, 'name' => $tenant->name, 'theme_slug' => $tenant->theme?->slug]
                 : ['slug' => 'default', 'name' => null, 'theme_slug' => null],

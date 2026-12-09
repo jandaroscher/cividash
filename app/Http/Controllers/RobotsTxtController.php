@@ -17,7 +17,7 @@ class RobotsTxtController extends Controller
     // "/livewire" without slash: Livewire 4 serves from /livewire-<hash>/.
     public function __invoke(Request $request, GeneralSettings $settings, MetaTagService $meta): Response
     {
-        $body = $settings->search_indexing
+        $body = $settings->indexingAllowed()
             ? "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /filament/\nDisallow: /livewire\nDisallow: /embed/\nDisallow: /en/embed/\n"
                 .'Sitemap: '.$meta->buildCanonicalUrl('/sitemap.xml', $request->getHost())."\n"
             : "User-agent: *\nDisallow: /\n";
