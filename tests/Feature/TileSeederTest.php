@@ -96,6 +96,9 @@ class TileSeederTest extends TestCase
     {
         $other = Tenant::firstOrCreate(['slug' => 'demo-city'], ['name' => 'Demo City']);
         $foreign = Tile::create(['title' => ['de' => 'Fremde Kachel'], 'tenant_id' => $other->id]);
+        $sameTitle = Tile::create(['title' => ['de' => 'Eigene Kachel'], 'tenant_id' => $other->id]);
+        $sameTitle->legacy_id = 8;
+        $sameTitle->save();
         $foreign->legacy_id = 7;
         $foreign->save();
 
@@ -107,6 +110,7 @@ class TileSeederTest extends TestCase
         )]), []);
 
         $this->assertSame('Fremde Kachel', Tile::withoutGlobalScope('tenant')->find($foreign->id)->getTranslation('title', 'de'));
+        $this->assertSame(8, Tile::withoutGlobalScope('tenant')->find($sameTitle->id)->legacy_id);
         $this->assertSame(7, Tile::whereTranslation('title', 'de', 'Eigene Kachel')->first()->legacy_id);
     }
 

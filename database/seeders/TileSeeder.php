@@ -56,8 +56,11 @@ class TileSeeder extends Seeder
 
             // The legacy ID survives a renamed title; matching by title alone would create a
             // second tile with the same legacy ID and break the unique index.
-            $tile = ($tenantId ? Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->where('legacy_id', $parsedTile->id)->first() : null)
-                ?? Tile::whereTranslation('title', 'de', $titleDe)->first();
+            $query = fn () => $tenantId
+                ? Tile::withoutGlobalScope('tenant')->where('tenant_id', $tenantId)
+                : Tile::query();
+            $tile = $query()->where('legacy_id', $parsedTile->id)->first()
+                ?? $query()->whereTranslation('title', 'de', $titleDe)->first();
 
             $sourceHash = $this->calculateSourceHash($parsedTile);
 
