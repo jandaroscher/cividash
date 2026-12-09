@@ -31,19 +31,19 @@ Die Mediathek nimmt Bilder, Lottie-Animationen, PDF-, Word-, Excel- und ZIP-Date
 
 ### Ordner
 
-Ordner helfen, bei vielen Dateien den Überblick zu behalten. Sie liegen unter **Inhalte → Mediathek → Ordner**. Jedes Dashboard hat eigene Ordner.
+Ordner helfen, bei vielen Dateien den Überblick zu behalten. Sie werden direkt in der Mediathek angelegt und geöffnet. Jedes Dashboard hat eigene Ordner.
 
-1. **Inhalte → Mediathek → Ordner** öffnen und auf **Erstellen** klicken.
-2. **Titel** eingeben. Für einen Unterordner unter **Übergeordneter Ordner** den Ordner wählen, in dem er liegen soll.
-3. Auf **Erstellen** klicken.
+Die Mediathek zeigt zuerst die Ordner der obersten Ebene und die Dateien ohne Ordner. Ein Klick auf einen Ordner öffnet ihn: Die Liste zeigt dann seine Unterordner und seine Dateien. Über die Pfadleiste oben (**Mediathek › Ordner › Unterordner**) geht es zurück. Die Suche findet Dateien in allen Ordnern.
 
-Über **Bearbeiten** lässt sich ein Ordner umbenennen oder verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
+1. In der Mediathek den Ordner öffnen, in dem der neue Ordner liegen soll, oder auf der obersten Ebene bleiben.
+2. Auf **Neuer Ordner** klicken.
+3. **Titel** eingeben und bestätigen.
 
-Eine Datei liegt in höchstens einem Ordner. Zuordnen lässt sie sich beim Hochladen, auf der Seite **Medium bearbeiten** im Feld **Ordner** oder für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
+In einem geöffneten Ordner lässt er sich über **Ordner bearbeiten** umbenennen oder unter **Übergeordneter Ordner** verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
 
-In der Mediathek zeigt der Filter **Ordner** nur die Dateien eines Ordners oder alle Dateien **Ohne Ordner**.
+Eine Datei liegt in höchstens einem Ordner. **Erstellen** und **Mehrere hochladen** legen neue Dateien in den geöffneten Ordner; im Feld **Ordner** lässt sich ein anderer wählen. Auf der Seite **Medium bearbeiten** lässt sich der Ordner im Feld **Ordner** ändern, für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
 
-Beim Löschen eines Ordners wandern seine Dateien und Unterordner in den übergeordneten Ordner. Es wird keine Datei gelöscht.
+**Ordner löschen** entfernt den geöffneten Ordner. Seine Dateien und Unterordner wandern in den übergeordneten Ordner, es wird keine Datei gelöscht. Danach ist der übergeordnete Ordner geöffnet.
 
 Ganze Ordner vom eigenen Rechner lassen sich nicht hochladen.
 

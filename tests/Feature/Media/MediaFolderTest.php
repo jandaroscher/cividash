@@ -10,22 +10,18 @@ use App\Filament\Media\CreateMedia;
 use App\Filament\Media\EditMedia;
 use App\Filament\Media\ListMedia;
 use App\Filament\Media\MultiUploadIntoFolderAction;
-use App\Filament\Resources\MediaFolderResource\Pages\ManageMediaFolders;
 use App\Models\Media;
 use App\Models\MediaFolder;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Media\MediaLibrary;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
-use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -71,36 +67,99 @@ class MediaFolderTest extends TestCase
         return MediaFolder::withoutEvents(fn () => MediaFolder::create(['name' => $name, 'parent_id' => $parent?->id, 'tenant_id' => ($tenant ?? $this->tenant)->id]));
     }
 
-    public function test_folders_are_created_nested_and_listed_by_their_full_path(): void
+    private function library(?MediaFolder $folder = null): Testable
     {
-        Livewire::test(ManageMediaFolders::class)
-            ->callAction(CreateAction::class, ['name' => 'Reports'])
-            ->assertHasNoFormErrors();
-        $reports = MediaFolder::sole();
-
-        Livewire::test(ManageMediaFolders::class)
-            ->callAction(CreateAction::class, ['name' => '2026', 'parent_id' => $reports->id])
-            ->assertHasNoFormErrors();
-        $this->folder('Elsewhere', tenant: $this->other);
-
-        $year = MediaFolder::where('name', '2026')->sole();
-        $this->assertSame($this->tenant->id, $year->tenant_id);
-        Livewire::test(ManageMediaFolders::class)
-            ->assertCanSeeTableRecords([$reports, $year], inOrder: true)
-            ->assertTableColumnStateSet('name', 'Reports / 2026', $year)
-            ->assertCountTableRecords(2);
+        return Livewire::withQueryParams(['folder' => $folder?->id])->test(ListMedia::class);
     }
 
-    public function test_renaming_or_moving_a_folder_keeps_the_file_path(): void
+    public function test_folders_are_created_in_the_open_folder(): void
+    {
+        $this->library()
+            ->callAction('createFolder', ['name' => 'Reports'])
+            ->assertHasNoActionErrors();
+        $reports = MediaFolder::sole();
+
+        $this->library($reports)
+            ->callAction('createFolder', ['name' => '2026'])
+            ->assertHasNoActionErrors();
+
+        $year = MediaFolder::where('name', '2026')->sole();
+        $this->assertNull($reports->parent_id);
+        $this->assertSame($reports->id, $year->parent_id);
+        $this->assertSame([$this->tenant->id, $this->tenant->id], [$reports->tenant_id, $year->tenant_id]);
+    }
+
+    public function test_the_library_browses_folders_with_a_breadcrumb(): void
+    {
+        $folder = $this->folder('Photos');
+        $sub = $this->folder('Lakes', $folder);
+        $this->folder('Foreign', tenant: $this->other);
+        $loose = $this->media($this->tenant, 'uploads/loose.png');
+        $filed = $this->media($this->tenant, 'uploads/filed.png', $folder);
+        $deep = $this->media($this->tenant, 'uploads/deep.png', $sub);
+
+        $this->library()
+            ->assertCanSeeTableRecords([$loose])
+            ->assertCanNotSeeTableRecords([$filed, $deep])
+            ->assertSeeHtml(ListMedia::getUrl(['folder' => $folder->id]))
+            ->assertDontSeeHtml(ListMedia::getUrl(['folder' => $sub->id]))
+            ->assertDontSee('Foreign');
+
+        $this->library($folder)
+            ->assertCanSeeTableRecords([$filed])
+            ->assertCanNotSeeTableRecords([$loose, $deep])
+            ->assertSeeHtml(ListMedia::getUrl(['folder' => $sub->id]))
+            ->assertSeeInOrder([__('filament.media.plural_label'), 'Photos', 'Lakes']);
+
+        // The breadcrumb links every level above the open folder
+        $this->library($sub)
+            ->assertCanSeeTableRecords([$deep])
+            ->assertSeeHtml('href="'.ListMedia::getUrl().'"')
+            ->assertSeeHtml('href="'.ListMedia::getUrl(['folder' => $folder->id]).'"')
+            ->assertSeeInOrder([__('filament.media.plural_label'), 'Photos', 'Lakes']);
+    }
+
+    public function test_searching_the_library_finds_files_in_every_folder(): void
+    {
+        $folder = $this->folder('Photos');
+        $filed = $this->media($this->tenant, 'uploads/filed.png', $folder);
+        $filed->setTranslations('title', ['de' => 'Seeblick'])->saveQuietly();
+
+        $this->library()->searchTable('Seeblick')->assertCanSeeTableRecords([$filed]);
+    }
+
+    public function test_a_folder_of_another_dashboard_in_the_address_opens_the_top_level(): void
+    {
+        $foreign = $this->folder('Foreign', tenant: $this->other);
+        $loose = $this->media($this->tenant, 'uploads/loose.png');
+
+        $this->library($foreign)
+            ->assertSet('folder', null)
+            ->assertCanSeeTableRecords([$loose])
+            ->assertActionHidden('editFolder')
+            ->assertActionHidden('deleteFolder');
+    }
+
+    public function test_many_folders_are_listed_in_natural_order(): void
+    {
+        foreach (['Folder 10', 'Folder 2', 'Folder 1'] as $name) {
+            $this->folder($name);
+        }
+
+        $this->library()->assertSeeInOrder(['Folder 1', 'Folder 2', 'Folder 10']);
+    }
+
+    public function test_renaming_or_moving_the_open_folder_keeps_the_file_path(): void
     {
         $folder = $this->folder('Photos');
         $target = $this->folder('Archive');
         $media = $this->media($this->tenant, 'uploads/lake.png', $folder);
         $path = $media->path;
 
-        Livewire::test(ManageMediaFolders::class)
-            ->callTableAction(EditAction::class, $folder, ['name' => 'Lake photos', 'parent_id' => $target->id])
-            ->assertHasNoTableActionErrors();
+        $this->library()->assertActionHidden('editFolder')->assertActionHidden('deleteFolder');
+        $this->library($folder)
+            ->callAction('editFolder', ['name' => 'Lake photos', 'parent_id' => $target->id])
+            ->assertHasNoActionErrors();
 
         $this->assertSame(['Lake photos', $target->id], [$folder->fresh()->name, $folder->fresh()->parent_id]);
         $this->assertSame($path, $media->fresh()->path);
@@ -113,13 +172,13 @@ class MediaFolderTest extends TestCase
         $child = $this->folder('Child', $parent);
         $sibling = $this->folder('Sibling');
 
-        Livewire::test(ManageMediaFolders::class)
-            ->mountTableAction(EditAction::class, $parent)
-            ->assertTableActionDataSet(['name' => 'Parent'])
+        $this->library($parent)
+            ->mountAction('editFolder')
+            ->assertActionDataSet(['name' => 'Parent'])
             ->assertSchemaComponentExists('parent_id', 'mountedActionSchema0', fn (Select $field): bool => array_keys($field->getOptions()) === [$sibling->id])
-            ->setTableActionData(['parent_id' => $child->id])
-            ->callMountedTableAction()
-            ->assertHasTableActionErrors(['parent_id']);
+            ->setActionData(['parent_id' => $child->id])
+            ->callMountedAction()
+            ->assertHasActionErrors(['parent_id']);
 
         $this->assertNull($parent->fresh()->parent_id);
     }
@@ -133,14 +192,16 @@ class MediaFolderTest extends TestCase
         $parent->update(['parent_id' => $child->id]);
     }
 
-    public function test_deleting_a_folder_moves_its_files_and_subfolders_up_and_deletes_no_file(): void
+    public function test_deleting_the_open_folder_moves_its_files_and_subfolders_up_and_opens_the_parent(): void
     {
         $parent = $this->folder('Parent');
         $folder = $this->folder('Folder', $parent);
         $sub = $this->folder('Sub', $folder);
         $media = $this->media($this->tenant, 'uploads/lake.png', $folder);
 
-        Livewire::test(ManageMediaFolders::class)->callTableAction(DeleteAction::class, $folder);
+        $this->library($folder)
+            ->callAction('deleteFolder')
+            ->assertRedirect(ListMedia::getUrl(['folder' => $parent->id]));
 
         $this->assertModelMissing($folder);
         $this->assertSame($parent->id, $sub->fresh()->parent_id);
@@ -184,21 +245,13 @@ class MediaFolderTest extends TestCase
 
         $this->assertNull($media->fresh()->folder_id);
 
-        Livewire::test(ManageMediaFolders::class)
-            ->callAction(CreateAction::class, ['name' => 'Sneaky', 'parent_id' => $foreign->id])
+        $this->library($this->folder('Own'))
+            ->callAction('editFolder', ['parent_id' => $foreign->id])
             ->assertHasActionErrors(['parent_id']);
         Livewire::test(ListMedia::class)
             ->callTableBulkAction('moveToFolder', [$media], ['folder_id' => $foreign->id])
             ->assertHasTableBulkActionErrors(['folder_id']);
         $this->assertNull($media->fresh()->folder_id);
-    }
-
-    public function test_many_folders_stay_sorted_by_path(): void
-    {
-        // Positions above 9 must sort as numbers, not as text
-        $folders = collect(range(1, 12))->map(fn (int $i) => $this->folder(sprintf('Folder %02d', $i)));
-
-        Livewire::test(ManageMediaFolders::class)->assertCanSeeTableRecords($folders->all(), inOrder: true);
     }
 
     public function test_moving_a_file_to_another_folder_in_the_picker_removes_it_from_the_open_folder(): void
@@ -232,22 +285,15 @@ class MediaFolderTest extends TestCase
         $this->assertNull(Media::sole()->folder_id);
     }
 
-    public function test_the_library_filters_by_folder_and_moves_selected_files(): void
+    public function test_the_library_moves_selected_files_into_a_folder(): void
     {
         $folder = $this->folder('Photos');
-        $filed = $this->media($this->tenant, 'uploads/filed.png', $folder);
         $loose = $this->media($this->tenant, 'uploads/loose.png');
 
-        Livewire::test(ListMedia::class)
-            ->assertTableFilterExists('folder', fn (SelectFilter $filter): bool => $filter->getOptions() === ['none' => __('filament.media_folders.none'), $folder->id => 'Photos'])
-            ->filterTable('folder', $folder->id)
-            ->assertCanSeeTableRecords([$filed])
-            ->assertCanNotSeeTableRecords([$loose])
-            ->filterTable('folder', 'none')
-            ->assertCanSeeTableRecords([$loose])
-            ->assertCanNotSeeTableRecords([$filed])
+        $this->library()
             ->callTableBulkAction('moveToFolder', [$loose], ['folder_id' => $folder->id])
-            ->assertHasNoTableBulkActionErrors();
+            ->assertHasNoTableBulkActionErrors()
+            ->assertCanNotSeeTableRecords([$loose]);
 
         $this->assertSame($folder->id, $loose->fresh()->folder_id);
     }
@@ -256,7 +302,7 @@ class MediaFolderTest extends TestCase
     {
         $folder = $this->folder('Photos');
 
-        Livewire::test(ListMedia::class)
+        $this->library()
             ->callAction(MultiUploadIntoFolderAction::class, [
                 'files' => [UploadedFile::fake()->image('one.png'), UploadedFile::fake()->image('two.png')],
                 'folder_id' => $folder->id,
@@ -264,6 +310,23 @@ class MediaFolderTest extends TestCase
             ->assertHasNoActionErrors();
 
         $this->assertSame([$folder->id, $folder->id], Media::pluck('folder_id')->all());
+    }
+
+    public function test_uploads_default_to_the_open_folder(): void
+    {
+        $folder = $this->folder('Photos');
+        $foreign = $this->folder('Foreign', tenant: $this->other);
+
+        $this->library($folder)
+            ->callAction(MultiUploadIntoFolderAction::class, ['files' => [UploadedFile::fake()->image('one.png')]])
+            ->assertHasNoActionErrors()
+            ->assertActionHasUrl('create', CreateMedia::getUrl(['folder' => $folder->id]));
+        $this->assertSame($folder->id, Media::sole()->folder_id);
+
+        Livewire::withQueryParams(['folder' => $folder->id])->test(CreateMedia::class)
+            ->assertSchemaStateSet(['folder_id' => $folder->id]);
+        Livewire::withQueryParams(['folder' => $foreign->id])->test(CreateMedia::class)
+            ->assertSchemaStateSet(['folder_id' => null]);
     }
 
     public function test_the_picker_browses_folders_and_uploads_into_the_open_one(): void

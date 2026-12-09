@@ -6,11 +6,26 @@
 
 namespace App\Filament\Media;
 
+use App\Models\MediaFolder;
 use Awcodes\Curator\Resources\Media\Pages\CreateMedia as CuratorCreateMedia;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 
-/** Without a title, the file name becomes the title in the default content language. */
+/**
+ * Without a title, the file name becomes the title in the default content language.
+ * Opened from a folder of the library, the new file goes into that folder by default.
+ */
 class CreateMedia extends CuratorCreateMedia
 {
+    #[Url, Locked]
+    public ?int $folder = null;
+
+    protected function afterFill(): void
+    {
+        // Only a folder of the current dashboard; the field would reject any other one on save
+        $this->data['folder_id'] = $this->folder === null ? null : MediaFolder::query()->find($this->folder)?->getKey();
+    }
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $default = config('app.default_content_locale');

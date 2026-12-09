@@ -31,19 +31,19 @@ The media library takes images, Lottie animations, PDF, Word, Excel and ZIP file
 
 ### Folders
 
-Folders keep many files manageable. They are under **Content → Media Library → Folders**. Each dashboard has its own folders.
+Folders keep many files manageable. They are created and opened directly in the media library. Each dashboard has its own folders.
 
-1. Open **Content → Media Library → Folders** and click **New Folder**.
-2. Enter a **Title**. For a subfolder, choose the folder it belongs in under **Parent folder**.
-3. Click **Create**.
+The media library first shows the top-level folders and the files in no folder. Clicking a folder opens it: the list then shows its subfolders and its files. The path bar at the top (**Media library › Folder › Subfolder**) leads back. Search finds files in all folders.
 
-**Edit** renames or moves a folder. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
+1. In the media library, open the folder the new folder belongs in, or stay at the top level.
+2. Click **New folder**.
+3. Enter a **Title** and confirm.
 
-A file is in at most one folder. File it when uploading, in the **Folder** field on the **Edit Media Item** page, or several at once: select the files in the media library and choose **Move to folder**.
+In an open folder, **Edit folder** renames it or moves it under **Parent folder**. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
 
-In the media library, the **Folder** filter shows only the files of one folder, or all files with **No folder**.
+A file is in at most one folder. **Create** and **Upload Multiple** put new files into the open folder; the **Folder** field picks another one. On the **Edit Media Item** page, the **Folder** field changes the folder; for several files at once, select them in the media library and choose **Move to folder**.
 
-Deleting a folder moves its files and subfolders to the parent folder. No file is deleted.
+**Delete folder** removes the open folder. Its files and subfolders move to the parent folder; no file is deleted. The parent folder then opens.
 
 Uploading whole folders from your computer is not supported.
 
