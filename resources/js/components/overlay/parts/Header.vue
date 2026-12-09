@@ -309,6 +309,8 @@ function categoryTitle(cat) {
 function scrollToSection(sectionId) {
     const element = document.getElementById(sectionId);
     if (element) {
+        // Move keyboard focus along with the view, so the next Tab continues in the section.
+        element.focus({ preventScroll: true });
         // Find the sidebar container (parent of the overlay content)
         const sidebarContainer = element.closest('.overflow-y-auto');
         if (sidebarContainer) {

@@ -693,6 +693,14 @@ function handleSliderInteractionEnd() {
 }
 
 :deep(.vue-slider-dot-handle-focus) {
-    box-shadow: 0 1px 10px #707070;
+    box-shadow: none;
+}
+
+/* Keyboard focus only, not while dragging. */
+:deep(.vue-slider-dot:focus-visible .vue-slider-dot-handle) {
+    /* The browser's own focus ring (blue in Chrome and Safari); the second line is ignored where unsupported. */
+    outline: auto 1px;
+    outline: -webkit-focus-ring-color auto 1px;
+    outline-offset: 2px;
 }
 </style>
