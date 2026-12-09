@@ -10,6 +10,7 @@ use App\Exceptions\MediaInUseException;
 use App\Models\Concerns\BelongsToTenant;
 use App\Services\Media\MediaLibrary;
 use Awcodes\Curator\Models\Media as CuratorMedia;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Translatable\HasTranslations;
 
@@ -88,6 +89,17 @@ class Media extends CuratorMedia
         }
 
         return $attributes;
+    }
+
+    /**
+     * Absolute on the host the editor signed in through, so "Copy URL" gives a link that works
+     * outside the admin; the local disk's URL is only a path. Object storage URLs stay as they are.
+     */
+    public function url(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => ($url = static::resolveUrl($this->disk, $this->path, $this->visibility)) === null ? null : url($url),
+        )->shouldCache();
     }
 
     public function uploader(): BelongsTo

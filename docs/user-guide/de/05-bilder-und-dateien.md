@@ -33,6 +33,8 @@ Die Mediathek nimmt Bilder, Lottie-Animationen, PDF-, Word-, Excel- und ZIP-Date
 <!-- Screenshot: Mediathek, Seite „Medium bearbeiten“ mit Vorschau, Details, Meta-Feldern und „Verwendet in“ -->
 ![Seite „Medium bearbeiten“ mit „Verwendet in“](../assets/screenshots/de/05-medium-bearbeiten.png)
 
+**URL kopieren** unter **Datei URL** legt die vollständige Adresse der Datei in die Zwischenablage, mit der Domain, über die der Adminbereich geöffnet ist.
+
 ### Ordner
 
 Ordner helfen, bei vielen Dateien den Überblick zu behalten. Sie werden direkt in der Mediathek angelegt und geöffnet. Jedes Dashboard hat eigene Ordner.

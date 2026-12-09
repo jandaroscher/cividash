@@ -33,6 +33,8 @@ The media library takes images, Lottie animations, PDF, Word, Excel and ZIP file
 <!-- Screenshot: Media library, "Edit Media Item" page with preview, details, meta fields and "Used in" -->
 !["Edit Media Item" page with "Used in"](../assets/screenshots/en/05-edit-media.png)
 
+**Copy URL** under **File URL** copies the file's full address to the clipboard, with the domain the admin area is open on.
+
 ### Folders
 
 Folders keep many files manageable. They are created and opened directly in the media library. Each dashboard has its own folders.

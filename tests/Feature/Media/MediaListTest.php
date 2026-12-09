@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Media\MediaLibrary;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -91,5 +92,13 @@ class MediaListTest extends TestCase
             ->assertSet('tableSort', 'created_at:desc')
             ->set('tableSort', 'created_at:asc')
             ->assertCanSeeTableRecords([$older, $newer], inOrder: true);
+    }
+
+    public function test_a_file_url_is_absolute_on_the_host_the_editor_signed_in_through(): void
+    {
+        $media = $this->media('uploads/logo.svg');
+        $this->app->instance('request', Request::create('https://dashboard.example.org/admin'));
+
+        $this->assertSame('https://dashboard.example.org/storage/'.$media->path, $media->fresh()->url);
     }
 }
