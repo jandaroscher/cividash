@@ -505,7 +505,7 @@ class TileShareImage
         return resource_path($bold ? 'fonts/OpenSans-Bold.ttf' : 'fonts/OpenSans-Regular.ttf');
     }
 
-    protected function plainText(string $html): string
+    public function plainText(string $html): string
     {
         return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5)));
     }

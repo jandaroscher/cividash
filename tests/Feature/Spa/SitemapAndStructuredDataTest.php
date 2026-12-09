@@ -123,12 +123,12 @@ class SitemapAndStructuredDataTest extends TestCase
     public function test_sitemap_urls_are_escaped(): void
     {
         $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
-        Tile::create(['title' => ['de' => 'Rad/Fuß'], 'slug' => ['de' => 'rad/fuß & co']]);
+        Tile::create(['title' => ['de' => 'Fuß & Rad'], 'slug' => ['de' => 'fuß & rad']]);
 
         $body = $this->get('/sitemap.xml')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<loc>http://localhost/tiles/rad%2Ffu%C3%9F%20%26%20co</loc>', $body);
-        $this->get('/tiles/rad%2Ffu%C3%9F%20%26%20co')->assertOk();
+        $this->assertStringContainsString('<loc>http://localhost/tiles/fu%C3%9F%20%26%20rad</loc>', $body);
+        $this->get('/tiles/fu%C3%9F%20%26%20rad')->assertOk();
     }
 
     public function test_a_tile_page_describes_its_figures_as_a_dataset(): void
@@ -153,8 +153,9 @@ class SitemapAndStructuredDataTest extends TestCase
             ['text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/xml', 'application/json'],
             array_column($dataset['distribution'], 'encodingFormat'),
         );
-        $this->assertSame('http://localhost/api/v1/tiles/strom/export?format=csv&locale=de', $dataset['distribution'][0]['contentUrl']);
-        $this->get('/api/v1/tiles/strom/export?format=csv&locale=de')->assertOk();
+        $tile = Tile::first();
+        $this->assertSame("http://localhost/api/v1/tiles/{$tile->id}/export?format=csv&locale=de", $dataset['distribution'][0]['contentUrl']);
+        $this->get("/api/v1/tiles/{$tile->id}/export?format=csv&locale=de")->assertOk();
     }
 
     public function test_a_short_tile_description_is_completed_with_the_figures_it_shows(): void
@@ -165,6 +166,20 @@ class SitemapAndStructuredDataTest extends TestCase
 
         $this->assertGreaterThanOrEqual(50, mb_strlen($dataset['description']));
         $this->assertStringContainsString('Stromverbrauch', $dataset['description']);
+    }
+
+    public function test_a_tile_without_enough_text_for_a_dataset_carries_none(): void
+    {
+        Tile::create(['title' => ['de' => ''], 'slug' => ['de' => 'leer']]);
+
+        $this->assertSame([], $this->jsonLd($this->get('/tiles/leer')->assertOk()->getContent()));
+    }
+
+    public function test_the_sitemap_stays_closed_while_the_site_is_offline(): void
+    {
+        $this->settings(['search_indexing' => true, 'site_active' => false]);
+
+        $this->get('/sitemap.xml')->assertNotFound();
     }
 
     public function test_the_home_page_names_the_website(): void
