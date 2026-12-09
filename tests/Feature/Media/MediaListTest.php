@@ -63,4 +63,15 @@ class MediaListTest extends TestCase
             ->assertTableColumnStateSet('name', $untitled->name.'.pdf', $untitled)
             ->assertSeeText('Jahresbericht 2025');
     }
+
+    public function test_the_library_offers_no_filters_in_either_layout(): void
+    {
+        foreach (['grid', 'list'] as $layout) {
+            config(['curator.resource.default_layout' => $layout]);
+            $library = Livewire::test(ListMedia::class);
+
+            $this->assertFalse($library->instance()->getTable()->isFilterable(), $layout);
+            $library->assertDontSeeHtml('openFilters');
+        }
+    }
 }
