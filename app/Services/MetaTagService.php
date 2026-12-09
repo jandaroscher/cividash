@@ -6,11 +6,14 @@
 
 namespace App\Services;
 
+use App\Models\MetricValue;
 use App\Models\Page;
 use App\Models\Tile;
+use App\Models\TimePeriod;
 use App\Services\Media\MediaLibrary;
 use App\Services\Sharing\TileShareImage;
 use App\Settings\GeneralSettings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class MetaTagService
@@ -257,7 +260,12 @@ class MetaTagService
         $translate = fn ($model, string $field) => (string) ($model->getTranslation($field, $locale, false)
             ?: $model->getTranslation($field, 'de', false));
 
-        $variables = $tile->metricDefinitions()->where('is_active', true)->get()
+        $definitions = $tile->metricDefinitions()->where('is_active', true)->get();
+        $values = MetricValue::query()
+            ->whereIn('metric_definition_id', $definitions->pluck('id'))
+            ->where('is_active', true)
+            ->whereNotNull('value');
+        $variables = $definitions
             ->map(fn ($definition) => array_filter([
                 '@type' => 'PropertyValue',
                 'name' => $translate($definition, 'label'),
@@ -277,11 +285,15 @@ class MetaTagService
             return null;
         }
 
-        $periods = $tile->timePeriods()->pluck('period_key')
+        // Only periods with figures, as the export contains them.
+        $periods = TimePeriod::query()->whereIn('id', (clone $values)->select('time_period_id'))->pluck('period_key')
             // Quarters ("2024-Q1") are no ISO 8601 date; the year is.
             ->map(fn ($key) => preg_replace('/^(\d{4})-Q\d$/', '$1', (string) $key))
             ->sort()->values();
 
+        // The export resolves slugs before ids; only a "/" in the slug, which the route rejects, needs the id.
+        $slug = $translate($tile, 'slug');
+        $exportKey = $slug !== '' && ! str_contains($slug, '/') ? rawurlencode($slug) : $tile->id;
         $formats = [
             'csv' => 'text/csv',
             'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -297,7 +309,8 @@ class MetaTagService
             'url' => $url,
             'inLanguage' => $locale,
             'isAccessibleForFree' => true,
-            'dateModified' => collect([$tile->updated_at, $tile->last_synced_at])->filter()->max()?->toAtomString(),
+            'dateModified' => collect([$tile->updated_at, $tile->last_synced_at, (clone $values)->max('updated_at')])
+                ->filter()->map(fn ($date) => Carbon::parse($date))->max()?->toAtomString(),
             'temporalCoverage' => match ($periods->count()) {
                 0 => null,
                 1 => $periods->first(),
@@ -307,8 +320,7 @@ class MetaTagService
             'distribution' => collect($formats)->map(fn ($mime, $format) => [
                 '@type' => 'DataDownload',
                 'encodingFormat' => $mime,
-                // The id, not the slug: slugs are free text and may hold characters routes reject.
-                'contentUrl' => $this->buildCanonicalUrl("/api/v1/tiles/{$tile->id}/export", $host)."?format={$format}&locale={$locale}",
+                'contentUrl' => $this->buildCanonicalUrl("/api/v1/tiles/{$exportKey}/export", $host)."?format={$format}&locale={$locale}",
             ])->values()->all(),
             'includedInDataCatalog' => [
                 '@type' => 'DataCatalog',

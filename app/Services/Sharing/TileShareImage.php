@@ -507,6 +507,9 @@ class TileShareImage
 
     public function plainText(string $html): string
     {
+        // Block boundaries become spaces, so "<p>a.</p><p>b.</p>" does not read "a.b.".
+        $html = preg_replace('#<(br|/p|/li|/h[1-6]|/div|/blockquote|/tr|/td|/th)\b[^>]*>#i', ' ', $html);
+
         return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5)));
     }
 }

@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MetricValue;
 use App\Models\Page;
 use App\Models\Tile;
 use App\Services\MetaTagService;
@@ -25,31 +26,55 @@ class SitemapController extends Controller
         $encodeSegments = fn (string $path) => implode('/', array_map('rawurlencode', explode('/', $path)));
 
         $tiles = Tile::query()->where('is_public', true)->orderBy('position')->orderBy('id')->get();
-        $pages = Page::query()->where('is_public', true)->where('layout', '!=', 'landingpage')->orderBy('id')->get();
-        $landing = Page::query()->where('is_public', true)->where('layout', 'landingpage')->first();
+        // Figures change without touching the tile row.
+        $figuresChanged = MetricValue::query()
+            ->join('metric_definitions', 'metric_definitions.id', '=', 'metric_values.metric_definition_id')
+            ->groupBy('metric_definitions.tile_id')
+            ->selectRaw('metric_definitions.tile_id, max(metric_values.updated_at) as changed')
+            ->pluck('changed', 'tile_id');
+        $tileLastmod = fn (Tile $tile) => collect([$tile->updated_at, $tile->last_synced_at, $figuresChanged[$tile->id] ?? null])
+            ->filter()->map(fn ($date) => Carbon::parse($date))->max();
 
-        // One entry per page; each lists all language versions as alternates.
+        $pages = Page::query()->orderBy('id')->get()->keyBy('id');
+        $isRoot = fn (Page $page) => in_array($page->getTranslation('slug', 'de', false), ['/', 'home'], true)
+            || in_array($page->getTranslation('slug', 'en', false), ['/', 'home'], true);
+        $root = $pages->first(fn (Page $page) => $page->is_public && $isRoot($page));
+        // The SPA resolves a nested page through its parents, and English only through English slugs.
+        $chain = function (Page $page) use ($pages) {
+            $chain = collect([$page]);
+            while ($page->parent_id && ($page = $pages->get($page->parent_id))) {
+                $chain->push($page);
+            }
+
+            return $chain;
+        };
+        $pageLocales = fn (Page $page) => array_values(array_filter($locales, fn ($locale) => $locale === 'de'
+            || $chain($page)->every(fn (Page $p) => $p->getTranslation('slug', 'en', false))));
+
         $entries = [
-            ['paths' => ['de' => '/', 'en' => '/en'], 'lastmod' => $landing?->updated_at],
-            ['paths' => ['de' => '/tiles', 'en' => '/en/tiles'], 'lastmod' => $tiles->max('updated_at')],
+            ...($root ? [['paths' => array_intersect_key(['de' => '/', 'en' => '/en'], array_flip($locales)), 'lastmod' => $root->updated_at]] : []),
+            ['paths' => array_intersect_key(['de' => '/tiles', 'en' => '/en/tiles'], array_flip($locales)), 'lastmod' => $tiles->map($tileLastmod)->filter()->max()],
             ...$tiles->map(fn (Tile $tile) => [
-                'paths' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => $encodeSegments($tile->getUrl(['locale' => $locale]))])->all(),
-                'lastmod' => collect([$tile->updated_at, $tile->last_synced_at])->filter()->max(),
+                'paths' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => ($locale === 'en' ? '/en/tiles/' : '/tiles/')
+                    // One path segment, as the tile route matches it, even if an editor typed "/".
+                    .rawurlencode(trim((string) ($tile->getTranslation('slug', $locale, false) ?: $tile->getTranslation('slug', 'de', false)), '/'))])->all(),
+                'lastmod' => $tileLastmod($tile),
             ]),
-            ...$pages->map(fn (Page $page) => [
-                'paths' => collect($locales)->mapWithKeys(fn ($locale) => [$locale => $encodeSegments($page->getUrl(['locale' => $locale]))])->all(),
-                'lastmod' => $page->updated_at,
-            ]),
+            ...$pages->filter(fn (Page $page) => ! $isRoot($page) && $chain($page)->every(fn (Page $p) => $p->is_public))
+                ->map(fn (Page $page) => [
+                    'paths' => collect($pageLocales($page))->mapWithKeys(fn ($locale) => [$locale => $encodeSegments($page->getUrl(['locale' => $locale]))])->all(),
+                    'lastmod' => $page->updated_at,
+                ])->values(),
         ];
 
         $urls = [];
         foreach ($entries as $entry) {
-            $alternates = collect($locales)->mapWithKeys(fn ($locale) => [$locale => $url($entry['paths'][$locale])]);
+            $alternates = collect($entry['paths'])->map($url);
             foreach ($alternates as $loc) {
                 $urls[] = [
                     'loc' => $loc,
                     'lastmod' => $entry['lastmod'] instanceof Carbon ? $entry['lastmod']->toAtomString() : null,
-                    'alternates' => count($locales) > 1 ? [...$alternates, 'x-default' => $alternates['de']] : [],
+                    'alternates' => $alternates->count() > 1 ? [...$alternates, 'x-default' => $alternates['de']] : [],
                 ];
             }
         }

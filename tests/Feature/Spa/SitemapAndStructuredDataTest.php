@@ -84,6 +84,7 @@ class SitemapAndStructuredDataTest extends TestCase
         Tile::create(['title' => ['de' => 'Energie'], 'slug' => ['de' => 'energie', 'en' => 'energy']]);
         Tile::create(['title' => ['de' => 'Intern'], 'slug' => ['de' => 'intern'], 'is_public' => false]);
         Page::create(['title' => ['de' => 'Impressum'], 'slug' => ['de' => 'impressum', 'en' => 'imprint'], 'blocks' => ['de' => []], 'layout' => 'default', 'is_public' => true]);
+        Page::create(['title' => ['de' => 'Start'], 'slug' => ['de' => '/', 'en' => '/'], 'blocks' => ['de' => []], 'layout' => 'landingpage', 'is_public' => true]);
         Page::create(['title' => ['de' => 'Entwurf'], 'slug' => ['de' => 'entwurf'], 'blocks' => ['de' => []], 'layout' => 'default', 'is_public' => false]);
 
         $response = $this->get('/sitemap.xml')->assertOk();
@@ -106,6 +107,69 @@ class SitemapAndStructuredDataTest extends TestCase
             collect($alternates)->mapWithKeys(fn ($l) => [(string) $l['hreflang'] => (string) $l['href']])->all(),
         );
         $this->assertNotEmpty($xml->xpath('//s:url[s:loc="http://localhost/tiles/energie"]/s:lastmod'));
+    }
+
+    public function test_the_sitemap_lists_only_urls_the_frontend_resolves(): void
+    {
+        $this->settings(['search_indexing' => true]);
+        Page::query()->delete();
+        $private = Page::create(['title' => ['de' => 'Kontakt'], 'slug' => ['de' => 'kontakt', 'en' => 'contact'], 'blocks' => ['de' => []], 'layout' => 'default', 'is_public' => false]);
+        Page::create(['title' => ['de' => 'Team'], 'slug' => ['de' => 'team', 'en' => 'team'], 'blocks' => ['de' => []], 'layout' => 'default', 'is_public' => true, 'parent_id' => $private->id]);
+        Page::create(['title' => ['de' => 'Impressum'], 'slug' => ['de' => 'impressum'], 'blocks' => ['de' => []], 'layout' => 'default', 'is_public' => true]);
+
+        $body = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('team', $body);
+        $this->assertStringContainsString('<loc>http://localhost/impressum</loc>', $body);
+        $this->assertStringNotContainsString('/en/impressum', $body);
+        // No root page: the home page would only show an error.
+        $this->assertStringNotContainsString('<loc>http://localhost/</loc>', $body);
+        $this->assertStringContainsString('<loc>http://localhost/en/tiles</loc>', $body);
+    }
+
+    public function test_a_tile_slug_with_a_slash_stays_one_url_segment(): void
+    {
+        $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
+        $tile = $this->tileWithFigures(['slug' => ['de' => 'rad/fuß']]);
+
+        $this->assertStringContainsString('<loc>http://localhost/tiles/rad%2Ffu%C3%9F</loc>', $this->get('/sitemap.xml')->getContent());
+        $dataset = collect($this->jsonLd($this->get('/tiles/rad%2Ffu%C3%9F')->assertOk()->getContent()))->firstWhere('@type', 'Dataset');
+        $this->assertSame("http://localhost/api/v1/tiles/{$tile->id}/export?format=csv&locale=de", $dataset['distribution'][0]['contentUrl']);
+        $this->get("/api/v1/tiles/{$tile->id}/export?format=csv&locale=de")->assertOk();
+    }
+
+    public function test_changed_figures_count_as_a_tile_change(): void
+    {
+        $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
+        $this->travelTo(now()->subYear());
+        $this->tileWithFigures();
+        $this->travelBack();
+        MetricValue::query()->first()->update(['value' => 99]);
+
+        $body = $this->get('/sitemap.xml')->getContent();
+        $dataset = collect($this->jsonLd($this->get('/tiles/strom')->getContent()))->firstWhere('@type', 'Dataset');
+
+        $this->assertStringContainsString('<lastmod>'.now()->format('Y-m-d'), $body);
+        $this->assertStringStartsWith(now()->format('Y-m-d'), $dataset['dateModified']);
+    }
+
+    public function test_temporal_coverage_skips_periods_without_figures(): void
+    {
+        $tile = $this->tileWithFigures();
+        TimePeriod::create(['tile_id' => $tile->id, 'period_key' => '2030', 'label' => '2030', 'granularity' => 'year', 'sort' => 2030, 'tenant_id' => $tile->tenant_id]);
+
+        $dataset = collect($this->jsonLd($this->get('/tiles/strom')->getContent()))->firstWhere('@type', 'Dataset');
+
+        $this->assertSame('2019/2023', $dataset['temporalCoverage']);
+    }
+
+    public function test_paragraphs_stay_apart_in_generated_text(): void
+    {
+        $this->tileWithFigures(['description' => ['de' => '<p>Strom der Stadt.</p><p>Gemessen in <strong>eigenen</strong> Gebäuden, jedes Jahr neu erhoben.</p>']]);
+
+        $dataset = collect($this->jsonLd($this->get('/tiles/strom')->getContent()))->firstWhere('@type', 'Dataset');
+
+        $this->assertSame('Strom der Stadt. Gemessen in eigenen Gebäuden, jedes Jahr neu erhoben.', $dataset['description']);
     }
 
     public function test_the_sitemap_leaves_out_english_while_it_is_off(): void
@@ -153,9 +217,8 @@ class SitemapAndStructuredDataTest extends TestCase
             ['text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/xml', 'application/json'],
             array_column($dataset['distribution'], 'encodingFormat'),
         );
-        $tile = Tile::first();
-        $this->assertSame("http://localhost/api/v1/tiles/{$tile->id}/export?format=csv&locale=de", $dataset['distribution'][0]['contentUrl']);
-        $this->get("/api/v1/tiles/{$tile->id}/export?format=csv&locale=de")->assertOk();
+        $this->assertSame('http://localhost/api/v1/tiles/strom/export?format=csv&locale=de', $dataset['distribution'][0]['contentUrl']);
+        $this->get('/api/v1/tiles/strom/export?format=csv&locale=de')->assertOk();
     }
 
     public function test_a_short_tile_description_is_completed_with_the_figures_it_shows(): void
