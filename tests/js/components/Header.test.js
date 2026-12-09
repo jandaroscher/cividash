@@ -78,8 +78,8 @@ describe('Header', () => {
             global: {
                 stubs: {
                     RouterLink: {
-                        template: '<a :href="to" class="router-link-stub"><slot /></a>',
-                        props: ['to'],
+                        template: '<a :href="to" :data-active-class="activeClass" class="router-link-stub"><slot /></a>',
+                        props: ['to', 'activeClass'],
                     },
                 },
             },
@@ -163,7 +163,8 @@ describe('Header', () => {
                 expect(link.attributes('rel')).toBe('noopener noreferrer');
             }
         }
-        expect(wrapper.find('a.router-link-stub[href="/themen"]').exists()).toBe(true);
+        const internal = wrapper.find('a.router-link-stub[href="/themen"]');
+        expect(internal.attributes('data-active-class')).toBe('nav-link-active');
     });
 
     it('does not render navigation when there are no navigation items and english translation is inactive', async () => {
