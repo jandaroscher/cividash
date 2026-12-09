@@ -30,7 +30,7 @@ SPDX-License-Identifier: EUPL-1.2+
         ref="tooltipRef"
         role="tooltip"
         :class="[
-          'tooltip fixed top-0 left-0 z-30 px-3 py-2 text-sm rounded shadow-lg pointer-events-none transition-opacity duration-200',
+          'tooltip fixed top-0 left-0 w-max z-30 px-3 py-2 text-sm rounded shadow-lg pointer-events-none transition-opacity duration-200',
           positionClasses,
           'max-w-xs'
         ]"
@@ -221,6 +221,8 @@ function hideTooltip() {
         isVisible.value = false;
     }, 100); // Small delay to allow moving from trigger to tooltip
 }
+
+watch(() => props.text, () => nextTick(updatePosition));
 
 // Watch for disabled prop changes to hide tooltip immediately
 watch(() => props.disabled, (disabled) => {
