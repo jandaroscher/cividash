@@ -343,6 +343,8 @@ Nur Admin-Accounts sehen den Menüpunkt **Benutzerverwaltung** (Gruppe „System
 
 Die Übersicht zeigt jeden Account mit E-Mail-Adresse, Name, zugewiesenen Dashboards und Aktiv-Status.
 
+Über das Filtersymbol lässt sich die Liste nach Rolle, Dashboard-Zugriff, Aktiv-Status und **Zwei-Faktor-Anmeldung eingerichtet** eingrenzen. Mit dem letzten Filter auf „Nein“ zeigt die Liste alle Konten, die die Zwei-Faktor-Anmeldung noch nicht eingerichtet haben.
+
 <!-- Screenshot: Benutzerverwaltung — Tabellenübersicht mit Admin- und Redaktions-Accounts -->
 ![Benutzerverwaltung: Übersicht](../assets/screenshots/de/07-benutzerverwaltung.png)
 
@@ -373,4 +375,4 @@ Ein Klick auf einen Account öffnet dasselbe Formular wie beim Anlegen. Dort las
 
 #### 6.2.1.5 Zwei-Faktor-Anmeldung zurücksetzen
 
-Hat ein Benutzer die Authenticator-App und die Wiederherstellungscodes verloren, in der Übersicht die Zeilenaktion **Zwei-Faktor-Anmeldung zurücksetzen** wählen und bestätigen. Die Aktion erscheint nur bei Konten mit eingerichteter Zwei-Faktor-Anmeldung. Danach meldet sich der Benutzer nur mit Passwort an und richtet die Zwei-Faktor-Anmeldung im Profil neu ein. Schreibt eines seiner Dashboards sie vor, fordert der Adminbereich direkt nach der Anmeldung dazu auf.
+Hat ein Benutzer die Authenticator-App und die Wiederherstellungscodes verloren, in der Übersicht die Zeilenaktion **Zwei-Faktor-Anmeldung zurücksetzen** wählen oder den Benutzer öffnen und oben rechts **Zwei-Faktor-Anmeldung zurücksetzen** wählen. Danach bestätigen. Die Aktion erscheint nur bei Konten mit eingerichteter Zwei-Faktor-Anmeldung. Danach meldet sich der Benutzer nur mit Passwort an und richtet die Zwei-Faktor-Anmeldung im Profil neu ein. Schreibt eines seiner Dashboards sie vor, fordert der Adminbereich direkt nach der Anmeldung dazu auf.

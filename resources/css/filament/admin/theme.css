@@ -29,3 +29,8 @@
 .fi-resource-media .fi-ta .fi-ta-record:has(.curator-grid-column) .fi-ta-record-checkbox:not(:checked) {
     @apply bg-white dark:bg-gray-900;
 }
+
+/* Link actions inside running text (e.g. "copy or download" under the recovery codes): Filament centres them with vertical-align: middle, which drops them below the text baseline in some browsers. */
+.fi-sc-text > .fi-link {
+    vertical-align: baseline;
+}
