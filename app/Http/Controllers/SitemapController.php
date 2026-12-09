@@ -18,7 +18,7 @@ class SitemapController extends Controller
 {
     public function __invoke(Request $request, GeneralSettings $settings, MetaTagService $meta): Response
     {
-        abort_unless($settings->search_indexing && $settings->site_active, 404);
+        abort_unless($settings->indexingAllowed() && $settings->site_active, 404);
 
         $locales = $settings->english_translation_active ? ['de', 'en'] : ['de'];
         $url = fn (string $path) => $meta->buildCanonicalUrl($path, $request->getHost());

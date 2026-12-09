@@ -182,6 +182,14 @@ class SitemapAndStructuredDataTest extends TestCase
         $this->get('/sitemap.xml')->assertNotFound();
     }
 
+    public function test_the_sitemap_stays_closed_where_the_environment_locks_indexing(): void
+    {
+        config(['dashboard.search_indexing' => false]);
+        $this->settings(['search_indexing' => true]);
+
+        $this->get('/sitemap.xml')->assertNotFound();
+    }
+
     public function test_the_home_page_names_the_website(): void
     {
         $this->settings(['site_name' => 'Nachhaltigkeit </script><b>']);
