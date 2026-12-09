@@ -193,6 +193,8 @@ onMounted(() => {
 function setupSmoothScroll() {
     // Handle anchor link clicks for smooth scrolling
     anchorClickHandler = (e) => {
+        // Jump marks in the header scroll and move focus themselves.
+        if (e.defaultPrevented) return;
         const anchor = e.target.closest('a[href^="#"]');
         if (anchor && anchor.getAttribute('href').startsWith('#')) {
             const targetId = anchor.getAttribute('href').substring(1);
@@ -206,6 +208,9 @@ function setupSmoothScroll() {
                     top: scrollTop,
                     behavior: 'smooth',
                 });
+                // Keyboard focus follows the view, so the next Tab continues at the target.
+                if (!targetElement.hasAttribute('tabindex')) targetElement.setAttribute('tabindex', '-1');
+                targetElement.focus({ preventScroll: true });
             }
         }
     };

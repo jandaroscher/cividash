@@ -44,7 +44,7 @@ SPDX-License-Identifier: EUPL-1.2+
             ref="closeButton"
             type="button"
             class="shrink-0 hover:opacity-70 transition-opacity"
-            :style="textMutedStyle"
+            :style="textPrimaryStyle"
             :aria-label="labels.cancel"
             @click="close"
           >
@@ -78,7 +78,7 @@ SPDX-License-Identifier: EUPL-1.2+
               <label
                 v-for="option in formats"
                 :key="option.value"
-                class="choice flex items-center gap-2 cursor-pointer text-theme-base"
+                class="flex items-center gap-2 cursor-pointer text-theme-base"
                 :style="textPrimaryStyle"
               >
                 <input
@@ -114,7 +114,7 @@ SPDX-License-Identifier: EUPL-1.2+
               <label
                 v-for="group in fieldGroups"
                 :key="group.key"
-                class="choice flex items-center gap-2 cursor-pointer text-theme-base"
+                class="flex items-center gap-2 cursor-pointer text-theme-base"
                 :style="textPrimaryStyle"
               >
                 <input
@@ -168,7 +168,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
           <div
             v-if="localError"
-            class="text-sm"
+            class="text-theme-base"
             role="alert"
             :style="{ color: 'var(--color-accent, #E30613)' }"
           >
@@ -422,11 +422,6 @@ const textPrimaryStyle = computed(() => ({
     color: 'var(--text-primary-color, #000000)',
 }));
 
-const textMutedStyle = computed(() => ({
-    color: 'var(--text-primary-color, #000000)',
-    opacity: 0.7,
-}));
-
 const dividerStyle = computed(() => ({
     borderColor: 'var(--divider-color, #E5E7EB)',
 }));
@@ -435,8 +430,8 @@ const inverseColor = computed(() =>
     brandingStore.textInverseColor || 'var(--text-inverse-color, #FFFFFF)'
 );
 
-// Same dark 2px outline as the round buttons on the tiles.
-const UNCHECKED_BORDER = '#191919';
+// Follows the text colour, so the outline stays visible on dark card backgrounds.
+const UNCHECKED_BORDER = 'var(--text-primary-color, #191919)';
 
 function checkboxStyle(group) {
     const active = isGroupFullySelected(group) || isGroupPartiallySelected(group);
@@ -500,7 +495,7 @@ async function submit() {
 
 <style scoped>
 /* The native inputs are visually hidden, so the drawn mark shows the keyboard focus. */
-.choice:has(input:focus-visible) .choice-mark {
+input:focus-visible + .choice-mark {
     /* The browser's own focus ring (blue in Chrome and Safari); the second line is ignored where unsupported. */
     outline: auto 1px;
     outline: -webkit-focus-ring-color auto 1px;
