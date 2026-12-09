@@ -59,8 +59,14 @@ return [
             // Coalesce empty strings (phpdotenv returns '' for a present-but-blank
             // key, bypassing env() defaults) so a blank value still falls back.
             'url' => env('FILESYSTEM_PUBLIC_URL') ?: env('FILESYSTEM_URL') ?: '/storage',
+            // Flysystem sends an ACL with every write, public-read for public files. Buckets
+            // with ACLs disabled or public access blocked (the AWS default) reject that,
+            // so send the one canned ACL they accept. Public reads come from the app or a
+            // bucket policy, not from object ACLs.
+            'options' => env('PUBLIC_DISK_DRIVER', 'local') === 's3' ? ['ACL' => 'bucket-owner-full-control'] : [],
             'throw' => false,
-            'report' => false,
+            // Without this a rejected upload leaves no trace in the log.
+            'report' => true,
         ],
 
         's3' => [

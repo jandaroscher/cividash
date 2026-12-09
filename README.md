@@ -163,7 +163,11 @@ Defaults below are the code defaults from `config/`.
 With `PUBLIC_DISK_DRIVER=s3` the app stores uploads at the root of `PUBLIC_S3_BUCKET` and
 answers `/storage/<path>` itself by reading the object with its own credentials. The
 bucket can stay private, but every object in it can be fetched by its key, so use a bucket
-for public media only (not the `AWS_BUCKET` of `FILESYSTEM_DISK=s3`). `FILESYSTEM_PUBLIC_URL` decides where browsers load media from:
+for public media only (not the `AWS_BUCKET` of `FILESYSTEM_DISK=s3`). Uploads carry the
+`bucket-owner-full-control` ACL, so buckets with ACLs disabled or public access blocked
+work; the credentials need `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` and
+`s3:ListBucket` (without it a missing object answers 403 instead of 404). A failed upload
+is logged. `FILESYSTEM_PUBLIC_URL` decides where browsers load media from:
 
 - empty or `/storage`: from the app, on whichever domain the dashboard is opened. Use this
   when tenants have their own domains. Share images (`og:image`) are then relative URLs.
