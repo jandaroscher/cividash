@@ -11,6 +11,8 @@ Die Mediathek ist die zentrale Ablage für Bilder und Dateien eines Dashboards. 
 
 **Listenansicht** und **Rasteransicht** schalten die Darstellung um. Beide zeigen je Datei den Titel; ohne Titel steht dort der Dateiname. Die Listenansicht nennt unter dem Titel zusätzlich den Dateinamen.
 
+Die neuesten Dateien stehen zuerst. In der Rasteransicht lässt sich unter **Sortieren nach** eine andere Spalte und Richtung wählen, in der Listenansicht per Klick auf eine Spaltenüberschrift.
+
 ### Datei hochladen
 
 1. **Inhalte → Mediathek** öffnen und auf **Erstellen** klicken. Mehrere Dateien auf einmal lassen sich über **Mehrere hochladen** übernehmen.

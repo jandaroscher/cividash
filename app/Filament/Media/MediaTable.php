@@ -26,6 +26,8 @@ class MediaTable extends CuratorMediaTable
         $table = parent::configure($table)->searchable([...MediaPanel::translatedColumns('title'), 'caption', 'description']);
 
         return $table
+            // Styles hide the sort select's empty choice for this table only (see admin-overrides.css)
+            ->extraAttributes(['class' => 'media-library-table'])
             ->toolbarActions([
                 BulkAction::make('moveToFolder')
                     ->label(__('filament.media_folders.move'))

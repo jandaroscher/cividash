@@ -74,4 +74,22 @@ class MediaListTest extends TestCase
             $library->assertDontSeeHtml('openFilters');
         }
     }
+
+    public function test_the_library_sorts_newest_first_and_never_without_a_sort(): void
+    {
+        $older = $this->media('uploads/older.png');
+        $older->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+        $newer = $this->media('uploads/newer.png');
+
+        Livewire::test(ListMedia::class)
+            ->assertSet('tableSort', 'created_at:desc')
+            ->assertCanSeeTableRecords([$newer, $older], inOrder: true)
+            // Clearing the sort, as the header's direction toggle does after "descending", keeps newest first
+            ->set('tableSort', null)
+            ->assertSet('tableSort', 'created_at:desc')
+            ->call('sortTable', 'created_at')
+            ->assertSet('tableSort', 'created_at:desc')
+            ->set('tableSort', 'created_at:asc')
+            ->assertCanSeeTableRecords([$older, $newer], inOrder: true);
+    }
 }

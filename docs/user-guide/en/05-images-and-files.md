@@ -11,6 +11,8 @@ The media library is the central store for a dashboard's images and files. It is
 
 **List View** and **Grid View** switch the layout. Both show each file's title; a file without a title shows its file name. The list view also shows the file name below the title.
 
+The newest files come first. In the grid view, **Sort by** picks another column and direction; in the list view, click a column heading.
+
 ### Upload a File
 
 1. Open **Content → Media Library** and click **New Media item**. Several files at once can be added via **Upload Multiple**.

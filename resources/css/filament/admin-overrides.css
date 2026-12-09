@@ -310,3 +310,11 @@
 .dark .fi-fo-builder-block .fi-fo-builder-block .fi-fo-builder-block {
     background-color: rgb(55 65 81); /* gray-700 */
 }
+
+/**
+ * Media library: the sort is always set (newest first by default), so the sort select's
+ * empty choice would only offer the same sort again
+ */
+.media-library-table .fi-ta-sorting-settings option[value=''] {
+    display: none;
+}

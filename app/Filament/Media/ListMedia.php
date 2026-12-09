@@ -31,6 +31,9 @@ use Livewire\Attributes\Url;
  */
 class ListMedia extends CuratorListMedia
 {
+    /** Newest first, the media table's default sort. */
+    public const DEFAULT_SORT = 'created_at:desc';
+
     /** The open folder; links change it, so the client can't set one it can't see. */
     #[Url, Locked]
     public ?int $folder = null;
@@ -44,6 +47,18 @@ class ListMedia extends CuratorListMedia
         // Only folders of the current dashboard open; any other id falls back to the top level
         $this->openFolder = $this->folder === null ? null : MediaFolder::query()->find($this->folder);
         $this->folder = $this->openFolder?->getKey();
+        $this->tableSort ??= self::DEFAULT_SORT;
+    }
+
+    /**
+     * The grid's sort select shows an empty choice while no sort is set, so the default sort
+     * (newest first) is always set explicitly, also when a header click clears the sort.
+     */
+    public function updatedTableSort(): void
+    {
+        $this->tableSort = filled($this->tableSort) ? $this->tableSort : self::DEFAULT_SORT;
+
+        parent::updatedTableSort();
     }
 
     protected function currentFolder(): ?MediaFolder
