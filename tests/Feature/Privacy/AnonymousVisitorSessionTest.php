@@ -28,22 +28,20 @@ class AnonymousVisitorSessionTest extends TestCase
     public static function publicPaths(): array
     {
         return [
-            'start page' => ['/'],
-            'english start page' => ['/en'],
-            'content page' => ['/some/page'],
-            'tile embed' => ['/embed/tiles/some-tile'],
-            'english tile embed' => ['/en/embed/tiles/some-tile'],
-            'security.txt' => ['/.well-known/security.txt'],
-            'robots.txt' => ['/robots.txt'],
+            'start page' => ['/', 200],
+            'english start page' => ['/en', 200],
+            'unknown content page' => ['/some/page', 404],
+            'unknown tile embed' => ['/embed/tiles/some-tile', 404],
+            'unknown english tile embed' => ['/en/embed/tiles/some-tile', 404],
+            'security.txt' => ['/.well-known/security.txt', 200],
+            'robots.txt' => ['/robots.txt', 200],
         ];
     }
 
     #[DataProvider('publicPaths')]
-    public function test_public_page_sets_no_cookie_and_stores_no_session(string $path): void
+    public function test_public_page_sets_no_cookie_and_stores_no_session(string $path, int $status): void
     {
-        // The content page and embed paths name unknown content; their 404 must stay sessionless too.
-        $response = $this->get($path);
-        $response->assertStatus(str_contains($path, '/some') ? 404 : 200);
+        $response = $this->get($path)->assertStatus($status);
 
         $this->assertSame([], $response->headers->getCookies());
         $this->assertSame(0, DB::table('sessions')->count());

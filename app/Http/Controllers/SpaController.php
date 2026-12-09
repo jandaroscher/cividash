@@ -37,8 +37,7 @@ class SpaController extends Controller
             return redirect($dePath.($query ? "?{$query}" : ''), 301);
         }
 
-        // Decoded, because the frontend links tiles with encodeURIComponent and slugs are free text.
-        $meta = $metaTagService->resolve($request->decodedPath(), $request->getHost());
+        $meta = $metaTagService->resolve($request->path(), $request->getHost());
         $tenant = $request->attributes->get('resolved_tenant');
 
         // Vue renders its own not-found page; the status keeps crawlers from indexing it.

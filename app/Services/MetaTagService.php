@@ -79,11 +79,12 @@ class MetaTagService
 
         // Tile detail: /tiles/{slug}, also embedded as /embed/tiles/{slug}
         if (preg_match('#^(?:/embed)?/tiles/([^/]+)$#', $cleanPath, $matches)) {
-            return $this->resolveForTile($matches[1], $locale, $host);
+            // Decode only the captured segment: slugs are free text and may contain "/" or "?".
+            return $this->resolveForTile(rawurldecode($matches[1]), $locale, $host);
         }
 
         // CMS page: /{slug+}
-        $slugPath = ltrim($cleanPath, '/');
+        $slugPath = rawurldecode(ltrim($cleanPath, '/'));
         if ($slugPath !== '') {
             return $this->resolveForPage($slugPath, $locale, $host);
         }

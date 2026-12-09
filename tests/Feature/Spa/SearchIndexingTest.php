@@ -118,6 +118,15 @@ class SearchIndexingTest extends TestCase
         $this->get('/tiles/%C3%BCber%20uns')->assertOk()->assertSee('<title>Über uns', false);
     }
 
+    public function test_tile_slugs_with_slash_or_question_mark_resolve(): void
+    {
+        Tile::create(['title' => ['de' => 'Rad/Fuß'], 'slug' => ['de' => 'rad/fuß']]);
+        Tile::create(['title' => ['de' => 'Warum?'], 'slug' => ['de' => 'warum?']]);
+
+        $this->get('/tiles/rad%2Ffu%C3%9F')->assertOk()->assertSee('<title>Rad/Fuß', false);
+        $this->get('/tiles/warum%3F')->assertOk()->assertSee('<title>Warum?', false);
+    }
+
     public function test_nested_pages_and_the_landing_page_stay_reachable(): void
     {
         $root = Page::create([
@@ -155,6 +164,18 @@ class SearchIndexingTest extends TestCase
 
         $this->get('/en/kontakt/team?x=1')->assertRedirect('/kontakt/team?x=1')->assertStatus(301);
         $this->get('/en')->assertRedirect('/')->assertStatus(301);
+        $this->get('/en//evil.example')->assertRedirect('/evil.example');
         $this->get('/tiles')->assertOk()->assertDontSee('hreflang="en"', false);
+    }
+
+    public function test_an_inactive_site_wins_over_the_english_redirect(): void
+    {
+        $settings = app(GeneralSettings::class);
+        $settings->english_translation_active = false;
+        $settings->site_active = false;
+        $settings->save();
+        app()->forgetInstance(GeneralSettings::class);
+
+        $this->get('/en/kontakt')->assertStatus(503);
     }
 }
