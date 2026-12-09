@@ -10,6 +10,7 @@ class MetaTagData
 {
     /**
      * @param  array<int, array{lang: string, url: string}>  $hreflangLinks
+     * @param  array<string, mixed>|null  $jsonLd  schema.org object for search engines
      */
     public function __construct(
         public readonly string $title,
@@ -23,7 +24,17 @@ class MetaTagData
         public readonly ?string $imageAlt = null,
         public readonly ?int $imageWidth = null,
         public readonly ?int $imageHeight = null,
+        public readonly bool $found = true,
+        public readonly ?array $jsonLd = null,
     ) {}
+
+    /**
+     * @param  array<string, mixed>  $jsonLd
+     */
+    public function withJsonLd(array $jsonLd): self
+    {
+        return new self(...[...get_object_vars($this), 'jsonLd' => $jsonLd]);
+    }
 
     /**
      * @return array<string, mixed>

@@ -12,4 +12,8 @@ return [
     'language' => [
         'label' => 'Language:',
     ],
+    'dataset' => [
+        // Search engines expect a dataset description of at least 50 characters.
+        'indicators' => 'Indicators: :list.',
+    ],
 ];

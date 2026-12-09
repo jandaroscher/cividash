@@ -9,6 +9,8 @@ use App\Http\Controllers\Auth\PasswordResetRedirectController;
 use App\Http\Controllers\LegacyTileEmbedController;
 use App\Http\Controllers\PublicMediaController;
 use App\Http\Controllers\ResizedMediaController;
+use App\Http\Controllers\RobotsTxtController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SpaController;
 use App\Http\Controllers\TileShareImageController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -40,6 +42,16 @@ Route::get('/.well-known/security.txt', fn () => response(
     200,
     ['Content-Type' => 'text/plain']
 ))->withoutMiddleware($sessionless)->name('security.txt');
+
+// Each dashboard decides on its own whether search engines may crawl it.
+Route::get('/robots.txt', RobotsTxtController::class)
+    ->middleware(['resolve.tenant'])
+    ->withoutMiddleware($sessionless)
+    ->name('robots.txt');
+Route::get('/sitemap.xml', SitemapController::class)
+    ->middleware(['resolve.tenant'])
+    ->withoutMiddleware($sessionless)
+    ->name('sitemap');
 
 // Content images scaled down to a fixed width, for srcset. Before the catch-all below.
 Route::get('/storage/_resized/{width}/{path}', ResizedMediaController::class)

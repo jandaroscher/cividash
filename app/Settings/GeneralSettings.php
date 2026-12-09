@@ -18,6 +18,16 @@ class GeneralSettings extends Settings
 
     public bool $english_translation_active = true;
 
+    public bool $search_indexing = false;
+
+    /**
+     * The dashboard's own switch only counts where the environment allows indexing at all.
+     */
+    public function indexingAllowed(): bool
+    {
+        return config('dashboard.search_indexing') && $this->search_indexing;
+    }
+
     /**
      * Get the settings group name for this settings class.
      *

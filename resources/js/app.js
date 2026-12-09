@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2+
 
 import './bootstrap';
+import './utils/serverMeta';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { createHead } from '@unhead/vue/client';

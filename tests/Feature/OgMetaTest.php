@@ -110,7 +110,7 @@ class OgMetaTest extends TestCase
     {
         $response = $this->get('/nonexistent-page');
 
-        $response->assertStatus(200);
+        $response->assertNotFound();
         $response->assertSee('<meta property="og:type" content="website">', false);
         $response->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
     }

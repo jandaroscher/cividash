@@ -6,11 +6,15 @@
 
 namespace App\Services;
 
+use App\Models\MetricValue;
 use App\Models\Page;
 use App\Models\Tile;
+use App\Models\TimePeriod;
 use App\Services\Media\MediaLibrary;
 use App\Services\Sharing\TileShareImage;
 use App\Settings\GeneralSettings;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class MetaTagService
 {
@@ -77,13 +81,14 @@ class MetaTagService
             return $this->resolveForTilesList($locale, $host);
         }
 
-        // Tile detail: /tiles/{slug}
-        if (preg_match('#^/tiles/([^/]+)$#', $cleanPath, $matches)) {
-            return $this->resolveForTile($matches[1], $locale, $host);
+        // Tile detail: /tiles/{slug}, also embedded as /embed/tiles/{slug}
+        if (preg_match('#^(?:/embed)?/tiles/([^/]+)$#', $cleanPath, $matches)) {
+            // Decode only the captured segment: slugs are free text and may contain "/" or "?".
+            return $this->resolveForTile(rawurldecode($matches[1]), $locale, $host);
         }
 
         // CMS page: /{slug+}
-        $slugPath = ltrim($cleanPath, '/');
+        $slugPath = rawurldecode(ltrim($cleanPath, '/'));
         if ($slugPath !== '') {
             return $this->resolveForPage($slugPath, $locale, $host);
         }
@@ -98,11 +103,17 @@ class MetaTagService
             ->where('is_public', true)
             ->first();
 
-        if ($page) {
-            return $this->buildFromPage($page, $locale, '/', $host);
-        }
+        $meta = $page
+            ? $this->buildFromPage($page, $locale, '/', $host)
+            : $this->getDefaults($locale, $host);
 
-        return $this->getDefaults($locale, $host);
+        return $meta->withJsonLd([
+            '@context' => 'https://schema.org',
+            '@type' => 'WebSite',
+            'name' => $meta->siteName,
+            'url' => $meta->canonicalUrl,
+            'inLanguage' => $locale,
+        ]);
     }
 
     public function resolveForTilesList(string $locale, ?string $host = null): MetaTagData
@@ -142,7 +153,7 @@ class MetaTagService
         }
 
         if (! $tile) {
-            return $this->getDefaults($locale, $host);
+            return $this->getDefaults($locale, $host, found: false);
         }
 
         return $this->buildFromTile($tile, $locale, $host);
@@ -153,11 +164,7 @@ class MetaTagService
         $page = $this->findPageBySlugPath($slugPath, $locale);
 
         if (! $page) {
-            return $this->getDefaults($locale, $host);
-        }
-
-        if (! $page) {
-            return $this->getDefaults($locale, $host);
+            return $this->getDefaults($locale, $host, found: false);
         }
 
         // Use the page's resolved URL for canonical (not the raw request slug)
@@ -178,9 +185,13 @@ class MetaTagService
             $title = "{$title} - {$siteName}";
         }
 
+        // Costs several queries and a storage call; only needed for fallbacks.
+        $shareContent = null;
+        $content = function () use (&$shareContent, $tile, $locale) {
+            return $shareContent ??= $this->shareImage->content($tile, $locale);
+        };
         $description = $tile->getTranslation('meta_description', $locale, false)
-            ?: $tile->getTranslation('description', $locale, false)
-            ?: '';
+            ?: $this->leadFigureDescription($content());
 
         // An uploaded meta image wins; otherwise a generated preview of the tile.
         $imageAlt = null;
@@ -189,12 +200,11 @@ class MetaTagService
         if ($tile->meta_image) {
             $image = app(MediaLibrary::class)->url($tile->meta_image);
         } else {
-            $content = $this->shareImage->content($tile, $locale);
             $image = $this->buildCanonicalUrl(
-                $this->shareImage->path($tile, $locale, $this->shareImage->version($content)),
+                $this->shareImage->path($tile, $locale, $this->shareImage->version($content())),
                 $host,
             );
-            $imageAlt = $this->shareImage->alt($content);
+            $imageAlt = $this->shareImage->alt($content());
             $imageWidth = TileShareImage::WIDTH;
             $imageHeight = TileShareImage::HEIGHT;
         }
@@ -218,7 +228,106 @@ class MetaTagService
             imageAlt: $imageAlt,
             imageWidth: $imageWidth,
             imageHeight: $imageHeight,
+            jsonLd: $this->buildDataset($tile, $locale, (string) $fallbackTitle, $siteName, $canonicalUrl, $host),
         );
+    }
+
+    /**
+     * Snippet for tiles without an editor-written description: the figure the
+     * tile opens on comes first, so it survives the cut.
+     *
+     * @param  array<string, mixed>  $content  TileShareImage::content()
+     */
+    protected function leadFigureDescription(array $content): string
+    {
+        $lead = $content['headline'];
+        $figure = '';
+        if ($lead) {
+            $name = trim("{$lead['label']} {$lead['period']}");
+            $figure = ($name !== '' ? "{$name}: " : '').trim("{$lead['value']} {$lead['unit']}").'. ';
+        }
+
+        return Str::limit(trim($figure.$content['description']), 155, '…', preserveWords: true);
+    }
+
+    /**
+     * Null when Google would reject it: a dataset needs a name and 50 characters of description.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function buildDataset(Tile $tile, string $locale, string $name, string $siteName, string $url, ?string $host): ?array
+    {
+        $translate = fn ($model, string $field) => (string) ($model->getTranslation($field, $locale, false)
+            ?: $model->getTranslation($field, 'de', false));
+
+        $definitions = $tile->metricDefinitions()->where('is_active', true)->get();
+        $values = MetricValue::query()
+            ->whereIn('metric_definition_id', $definitions->pluck('id'))
+            ->where('is_active', true)
+            ->whereNotNull('value');
+        $variables = $definitions
+            ->map(fn ($definition) => array_filter([
+                '@type' => 'PropertyValue',
+                'name' => $translate($definition, 'label'),
+                'unitText' => $translate($definition, 'unit'),
+            ], fn ($value) => $value !== ''))
+            ->all();
+
+        $description = $this->shareImage->plainText($translate($tile, 'description'));
+        if (mb_strlen($description) < 50 && $variables) {
+            $list = implode(', ', array_column($variables, 'name'));
+            $description = trim($description.' '.__('common.dataset.indicators', ['list' => $list], $locale));
+        }
+        if (mb_strlen($description) < 50) {
+            $description = trim("{$description} {$name} – {$siteName}");
+        }
+        if ($name === '' || mb_strlen($description) < 50) {
+            return null;
+        }
+
+        // Only periods with figures, as the export contains them.
+        $periods = TimePeriod::query()->whereIn('id', (clone $values)->select('time_period_id'))->pluck('period_key')
+            // Quarters ("2024-Q1") are no ISO 8601 date; the year is.
+            ->map(fn ($key) => preg_replace('/^(\d{4})-Q\d$/', '$1', (string) $key))
+            ->sort()->values();
+
+        // The export resolves slugs before ids; only a "/" in the slug, which the route rejects, needs the id.
+        $slug = $translate($tile, 'slug');
+        $exportKey = $slug !== '' && ! str_contains($slug, '/') ? rawurlencode($slug) : $tile->id;
+        $formats = [
+            'csv' => 'text/csv',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'xml' => 'application/xml',
+            'json' => 'application/json',
+        ];
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Dataset',
+            'name' => $name,
+            'description' => Str::limit($description, 4999, '…', preserveWords: true),
+            'url' => $url,
+            'inLanguage' => $locale,
+            'isAccessibleForFree' => true,
+            'dateModified' => collect([$tile->updated_at, $tile->last_synced_at, (clone $values)->max('updated_at')])
+                ->filter()->map(fn ($date) => Carbon::parse($date))->max()?->toAtomString(),
+            'temporalCoverage' => match ($periods->count()) {
+                0 => null,
+                1 => $periods->first(),
+                default => $periods->first().'/'.$periods->last(),
+            },
+            'variableMeasured' => $variables ?: null,
+            'distribution' => collect($formats)->map(fn ($mime, $format) => [
+                '@type' => 'DataDownload',
+                'encodingFormat' => $mime,
+                'contentUrl' => $this->buildCanonicalUrl("/api/v1/tiles/{$exportKey}/export", $host)."?format={$format}&locale={$locale}",
+            ])->values()->all(),
+            'includedInDataCatalog' => [
+                '@type' => 'DataCatalog',
+                'name' => $siteName,
+                'url' => $this->buildCanonicalUrl($locale === 'en' ? '/en/tiles' : '/tiles', $host),
+            ],
+        ], fn ($value) => $value !== null);
     }
 
     protected function buildFromPage(Page $page, string $locale, string $path, ?string $host): MetaTagData
@@ -298,7 +407,7 @@ class MetaTagService
         return null;
     }
 
-    public function getDefaults(string $locale = 'de', ?string $host = null): MetaTagData
+    public function getDefaults(string $locale = 'de', ?string $host = null, bool $found = true): MetaTagData
     {
         $siteName = $this->getSiteName();
         $path = $locale === 'en' ? '/en' : '/';
@@ -312,6 +421,7 @@ class MetaTagService
             locale: $locale,
             hreflangLinks: $this->buildSimpleHreflangLinks('/', '/en', $host),
             siteName: $siteName,
+            found: $found,
         );
     }
 
@@ -337,6 +447,13 @@ class MetaTagService
     {
         $base = $this->getBaseUrl($host);
         $base = rtrim($base, '/');
+
+        if (! $this->englishActive()) {
+            return [
+                ['lang' => 'de', 'url' => $base.$dePath],
+                ['lang' => 'x-default', 'url' => $base.$dePath],
+            ];
+        }
 
         return [
             ['lang' => 'de', 'url' => $base.$dePath],
@@ -364,6 +481,11 @@ class MetaTagService
         }
 
         return rtrim(config('app.url', 'http://localhost'), '/');
+    }
+
+    protected function englishActive(): bool
+    {
+        return rescue(fn () => $this->generalSettings->english_translation_active, true, false);
     }
 
     protected function getSiteName(): string
