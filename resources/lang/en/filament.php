@@ -671,6 +671,7 @@ return [
                 'role' => 'Role',
                 'dashboard_access' => 'Dashboard Access',
                 'dashboard_assignments' => 'Dashboard Assignments',
+                'two_factor_authentication' => 'Two-factor authentication set up',
             ],
             'actions' => [
                 'activate' => 'Activate',
