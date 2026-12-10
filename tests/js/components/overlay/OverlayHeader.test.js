@@ -15,7 +15,6 @@ vi.mock('@/composables/useLocale', () => ({
 const tile = { id: 7, slug: { de: 'co2' }, title: { de: 'CO2' }, background_blocks: [{ type: 'slider', props: { items: [{ title: 'A' }] } }] };
 const embedButton = 'button[aria-label="Kachel einbetten"]';
 const exportButton = 'button[aria-label="Daten herunterladen"]';
-const detailsButton = 'button[aria-label="Details anzeigen"]';
 
 describe('OverlayHeader', () => {
     beforeEach(() => setActivePinia(createPinia()));
@@ -32,33 +31,41 @@ describe('OverlayHeader', () => {
         expect(wrapper.find('h1').text()).toBe('CO2');
     });
 
-    it('swaps the embed button for a details button in the embed view', async () => {
+    it('keeps the embed button and marks it as pressed in the embed view', async () => {
         const wrapper = shallowMount(OverlayHeader, { props: { tile, embeddable: true } });
+        expect(wrapper.find(embedButton).attributes('aria-pressed')).toBe('false');
 
         await wrapper.find(embedButton).trigger('click');
 
         expect(useOverlayStore().view).toBe('embed');
-        expect(wrapper.find(embedButton).exists()).toBe(false);
+        expect(wrapper.find(embedButton).attributes('aria-pressed')).toBe('true');
+        expect(wrapper.find(embedButton).classes()).toContain('shadow-info');
         expect(wrapper.find(exportButton).exists()).toBe(true);
 
-        await wrapper.find(detailsButton).trigger('click');
+        await wrapper.find(embedButton).trigger('click');
 
         expect(useOverlayStore().view).toBe('info');
-        expect(wrapper.find(embedButton).exists()).toBe(true);
+        expect(wrapper.find(embedButton).attributes('aria-pressed')).toBe('false');
     });
 
-    it('offers no details button when the tile has no detail content', async () => {
+    it('stays in the embed view when the tile has no detail content', async () => {
         useOverlayStore().view = 'embed';
         const wrapper = shallowMount(OverlayHeader, { props: { tile: { ...tile, background_blocks: [] }, embeddable: true } });
 
-        expect(wrapper.find(detailsButton).exists()).toBe(false);
+        expect(wrapper.find(embedButton).attributes('aria-disabled')).toBe('true');
+
+        await wrapper.find(embedButton).trigger('click');
+
+        expect(useOverlayStore().view).toBe('embed');
     });
 
-    it('offers a details button when the tile only has indicators', () => {
+    it('returns to the details when the tile only has indicators', async () => {
         useOverlayStore().view = 'embed';
         const wrapper = shallowMount(OverlayHeader, { props: { tile: { ...tile, background_blocks: [], metrics: [{ id: 1 }] }, embeddable: true } });
 
-        expect(wrapper.find(detailsButton).exists()).toBe(true);
+        await wrapper.find(embedButton).trigger('click');
+
+        expect(useOverlayStore().view).toBe('info');
     });
 
     // The standalone tile page reuses this header but has no embed view.
