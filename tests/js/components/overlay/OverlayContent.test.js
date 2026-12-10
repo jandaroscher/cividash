@@ -29,6 +29,18 @@ describe('Overlay content', () => {
         expect(headings(tile)).toEqual(['', 'Wohnbauoffensive']);
     });
 
+    it('drops an opening block that only repeated the tile title', () => {
+        const tile = {
+            title: 'Wohnbauoffensive',
+            background_blocks: [
+                { type: 'text-image', props: { heading: 'Wohnbauoffensive' } },
+                { type: 'text-image', props: { heading: 'Beitrag', text: '<p>b</p>' } },
+            ],
+        };
+
+        expect(headings(tile)).toEqual(['Beitrag']);
+    });
+
     it('keeps a first block heading that differs from the tile title', () => {
         const tile = {
             title: { de: 'Wohnbauoffensive' },

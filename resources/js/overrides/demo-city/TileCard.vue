@@ -18,6 +18,7 @@ SPDX-License-Identifier: EUPL-1.2+
   <TileCard
     :tile="tile"
     :is-iframe="isIframe"
+    :detail="detail"
     class="demo-city-card"
   >
     <template #header="{ header }">
@@ -108,6 +109,10 @@ defineProps({
         required: true,
     },
     isIframe: {
+        type: Boolean,
+        default: false,
+    },
+    detail: {
         type: Boolean,
         default: false,
     },

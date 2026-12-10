@@ -27,6 +27,7 @@ SPDX-License-Identifier: EUPL-1.2+
         </p>
       </div>
     </div>
+    <!-- The negative margin cancels the top padding of <main> in App.vue, so the tile header meets the site header. -->
     <div
       v-else-if="tile"
       class="tile-detail-content -mt-7 md:-mt-12"
