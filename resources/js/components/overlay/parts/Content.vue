@@ -115,8 +115,13 @@ function getBlockComponent(blockType) {
 const blocksWithIds = computed(() => {
     if (!props.tile?.background_blocks) return [];
     const sections = buildJumpMarkSections(props.tile.background_blocks);
+    const title = props.tile.title?.[currentLocale.value] || props.tile.title?.de || props.tile.title;
     return props.tile.background_blocks.map((block, index) => {
         const blockWithId = { ...block };
+        // The header above already shows the tile title; an opening block that repeats it would print it twice.
+        if (index === 0 && typeof title === 'string' && block.props?.heading?.trim() === title.trim()) {
+            blockWithId.props = { ...block.props, heading: '' };
+        }
         const section = sections[index];
         if (section?.label && section?.hasContent) {
             blockWithId.sectionId = section.sectionId;

@@ -8,6 +8,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import TileCard from '@/components/TileCard.vue';
 import { useBrandingStore } from '@/stores/branding';
 import { useOverlayStore } from '@/stores/overlay';
+import { useFilterStore } from '@/stores/filter';
 
 // Mock composables that use vue-router internally
 vi.mock('@/composables/useLocale', () => ({
@@ -229,6 +230,21 @@ describe('TileCard', () => {
         const wrapper = createWrapper(createTile(), { isIframe: true });
 
         expect(wrapper.find('button[aria-label="Kachel einbetten"]').exists()).toBe(false);
+    });
+
+    it('on the tile page shows the card despite a list filter and drops the card buttons', () => {
+        const filterStore = useFilterStore();
+        filterStore.level1Filter = 'sdg';
+        filterStore.level2Filter = { key: 'goal-3' };
+        const tile = createTile({ background_blocks: [{ type: 'text-image', props: { text: '<p>Hintergrund</p>' } }] });
+
+        const listCard = createWrapper(tile);
+        const pageCard = createWrapper(tile, { detail: true });
+
+        expect(listCard.element.style.display).toBe('none');
+        expect(pageCard.element.style.display).not.toBe('none');
+        expect(pageCard.find('button[aria-label="Kachel einbetten"]').exists()).toBe(false);
+        expect(pageCard.find('button[aria-label="Info"]').exists()).toBe(false);
     });
 
     it('is visible by default when no filter is active', () => {

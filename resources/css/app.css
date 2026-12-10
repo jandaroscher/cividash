@@ -164,8 +164,10 @@
     margin-right: 0;
 }
 
-/* Remove excessive vertical section padding inside overlay */
-#default-sidebar section {
+/* Remove excessive vertical section padding inside the overlay and on the tile page,
+   where Content.vue already spaces the blocks */
+#default-sidebar section,
+.tile-detail-content section {
     padding-top: 0;
     padding-bottom: 0;
 }

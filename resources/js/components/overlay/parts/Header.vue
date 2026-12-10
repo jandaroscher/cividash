@@ -6,208 +6,214 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <template>
   <div
-    class="px-6 xl:px-20 py-8 shadow-header flex flex-col gap-6"
+    class="py-8 shadow-header"
+    :class="{ 'px-6 xl:px-20': !standalone }"
     :style="{ backgroundColor: 'var(--card-background-color, #FFFFFF)' }"
   >
-    <div class="flex flex-row justify-between space-x-4">
-      <component
-        :is="headingLevel"
-        v-if="tile"
-        class="text-theme-primary font-bold text-theme-h1 hyphens-auto wrap-anywhere min-w-0"
-      >
-        {{ title }}
-      </component>
-      <div class="flex items-center gap-3 shrink-0">
-        <button
-          v-if="tileSlug"
-          class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
-          :style="{ color: brandingStore.primaryColor }"
-          :aria-label="currentLocale === 'en' ? 'Download data' : 'Daten herunterladen'"
-          @click="exportDialogOpen = true"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line
-              x1="12"
-              y1="15"
-              x2="12"
-              y2="3"
-            />
-          </svg>
-        </button>
-        <ExportDialog
-          v-if="tileSlug"
-          :open="exportDialogOpen"
-          scope="tile"
-          :tile-slug="tileSlug"
-          :tile-title="title"
-          @close="exportDialogOpen = false"
-        />
-        <ShareButton
-          v-if="tileSlug"
-          :tile-slug="tileSlug"
-          :tile-title="title"
-        />
-        <button
-          v-if="tileSlug && embeddable && !embedView"
-          ref="viewToggle"
-          class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
-          :style="{ color: brandingStore.primaryColor }"
-          :aria-label="currentLocale === 'en' ? 'Embed tile' : 'Kachel einbetten'"
-          @click="setView('embed')"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <polyline points="16 18 22 12 16 6" />
-            <polyline points="8 6 2 12 8 18" />
-          </svg>
-        </button>
-        <button
-          v-if="embedView && hasDetails"
-          ref="viewToggle"
-          class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
-          :style="{ color: brandingStore.primaryColor }"
-          :aria-label="currentLocale === 'en' ? 'Show details' : 'Details anzeigen'"
-          @click="setView('info')"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3v18M3 12h18" />
-          </svg>
-        </button>
-        <button
-          ref="closeButton"
-          class="h-9 rounded-full flex justify-center shrink-0 hover:shadow-info-close transition-shadow duration-200"
-          :aria-label="currentLocale === 'en' ? 'Close overlay' : 'Overlay schließen'"
-          @click="$emit('close')"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="36"
-            height="36"
-            viewBox="0 0 36 36"
-          >
-            <g>
-              <g
-                fill="none"
-                stroke="#191919"
-                stroke-width="2"
-              >
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="18"
-                  stroke="none"
-                />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="17"
-                  fill="none"
-                />
-              </g>
-              <g transform="translate(10 10)">
-                <path
-                  d="M6396.07-5129.94l16-16"
-                  transform="translate(-6396.07 5145.938)"
-                  fill="none"
-                  stroke="#191919"
-                  stroke-width="2"
-                />
-                <path
-                  d="M0,16,16,0"
-                  transform="translate(16) rotate(90)"
-                  fill="none"
-                  stroke="#191919"
-                  stroke-width="2"
-                />
-              </g>
-            </g>
-          </svg>
-        </button>
-      </div>
-    </div>
     <div
-      v-if="!embedView"
-      class="flex flex-col xl:flex-row xl:justify-between xl:items-center gap-6"
+      class="flex flex-col gap-6"
+      :class="{ container: standalone }"
     >
-      <div class="flex flex-col gap-[10px]">
-        <a
-          v-for="mark in jumpMarks"
-          :key="mark.sectionId"
-          :href="`#${mark.sectionId}`"
-          class="h-[26px] text-white flex flex-row w-fit"
-          :style="{ backgroundColor: brandingStore.primaryColor }"
-          @click.prevent="scrollToSection(mark.sectionId)"
+      <div class="flex flex-row justify-between space-x-4">
+        <component
+          :is="headingLevel"
+          v-if="tile"
+          class="text-theme-primary font-bold text-theme-h1 hyphens-auto wrap-anywhere min-w-0"
         >
-          <span
-            class="w-[26px] block justify-center items-center flex"
-            :style="{ backgroundColor: brandingStore.secondaryColor || brandingStore.primaryColor }"
+          {{ title }}
+        </component>
+        <div class="flex items-center gap-3 shrink-0">
+          <button
+            v-if="tileSlug"
+            class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
+            :style="{ color: brandingStore.primaryColor }"
+            :aria-label="currentLocale === 'en' ? 'Download data' : 'Daten herunterladen'"
+            @click="exportDialogOpen = true"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="15.874"
-              height="10.144"
-              viewBox="0 0 15.874 10.144"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             >
-              <g transform="translate(15.419 0.376) rotate(90)">
-                <g transform="translate(0.678 0.612)">
-                  <path
-                    d="M1.061,1.061l6.955,6.87L1.061,14.8"
-                    transform="translate(-1.061 -1.061)"
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line
+                x1="12"
+                y1="15"
+                x2="12"
+                y2="3"
+              />
+            </svg>
+          </button>
+          <ExportDialog
+            v-if="tileSlug"
+            :open="exportDialogOpen"
+            scope="tile"
+            :tile-slug="tileSlug"
+            :tile-title="title"
+            @close="exportDialogOpen = false"
+          />
+          <ShareButton
+            v-if="tileSlug"
+            :tile-slug="tileSlug"
+            :tile-title="title"
+          />
+          <button
+            v-if="tileSlug && embeddable && !embedView"
+            ref="viewToggle"
+            class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
+            :style="{ color: brandingStore.primaryColor }"
+            :aria-label="currentLocale === 'en' ? 'Embed tile' : 'Kachel einbetten'"
+            @click="setView('embed')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+          </button>
+          <button
+            v-if="embedView && hasDetails"
+            ref="viewToggle"
+            class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
+            :style="{ color: brandingStore.primaryColor }"
+            :aria-label="currentLocale === 'en' ? 'Show details' : 'Details anzeigen'"
+            @click="setView('info')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v18M3 12h18" />
+            </svg>
+          </button>
+          <button
+            ref="closeButton"
+            class="h-9 rounded-full flex justify-center shrink-0 hover:shadow-info-close transition-shadow duration-200"
+            :aria-label="currentLocale === 'en' ? 'Close overlay' : 'Overlay schließen'"
+            @click="$emit('close')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="36"
+              height="36"
+              viewBox="0 0 36 36"
+            >
+              <g>
+                <g
+                  fill="none"
+                  stroke="#191919"
+                  stroke-width="2"
+                >
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="18"
+                    stroke="none"
+                  />
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="17"
                     fill="none"
-                    stroke="#fff"
-                    stroke-width="3"
+                  />
+                </g>
+                <g transform="translate(10 10)">
+                  <path
+                    d="M6396.07-5129.94l16-16"
+                    transform="translate(-6396.07 5145.938)"
+                    fill="none"
+                    stroke="#191919"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M0,16,16,0"
+                    transform="translate(16) rotate(90)"
+                    fill="none"
+                    stroke="#191919"
+                    stroke-width="2"
                   />
                 </g>
               </g>
             </svg>
-          </span>
-          <span class="px-2 py-0.5">{{ mark.label }}</span>
-        </a>
+          </button>
+        </div>
       </div>
       <div
-        v-if="backgroundCategories && backgroundCategories.length > 0"
-        class="flex flex-row gap-4"
+        v-if="!embedView"
+        class="flex flex-col xl:flex-row xl:justify-between xl:items-center gap-6"
       >
-        <img
-          v-for="cat in backgroundCategories"
-          :key="cat.id"
-          :alt="categoryTitle(cat)"
-          :src="categoryIcon(cat)"
-          width="100"
-          loading="lazy"
+        <div class="flex flex-col gap-[10px]">
+          <a
+            v-for="mark in jumpMarks"
+            :key="mark.sectionId"
+            :href="`#${mark.sectionId}`"
+            class="h-[26px] text-white flex flex-row w-fit"
+            :style="{ backgroundColor: brandingStore.primaryColor }"
+            @click.prevent="scrollToSection(mark.sectionId)"
+          >
+            <span
+              class="w-[26px] block justify-center items-center flex"
+              :style="{ backgroundColor: brandingStore.secondaryColor || brandingStore.primaryColor }"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15.874"
+                height="10.144"
+                viewBox="0 0 15.874 10.144"
+              >
+                <g transform="translate(15.419 0.376) rotate(90)">
+                  <g transform="translate(0.678 0.612)">
+                    <path
+                      d="M1.061,1.061l6.955,6.87L1.061,14.8"
+                      transform="translate(-1.061 -1.061)"
+                      fill="none"
+                      stroke="#fff"
+                      stroke-width="3"
+                    />
+                  </g>
+                </g>
+              </svg>
+            </span>
+            <span class="px-2 py-0.5">{{ mark.label }}</span>
+          </a>
+        </div>
+        <div
+          v-if="backgroundCategories && backgroundCategories.length > 0"
+          class="flex flex-row gap-4"
         >
+          <img
+            v-for="cat in backgroundCategories"
+            :key="cat.id"
+            :alt="categoryTitle(cat)"
+            :src="categoryIcon(cat)"
+            width="100"
+            loading="lazy"
+          >
+        </div>
       </div>
     </div>
   </div>
@@ -251,6 +257,8 @@ const { currentLocale } = useLocale();
 const exportDialogOpen = ref(false);
 const closeButton = ref(null);
 const viewToggle = ref(null);
+// Only the standalone tile page uses h1; there the header spans the page, so its content sits in the page container.
+const standalone = computed(() => props.headingLevel === 'h1');
 const embedView = computed(() => props.embeddable && overlayStore.view === 'embed');
 
 // Mirrors what Content.vue renders: visible background blocks or indicators.
