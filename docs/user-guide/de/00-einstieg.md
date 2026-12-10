@@ -1,6 +1,6 @@
 # Anwenderhandbuch
 
-**Stand:** 2026-12-09
+**Stand:** 2026-12-10
 
 ---
 

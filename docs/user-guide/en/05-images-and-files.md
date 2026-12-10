@@ -6,7 +6,7 @@ Media handling in the admin panel.
 
 The media library is the central store for a dashboard's images and files. It is in the navigation under **Content → Media Library**. Each dashboard has its own media library; files of other dashboards are not visible there.
 
-<!-- Screenshot: Media library grid with thumbnails, search and the "Upload Multiple" and "New Media item" buttons -->
+<!-- Screenshot: Media library grid with thumbnails, search and the "Upload" button -->
 ![Media library grid](../assets/screenshots/en/05-media-library-grid.png)
 
 **List View** and **Grid View** switch the layout. Both show each file's title; a file without a title shows its file name. The list view also shows the file name below the title.
@@ -17,20 +17,23 @@ The search looks through file name, title and alt text in each language, caption
 
 ### Upload a File
 
-1. Open **Content → Media Library** and click **New Media item**. Several files at once can be added via **Upload Multiple**.
-2. Drop the file onto the area or pick it via **Browse**.
-3. Wait until "Upload complete" appears.
-4. Optionally fill in **Alt Text** and **Title** per language (tabs **DE** and **EN**) and **Copyright**.
-5. Click **Create**.
+1. Open **Content → Media Library** and open the folder the files should go into.
+2. Click **Upload**.
+3. Drop one or more files onto the area or pick them via **Browse**.
+4. Wait until "Upload complete" appears and click **Submit**.
 
-<!-- Screenshot: "Create Media Item" page with an uploaded file and filled Alt Text and Copyright fields -->
-![Upload a file to the media library](../assets/screenshots/en/05-media-upload.png)
+Drag and drop is quicker: drag files from your computer onto the media library. "Drop files here" appears over the page. On release, the files are uploaded into the open folder and a message confirms the upload. If the media library rejects a file (format or size), the **Upload** window stays open with the notice.
 
-The file keeps its file name, in lower case and with hyphens instead of spaces and special characters. If the dashboard already has a file of that name, a number is added: `report.pdf`, then `report-1.pdf`, then `report-2.pdf`. The same applies to **Upload Multiple** and to uploads in the picker.
+<!-- Screenshot: Media library with the "Drop files here" notice while dragging a file -->
+![Upload files by drag and drop](../assets/screenshots/en/05-media-upload.png)
 
-**Details → Dashboard** shows which dashboard the file belongs to. The **Folder** field files it into a folder (see [Folders](#folders)); with **Upload Multiple**, the chosen folder applies to all files.
+Add alt text, title, copyright and other details afterwards on the **Edit Media Item** page (see below).
 
-Alt text and title exist per language. If a language stays empty, the German text applies there, and the field shows a hint. Copyright, caption and description apply to all languages. Content images use these details wherever the companion fields in the block stay empty (see [5.3](#53-alt-text-and-accessibility)).
+The file keeps its file name, in lower case and with hyphens instead of spaces and special characters. If the dashboard already has a file of that name, a number is added: `report.pdf`, then `report-1.pdf`, then `report-2.pdf`. The same applies to uploads in the picker.
+
+**Details → Dashboard** shows which dashboard the file belongs to. The **Folder** field files it into a folder (see [Folders](#folders)); when uploading, the chosen folder applies to all files.
+
+Alt text, title, copyright, caption and description exist per language. The **Locale** switcher at the top right picks the language the form shows, as for pages and tiles. In the picker it sits above the fields. If a language stays empty, the German text applies there, and the field shows a hint. Content images use these details wherever the companion fields in the block stay empty (see [5.3](#53-alt-text-and-accessibility)).
 
 The media library takes images, Lottie animations, PDF, Word, Excel and ZIP files up to 25 MB. The field that later uses the file can have a smaller limit (see [5.2](#52-supported-formats-and-sizes)).
 
@@ -51,7 +54,7 @@ The media library first shows the top-level folders and the files in no folder. 
 
 In an open folder, the **Folder** menu holds **Edit folder** and **Delete folder**. **Edit folder** renames it or moves it under **Parent folder**. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
 
-A file is in at most one folder. **New Media item** and **Upload Multiple** put new files into the open folder; the **Folder** field picks another one. On the **Edit Media Item** page, the **Folder** field changes the folder; for several files at once, select them in the media library and choose **Move to folder**.
+A file is in at most one folder. **Upload** and drag and drop put new files into the open folder; the **Folder** field picks another one. On the **Edit Media Item** page, the **Folder** field changes the folder; for several files at once, select them in the media library and choose **Move to folder**.
 
 **Delete folder** removes the open folder. Its files and subfolders move to the parent folder; no file is deleted. The parent folder then opens.
 
@@ -121,9 +124,9 @@ Which file formats and size limits apply depends on the specific field. For fiel
 
 Every content image in the **Intro Text** (main and second image), **Text & Image** and **Slider** blocks has three companion fields. They sit in their own frame together with the image field.
 
-An empty companion field takes the value from the media library (the file's **Alt Text**, **Title** and **Copyright**); for alt text and title in the page's language, otherwise the German one. A field filled in the block takes precedence. This applies to each block and each language separately.
+An empty companion field takes the value from the media library (the file's **Alt Text**, **Title** and **Copyright**) in the page's language, otherwise the German one. A field filled in the block takes precedence. This applies to each block and each language separately.
 
-Alt text and title can be maintained per language in the media library; they then apply wherever the file is used. The companion field in the block is for cases where one use of an image needs a different description. The copyright applies to all languages and only needs to be entered once in the media library.
+Alt text and title can be maintained per language in the media library; they then apply wherever the file is used. The companion field in the block is for cases where one use of an image needs a different description. For the copyright, the German entry in the media library usually suffices; it also applies wherever no translation exists.
 
 <!-- Screenshot: Text & Image block with an uploaded image and filled image title, alt text and copyright fields -->
 ![Image with image title, alt text and copyright](../assets/screenshots/en/05-block-image-alt-text.png)

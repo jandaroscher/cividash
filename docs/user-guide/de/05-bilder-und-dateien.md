@@ -6,7 +6,7 @@ Medienhandling im Adminbereich.
 
 Die Mediathek ist die zentrale Ablage für Bilder und Dateien eines Dashboards. Sie liegt in der Navigation unter **Inhalte → Mediathek**. Jedes Dashboard hat eine eigene Mediathek; Dateien anderer Dashboards sind dort nicht sichtbar.
 
-<!-- Screenshot: Mediathek, Rasteransicht mit Vorschaubildern, Suche und den Schaltflächen „Mehrere hochladen“ und „Erstellen“ -->
+<!-- Screenshot: Mediathek, Rasteransicht mit Vorschaubildern, Suche und der Schaltfläche „Hochladen“ -->
 ![Rasteransicht der Mediathek](../assets/screenshots/de/05-mediathek-raster.png)
 
 **Listenansicht** und **Rasteransicht** schalten die Darstellung um. Beide zeigen je Datei den Titel; ohne Titel steht dort der Dateiname. Die Listenansicht nennt unter dem Titel zusätzlich den Dateinamen.
@@ -17,20 +17,23 @@ Die Suche durchsucht Dateiname, Titel und Alternativen Text in jeder Sprache sow
 
 ### Datei hochladen
 
-1. **Inhalte → Mediathek** öffnen und auf **Erstellen** klicken. Mehrere Dateien auf einmal lassen sich über **Mehrere hochladen** übernehmen.
-2. Datei in die Fläche ziehen oder über **auswählen** wählen.
-3. Warten, bis „Upload abgeschlossen“ erscheint.
-4. Optional **Alternativer Text** und **Titel** je Sprache (Reiter **DE** und **EN**) sowie **Copyright** ausfüllen.
-5. Auf **Erstellen** klicken.
+1. **Inhalte → Mediathek** öffnen und den Ordner öffnen, in den die Dateien sollen.
+2. Auf **Hochladen** klicken.
+3. Eine oder mehrere Dateien in die Fläche ziehen oder über **auswählen** wählen.
+4. Warten, bis „Upload abgeschlossen“ erscheint, und auf **Absenden** klicken.
 
-<!-- Screenshot: Seite „Medium erstellen“ mit hochgeladener Datei und ausgefüllten Feldern Alternativer Text und Copyright -->
-![Datei in die Mediathek hochladen](../assets/screenshots/de/05-mediathek-hochladen.png)
+Schneller geht es per Drag & Drop: Dateien vom eigenen Rechner auf die Mediathek ziehen. Über der Seite erscheint „Dateien hier ablegen“. Nach dem Loslassen werden die Dateien in den geöffneten Ordner hochgeladen, eine Meldung bestätigt den Upload. Lehnt die Mediathek eine Datei ab (Format oder Größe), bleibt das Fenster **Hochladen** mit dem Hinweis offen.
 
-Die Datei behält ihren Dateinamen, in Kleinbuchstaben und mit Bindestrichen statt Leer- und Sonderzeichen. Gibt es den Namen im Dashboard schon, wird hochgezählt: `bericht.pdf`, dann `bericht-1.pdf`, dann `bericht-2.pdf`. Das gilt auch für **Mehrere hochladen** und für das Hochladen im Auswahlfenster.
+<!-- Screenshot: Mediathek mit dem Hinweis „Dateien hier ablegen“ beim Ziehen einer Datei -->
+![Dateien per Drag & Drop hochladen](../assets/screenshots/de/05-mediathek-hochladen.png)
 
-Unter **Details → Dashboard** steht, zu welchem Dashboard die Datei gehört. Im Feld **Ordner** lässt sich die Datei einem Ordner zuordnen (siehe [Ordner](#ordner)); bei **Mehrere hochladen** gilt der gewählte Ordner für alle Dateien.
+Alternativer Text, Titel, Copyright und weitere Angaben werden danach auf der Seite **Medium bearbeiten** ergänzt (siehe unten).
 
-Alternativer Text und Titel gibt es je Sprache. Bleibt eine Sprache leer, gilt dort der deutsche Text; das Feld zeigt dann einen Hinweis. Copyright, Unterschrift und Beschreibung gelten für alle Sprachen. Inhaltsbilder übernehmen diese Angaben überall dort, wo die Begleitfelder im Block leer bleiben (siehe [5.3](#53-alt-texte-und-barrierefreiheit)).
+Die Datei behält ihren Dateinamen, in Kleinbuchstaben und mit Bindestrichen statt Leer- und Sonderzeichen. Gibt es den Namen im Dashboard schon, wird hochgezählt: `bericht.pdf`, dann `bericht-1.pdf`, dann `bericht-2.pdf`. Das gilt auch für das Hochladen im Auswahlfenster.
+
+Unter **Details → Dashboard** steht, zu welchem Dashboard die Datei gehört. Im Feld **Ordner** lässt sich die Datei einem Ordner zuordnen (siehe [Ordner](#ordner)); beim Hochladen gilt der gewählte Ordner für alle Dateien.
+
+Alternativer Text, Titel, Copyright, Unterschrift und Beschreibung gibt es je Sprache. Der **Sprache**-Umschalter oben rechts wählt, welche Sprache das Formular zeigt, wie bei Seiten und Kacheln. Im Auswahlfenster steht er über den Feldern. Bleibt eine Sprache leer, gilt dort der deutsche Text; das Feld zeigt dann einen Hinweis. Inhaltsbilder übernehmen diese Angaben überall dort, wo die Begleitfelder im Block leer bleiben (siehe [5.3](#53-alt-texte-und-barrierefreiheit)).
 
 Die Mediathek nimmt Bilder, Lottie-Animationen, PDF-, Word-, Excel- und ZIP-Dateien bis 25 MB an. Das Feld, in dem die Datei später verwendet wird, kann ein kleineres Limit haben (siehe [5.2](#52-unterstützte-formate-und-größen)).
 
@@ -51,7 +54,7 @@ Die Mediathek zeigt zuerst die Ordner der obersten Ebene und die Dateien ohne Or
 
 In einem geöffneten Ordner enthält das Menü **Ordner** die Punkte **Ordner bearbeiten** und **Ordner löschen**. Über **Ordner bearbeiten** lässt er sich umbenennen oder unter **Übergeordneter Ordner** verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
 
-Eine Datei liegt in höchstens einem Ordner. **Erstellen** und **Mehrere hochladen** legen neue Dateien in den geöffneten Ordner; im Feld **Ordner** lässt sich ein anderer wählen. Auf der Seite **Medium bearbeiten** lässt sich der Ordner im Feld **Ordner** ändern, für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
+Eine Datei liegt in höchstens einem Ordner. **Hochladen** und Drag & Drop legen neue Dateien in den geöffneten Ordner; im Feld **Ordner** lässt sich ein anderer wählen. Auf der Seite **Medium bearbeiten** lässt sich der Ordner im Feld **Ordner** ändern, für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
 
 **Ordner löschen** entfernt den geöffneten Ordner. Seine Dateien und Unterordner wandern in den übergeordneten Ordner, es wird keine Datei gelöscht. Danach ist der übergeordnete Ordner geöffnet.
 
@@ -121,9 +124,9 @@ Welche Dateiformate und Größenbeschränkungen gelten, hängt vom jeweiligen Fe
 
 Jedes Inhaltsbild in den Blöcken **Intro-Text** (Haupt- und zweites Bild), **Text & Bild** und **Slider** hat drei Begleitfelder. Sie stehen zusammen mit dem Bildfeld in einem eigenen Rahmen.
 
-Ein leeres Begleitfeld übernimmt den Wert aus der Mediathek (**Alternativer Text**, **Titel**, **Copyright** der Datei), bei Alt-Text und Titel in der Sprache der Seite, ersatzweise den deutschen. Ein im Block ausgefülltes Feld hat Vorrang. Das gilt für jeden Block und jede Sprache einzeln.
+Ein leeres Begleitfeld übernimmt den Wert aus der Mediathek (**Alternativer Text**, **Titel**, **Copyright** der Datei) in der Sprache der Seite, ersatzweise den deutschen. Ein im Block ausgefülltes Feld hat Vorrang. Das gilt für jeden Block und jede Sprache einzeln.
 
-Alt-Text und Titel lassen sich in der Mediathek je Sprache pflegen, dann gelten sie für jede Verwendung der Datei. Das Begleitfeld im Block ist für Fälle gedacht, in denen ein Bild an einer Stelle anders beschrieben werden soll. Das Copyright gilt für alle Sprachen und genügt einmal in der Mediathek.
+Alt-Text und Titel lassen sich in der Mediathek je Sprache pflegen, dann gelten sie für jede Verwendung der Datei. Das Begleitfeld im Block ist für Fälle gedacht, in denen ein Bild an einer Stelle anders beschrieben werden soll. Für das Copyright genügt meist der deutsche Eintrag in der Mediathek; er gilt auch dort, wo keine Übersetzung hinterlegt ist.
 
 <!-- Screenshot: Text-&-Bild-Block mit hochgeladenem Bild und ausgefüllten Feldern Bildtitel, Alt-Text und Copyright -->
 ![Bild mit Bildtitel, Alt-Text und Copyright](../assets/screenshots/de/05-block-bild-alt-text.png)
