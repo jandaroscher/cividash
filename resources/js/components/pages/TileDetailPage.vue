@@ -27,16 +27,28 @@ SPDX-License-Identifier: EUPL-1.2+
         </p>
       </div>
     </div>
+    <!-- The negative margin cancels the top padding of <main> in App.vue, so the tile header meets the site header. -->
     <div
       v-else-if="tile"
-      class="tile-detail-content"
+      class="tile-detail-content -mt-7 md:-mt-12"
     >
       <OverlayHeader
         :tile="tile"
         heading-level="h1"
         @close="navigateBack"
       />
-      <OverlayContent :tile="tile" />
+      <div class="container mt-10">
+        <component
+          :is="tileComponent"
+          :tile="tile"
+          detail
+        />
+      </div>
+      <!-- The blocks bring their own .container; the overlay padding would indent them a second time. -->
+      <OverlayContent
+        :tile="tile"
+        class="px-0!"
+      />
     </div>
   </div>
 </template>
@@ -49,12 +61,16 @@ import OverlayHeader from '../overlay/parts/Header.vue';
 import OverlayContent from '../overlay/parts/Content.vue';
 import NotFound from './NotFound.vue';
 import { useTilesStore } from '../../stores/tiles';
+import { useTenantStore } from '../../stores/tenant';
+import { resolveTileComponent } from '../../lib/componentRegistry';
 import { getApiBaseUrl } from '../../utils/api';
 import { serverDescription } from '../../utils/serverMeta';
 
 const route = useRoute();
 const router = useRouter();
 const tilesStore = useTilesStore();
+const tenantStore = useTenantStore();
+const tileComponent = computed(() => resolveTileComponent(tenantStore.themeSlug));
 
 const locale = computed(() => {
     if (route.meta?.locale) {

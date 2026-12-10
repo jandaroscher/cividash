@@ -28,7 +28,10 @@ SPDX-License-Identifier: EUPL-1.2+
       </template>
     </template>
 
-    <div v-if="tile?.metrics?.length > 0">
+    <div
+      v-if="tile?.metrics?.length > 0"
+      class="container"
+    >
       <h3 class="content-heading text-theme-h2 mb-4">
         {{ currentLocale.value === 'en' ? 'Indicators' : 'Indikatoren' }}
       </h3>
@@ -73,7 +76,7 @@ import FAQBlock from '../../blocks/FAQBlock.vue';
 import LinkBlock from '../../blocks/LinkBlock.vue';
 import SliderBlock from '../../blocks/SliderBlock.vue';
 import DownloadBlock from '../../blocks/DownloadBlock.vue';
-import { buildJumpMarkSections } from '../../../utils/jumpMarks';
+import { blockHasVisibleContent, buildJumpMarkSections } from '../../../utils/jumpMarks';
 
 const props = defineProps({
     tile: {
@@ -115,13 +118,19 @@ function getBlockComponent(blockType) {
 const blocksWithIds = computed(() => {
     if (!props.tile?.background_blocks) return [];
     const sections = buildJumpMarkSections(props.tile.background_blocks);
+    const title = props.tile.title?.[currentLocale.value] || props.tile.title?.de || props.tile.title;
     return props.tile.background_blocks.map((block, index) => {
         const blockWithId = { ...block };
+        // The header above already shows the tile title; an opening block that repeats it would print it twice.
+        if (index === 0 && typeof title === 'string' && block.props?.heading?.trim() === title.trim()) {
+            blockWithId.props = { ...block.props, heading: '' };
+            if (!blockHasVisibleContent(blockWithId)) return null;
+        }
         const section = sections[index];
         if (section?.label && section?.hasContent) {
             blockWithId.sectionId = section.sectionId;
         }
         return blockWithId;
-    });
+    }).filter(Boolean);
 });
 </script>
