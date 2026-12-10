@@ -6,6 +6,8 @@
 
 namespace App\Filament\Media;
 
+use Illuminate\Validation\ValidationException;
+
 /**
  * The header language switch of the other translatable pages (LocaleSwitcher), for the media
  * pages. The form keeps every language in its data and shows only this one, so switching
@@ -18,6 +20,13 @@ trait SwitchesContentLocale
     public function mountSwitchesContentLocale(): void
     {
         $this->activeLocale ??= config('app.default_content_locale');
+    }
+
+    protected function onValidationError(ValidationException $exception): void
+    {
+        parent::onValidationError($exception);
+
+        $this->activeLocale = MediaForm::localeToShow($exception, $this->activeLocale ?? config('app.default_content_locale'));
     }
 
     /** @return list<string> */

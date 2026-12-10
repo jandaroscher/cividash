@@ -299,6 +299,19 @@ class MediaPickerTest extends TestCase
         $this->assertSame('The lake', $media->getTranslation('description', 'en', false));
     }
 
+    public function test_an_error_in_a_hidden_language_of_the_picker_switches_to_that_language(): void
+    {
+        $media = $this->media($this->tenant, 'uploads/lake.png');
+
+        Livewire::test('curator-panel')
+            ->mountAction('editItem', ['item' => ['id' => $media->id]])
+            ->fillForm(['alt.en' => str_repeat('a', 256)])
+            ->callMountedAction()
+            ->assertHasFormErrors(['alt.en' => 'max'])
+            ->assertSchemaStateSet(['content_locale' => 'en'], 'mountedActionSchema0')
+            ->assertFormFieldVisible('alt.en', 'mountedActionSchema0');
+    }
+
     public function test_searching_the_picker_and_the_library_matches_texts_not_their_stored_language_keys(): void
     {
         $media = $this->media($this->tenant, 'uploads/lake.png');

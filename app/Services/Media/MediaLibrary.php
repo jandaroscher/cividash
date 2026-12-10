@@ -147,8 +147,8 @@ class MediaLibrary
 
     /**
      * Resolves media references in block or repeater data to paths. Empty title, alt
-     * text and copyright of an image fall back to the values kept in the library: title
-     * and alt text in the requested language, else in the default content language.
+     * text and copyright of an image fall back to the values kept in the library, each
+     * in the requested language, else in the default content language.
      * Data keyed by language (all translations of a field) uses each key's language.
      */
     public function resolveData(array $data, ?string $locale = null): array

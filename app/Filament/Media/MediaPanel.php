@@ -13,6 +13,7 @@ use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 /**
@@ -167,6 +168,19 @@ class MediaPanel extends CuratorPanel
         }
 
         return $query;
+    }
+
+    /** The edit modal shows the language whose field failed, as the edit page does. */
+    protected function onValidationError(ValidationException $exception): void
+    {
+        parent::onValidationError($exception);
+
+        $index = array_key_last($this->mountedActions);
+        if ($index === null || ! array_key_exists('content_locale', $this->mountedActions[$index]['data'] ?? [])) {
+            return;
+        }
+        $data = &$this->mountedActions[$index]['data'];
+        $data['content_locale'] = MediaForm::localeToShow($exception, $data['content_locale'] ?? config('app.default_content_locale'));
     }
 
     public function editItemAction(): Action

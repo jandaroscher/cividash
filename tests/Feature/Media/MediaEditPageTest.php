@@ -165,6 +165,35 @@ class MediaEditPageTest extends TestCase
         $this->assertSame(['en' => 'The lake in the evening'], array_filter($media->getTranslations('description')));
     }
 
+    public function test_an_error_in_a_hidden_language_switches_to_that_language_so_it_is_seen(): void
+    {
+        $media = $this->adopted();
+
+        Livewire::test(EditMedia::class, ['record' => $media->getKey()])
+            ->set('activeLocale', 'en')
+            ->set('data.alt.en', str_repeat('a', 256))
+            ->set('activeLocale', 'de')
+            ->call('save')
+            ->assertHasFormErrors(['alt.en' => 'max'])
+            ->assertSet('activeLocale', 'en')
+            ->assertFormFieldVisible('alt.en');
+
+        // An error in the language on screen keeps it, even when another language fails as well
+        Livewire::test(EditMedia::class, ['record' => $media->getKey()])
+            ->set('data.alt.en', str_repeat('a', 256))
+            ->set('data.title.de', str_repeat('t', 256))
+            ->call('save')
+            ->assertHasFormErrors(['alt.en', 'title.de'])
+            ->assertSet('activeLocale', 'de');
+
+        Livewire::test(CreateMedia::class)
+            ->set('data.file', UploadedFile::fake()->image('lake.png'))
+            ->set('data.copyright.en', str_repeat('c', 256))
+            ->call('create')
+            ->assertHasFormErrors(['copyright.en' => 'max'])
+            ->assertSet('activeLocale', 'en');
+    }
+
     public function test_a_new_upload_takes_its_file_name_as_title_in_the_default_language(): void
     {
         Livewire::test(CreateMedia::class)

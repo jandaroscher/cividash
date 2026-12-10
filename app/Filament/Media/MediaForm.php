@@ -29,6 +29,8 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Curator's media form with its texts per language, a copyright field, the uploader and the list of places that use the file.
@@ -109,6 +111,19 @@ class MediaForm extends CuratorMediaForm
         $default = config('app.default_content_locale');
 
         return collect(config('app.available_locales'))->sortBy(fn (string $locale) => $locale !== $default)->values()->all();
+    }
+
+    /**
+     * Fields of every language are validated, also the hidden ones. After a failed save the
+     * language on screen stays when it shows an error, else the first language with one is shown.
+     */
+    public static function localeToShow(ValidationException $exception, string $active): string
+    {
+        $failed = collect(array_keys($exception->errors()))
+            ->map(fn (string $key): string => Str::afterLast($key, '.'))
+            ->intersect(static::contentLocales());
+
+        return $failed->isEmpty() || $failed->contains($active) ? $active : $failed->first();
     }
 
     /** The folder in the library; offers only the current dashboard's folders. */
