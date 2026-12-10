@@ -268,25 +268,35 @@ class MediaPickerTest extends TestCase
         $this->assertEquals($large->id, DB::table('tiles')->where('id', $tile->id)->value('meta_image'));
     }
 
-    public function test_the_picker_edits_alt_text_and_title_per_language_like_the_library(): void
+    public function test_the_picker_edits_every_text_per_language_behind_one_language_switch(): void
     {
         $media = $this->media($this->tenant, 'uploads/lake.png');
-        $media->setTranslations('alt', ['de' => 'Ein See'])->saveQuietly();
+        $media->setTranslations('alt', ['de' => 'Ein See'])->setTranslations('caption', ['de' => 'Am Ufer'])->saveQuietly();
 
-        Livewire::test('curator-panel')
+        $panel = Livewire::test('curator-panel')
             ->mountAction('editItem', ['item' => ['id' => $media->id]])
-            ->assertSchemaStateSet(['alt.de' => 'Ein See', 'alt.en' => null], 'mountedActionSchema0')
-            // The package's single-value alt field carries the w3.org hint; ours has none and notes the fallback instead
+            ->assertSchemaStateSet(['content_locale' => 'de', 'alt.de' => 'Ein See', 'alt.en' => null, 'caption.de' => 'Am Ufer'], 'mountedActionSchema0')
+            // The package's single-value fields are gone; the alt field carries no w3.org link
             ->assertSchemaComponentDoesNotExist('alt', 'mountedActionSchema0')
-            ->assertSchemaComponentExists('alt.de', 'mountedActionSchema0', fn (TextInput $field): bool => ! str_contains($field->toHtml(), 'w3.org/WAI'))
+            ->assertSchemaComponentDoesNotExist('caption', 'mountedActionSchema0')
+            ->assertSchemaComponentExists('alt.de', 'mountedActionSchema0', fn (TextInput $field): bool => ! str_contains($field->toHtml(), 'w3.org/WAI'));
+        foreach (['alt', 'title', 'copyright', 'caption', 'description'] as $field) {
+            $panel->assertFormFieldVisible("{$field}.de", 'mountedActionSchema0')->assertFormFieldHidden("{$field}.en", 'mountedActionSchema0');
+        }
+
+        $panel->fillForm(['content_locale' => 'en'])
+            ->assertFormFieldHidden('alt.de', 'mountedActionSchema0')
             ->assertSchemaComponentExists('alt.en', 'mountedActionSchema0', fn (TextInput $field): bool => str_contains($field->toHtml(), e(__('filament.media.uses_default_locale', ['locale' => 'DE']))))
-            ->fillForm(['alt.en' => 'A lake', 'title.en' => 'Lake'])
+            ->fillForm(['alt.en' => 'A lake', 'title.en' => 'Lake', 'copyright.en' => 'Public utilities', 'caption.en' => 'At the shore', 'description.en' => 'The lake'])
             ->callMountedAction()
             ->assertHasNoFormErrors();
 
         $media->refresh();
         $this->assertSame(['de' => 'Ein See', 'en' => 'A lake'], $media->getTranslations('alt'));
         $this->assertSame('Lake', $media->getTranslation('title', 'en', false));
+        $this->assertSame('Public utilities', $media->getTranslation('copyright', 'en', false));
+        $this->assertSame(['de' => 'Am Ufer', 'en' => 'At the shore'], $media->getTranslations('caption'));
+        $this->assertSame('The lake', $media->getTranslation('description', 'en', false));
     }
 
     public function test_searching_the_picker_and_the_library_matches_texts_not_their_stored_language_keys(): void
@@ -305,6 +315,13 @@ class MediaPickerTest extends TestCase
         }
         $this->assertSame([$media->id], $found('view'));
         $this->assertSame([$media->id], $found('Seeblick'));
+
+        // Caption and description are searched in every language too
+        $media->setTranslations('caption', ['en' => 'Harbour budget'])->setTranslations('description', ['de' => 'Hafenbecken'])->saveQuietly();
+        foreach (['harbour', 'HAFENBECKEN'] as $search) {
+            $this->assertSame([$media->id], $found($search), $search);
+            Livewire::test(ListMedia::class)->searchTable($search)->assertCanSeeTableRecords([$media]);
+        }
         Livewire::test(ListMedia::class)->searchTable('view')->assertCanSeeTableRecords([$media]);
     }
 }

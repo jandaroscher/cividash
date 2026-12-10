@@ -20,8 +20,9 @@ use Spatie\Translatable\HasTranslations;
  * to the stored path (see App\Services\Media\MediaLibrary). Queries only see the
  * current dashboard's files.
  *
- * Alt text and title are kept per language. Read or written as a plain string (as the
- * media library package does), they are the default content language's value.
+ * Alt text, title, copyright, caption and description are kept per language. Read or
+ * written as a plain string (as the media library package does), they are the default
+ * content language's value.
  */
 class Media extends CuratorMedia
 {
@@ -29,7 +30,7 @@ class Media extends CuratorMedia
     use HasTranslations;
 
     /** @var list<string> */
-    public array $translatable = ['alt', 'title'];
+    public array $translatable = ['alt', 'title', 'copyright', 'caption', 'description'];
 
     protected $fillable = [
         'disk',
@@ -81,7 +82,7 @@ class Media extends CuratorMedia
         return $this->translationLocale ?: config('app.default_content_locale');
     }
 
-    /** The package and its picker read alt and title from the array form, so they stay strings there. */
+    /** The package and its picker read these texts from the array form, so they stay strings there. */
     public function attributesToArray(): array
     {
         $attributes = parent::attributesToArray();

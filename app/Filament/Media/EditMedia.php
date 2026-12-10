@@ -7,10 +7,13 @@
 namespace App\Filament\Media;
 
 use Awcodes\Curator\Resources\Media\Pages\EditMedia as CuratorEditMedia;
+use LaraZeus\SpatieTranslatable\Actions\LocaleSwitcher;
 
-/** Alt text and title per language, and header actions in the order of the other edit pages. */
+/** Texts per language, and header actions (language switch first) in the order of the other edit pages. */
 class EditMedia extends CuratorEditMedia
 {
+    use SwitchesContentLocale;
+
     protected function mutateFormDataBeforeFill(array $data): array
     {
         foreach ($this->record->getTranslatableAttributes() as $field) {
@@ -24,6 +27,6 @@ class EditMedia extends CuratorEditMedia
     {
         [$save, $view, $delete] = parent::getHeaderActions();
 
-        return [$delete, $view, $save];
+        return [LocaleSwitcher::make(), $delete, $view, $save];
     }
 }
