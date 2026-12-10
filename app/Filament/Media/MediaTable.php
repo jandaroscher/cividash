@@ -7,39 +7,29 @@
 namespace App\Filament\Media;
 
 use App\Models\Media;
-use App\Models\MediaFolder;
 use Awcodes\Curator\Resources\Media\Tables\MediaTable as CuratorMediaTable;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
-use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Columns\Column;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Curator's media table, searching the title of each language instead of its raw JSON,
- * with a folder filter and an action that moves the selected files into a folder.
+ * Curator's media table, searching like the picker (texts of each language, any letter case),
+ * with an action that moves the selected files into a folder.
  */
 class MediaTable extends CuratorMediaTable
 {
-    /** Filter value for files in no folder; folder ids are numeric, so it can't clash. */
-    public const NO_FOLDER = 'none';
-
     public static function configure(Table $table): Table
     {
-        $table = parent::configure($table)->searchable([...MediaPanel::translatedColumns('title'), 'caption', 'description']);
+        $table = parent::configure($table)
+            ->searchUsing(fn (Builder $query, string $search): Builder => MediaPanel::whereSearchMatches($query, $search));
 
         return $table
-            ->filters([
-                SelectFilter::make('folder')
-                    ->label(__('filament.media_folders.label'))
-                    ->options(fn (): array => [self::NO_FOLDER => __('filament.media_folders.none')] + MediaFolder::paths()) // + keeps the folder ids as keys
-                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
-                        null, '' => $query,
-                        self::NO_FOLDER => $query->whereNull('folder_id'),
-                        default => $query->where('folder_id', $data['value']),
-                    }),
-            ])
+            // Styles hide the sort select's empty choice for this table only (see admin-overrides.css)
+            ->extraAttributes(['class' => 'media-library-table'])
             ->toolbarActions([
                 BulkAction::make('moveToFolder')
                     ->label(__('filament.media_folders.move'))
@@ -52,5 +42,15 @@ class MediaTable extends CuratorMediaTable
                     ->deselectRecordsAfterCompletion(),
                 ...$table->getToolbarActions(),
             ]);
+    }
+
+    public static function getDefaultTableColumns(): array
+    {
+        // The stored name is a generated file name, which says little next to a document icon;
+        // the grid shows the title, so the list does too, with the file name beneath it
+        return array_map(fn (Column $column): Column => $column instanceof TextColumn && $column->getName() === 'name'
+            ? $column->getStateUsing(fn (Media $record): string => $record->pretty_name)
+                ->description(fn (Media $record): ?string => filled($record->title) ? "{$record->name}.{$record->ext}" : null)
+            : $column, parent::getDefaultTableColumns());
     }
 }

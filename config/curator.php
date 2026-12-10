@@ -27,7 +27,8 @@ return [
         'curations' => false,
         'file_swap' => false,
         'directory_restriction' => false,
-        'preserve_file_names' => false,
+        // Stored files keep the uploaded name (as a slug), counted up when taken: report-1.pdf
+        'preserve_file_names' => true,
         'tenancy' => [
             'enabled' => true,
             'relationship_name' => 'tenant',

@@ -10,7 +10,9 @@ use App\Exceptions\MediaInUseException;
 use App\Models\Concerns\BelongsToTenant;
 use App\Services\Media\MediaLibrary;
 use Awcodes\Curator\Models\Media as CuratorMedia;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 use Spatie\Translatable\HasTranslations;
 
 /**
@@ -88,6 +90,36 @@ class Media extends CuratorMedia
         }
 
         return $attributes;
+    }
+
+    /**
+     * A taken name gets a counting suffix (report, report-1, report-2) instead of the package's
+     * timestamp, so editors recognise the file. Every upload path names its files through here.
+     */
+    public static function uniqueName(string $disk, ?string $directory, string $name, ?string $ext = null, mixed $exceptKey = null): string
+    {
+        // A name of only symbols or non-Latin letters slugs to nothing; a long one would overflow the 255-character path column
+        $name = $name === '' ? Str::lower((string) Str::ulid()) : rtrim(mb_strcut($name, 0, 150), '-');
+        $candidate = $name;
+        for ($count = 1; static::isNameTaken($disk, $directory, $candidate, $ext, $exceptKey); $count++) {
+            $candidate = "{$name}-{$count}";
+        }
+
+        // A multi upload names all its files before any record exists, so the name is held for the request
+        static::reservedNames()[static::reservedNameKey($disk, $directory, $candidate)] = true;
+
+        return $candidate;
+    }
+
+    /**
+     * Absolute on the host the editor signed in through, so "Copy URL" gives a link that works
+     * outside the admin; the local disk's URL is only a path. Object storage URLs stay as they are.
+     */
+    public function url(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => ($url = static::resolveUrl($this->disk, $this->path, $this->visibility)) === null ? null : url($url),
+        )->shouldCache();
     }
 
     public function uploader(): BelongsTo

@@ -10,6 +10,7 @@ use App\Models\Media;
 use App\Models\MediaFolder;
 use Awcodes\Curator\Components\Modals\CuratorPanel;
 use Filament\Actions\Action;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -130,33 +131,42 @@ class MediaPanel extends CuratorPanel
 
     public function updatedSearch(): void
     {
-        $terms = $this->getSearchTerms();
-
-        if ($terms === []) {
+        if ($this->getSearchTerms() === []) {
             parent::updatedSearch();
 
             return;
         }
 
-        $columns = ['name', ...static::translatedColumns('title'), ...static::translatedColumns('alt'), 'caption', 'description'];
-
-        // Same matching as the package: every term has to match, in any of the columns
-        $this->files = $this->getMediaScope()->query()
-            ->where(function ($query) use ($terms, $columns): void {
-                foreach ($terms as $term) {
-                    $query->where(function ($query) use ($term, $columns): void {
-                        foreach ($columns as $column) {
-                            $query->orWhereRaw($query->getGrammar()->wrap($column)." like ? escape '~'", ['%'.$term.'%']);
-                        }
-                    });
-                }
-            })
+        $this->files = static::whereSearchMatches($this->getMediaScope()->query(), $this->search)
             ->orderBy('created_at', $this->defaultSort)
             ->limit(50)
             ->get()
             ->toArray();
 
         $this->currentPage = $this->lastPage;
+    }
+
+    /**
+     * Same matching as the package: every term has to match, in any of the columns. Both sides
+     * are lowercased because LIKE is case sensitive on PostgreSQL and on MySQL for values read
+     * out of JSON; the library table searches the same way.
+     */
+    public static function whereSearchMatches(Builder $query, string $search): Builder
+    {
+        $columns = ['name', ...static::translatedColumns('title'), ...static::translatedColumns('alt'), 'caption', 'description'];
+        $terms = preg_split('/[\s\-_]+/', mb_strtolower($search), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($terms as $term) {
+            // '~' escapes the wildcards, as in the package: MySQL and PostgreSQL read a backslash differently
+            $pattern = '%'.str_replace(['~', '%', '_'], ['~~', '~%', '~_'], $term).'%';
+            $query->where(function (Builder $query) use ($columns, $pattern): void {
+                foreach ($columns as $column) {
+                    $query->orWhereRaw('lower('.$query->getGrammar()->wrap($column).") like ? escape '~'", [$pattern]);
+                }
+            });
+        }
+
+        return $query;
     }
 
     public function editItemAction(): Action

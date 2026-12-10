@@ -9,6 +9,12 @@ The media library is the central store for a dashboard's images and files. It is
 <!-- Screenshot: Media library grid with thumbnails, search and the "Upload Multiple" and "New Media item" buttons -->
 ![Media library grid](../assets/screenshots/en/05-media-library-grid.png)
 
+**List View** and **Grid View** switch the layout. Both show each file's title; a file without a title shows its file name. The list view also shows the file name below the title.
+
+The newest files come first. In the grid view, **Sort by** picks another column and direction; in the list view, click a column heading.
+
+The search looks through file name, title and alt text in each language, caption and description. It ignores upper and lower case. The same applies to the search in the picker.
+
 ### Upload a File
 
 1. Open **Content → Media Library** and click **New Media item**. Several files at once can be added via **Upload Multiple**.
@@ -20,6 +26,8 @@ The media library is the central store for a dashboard's images and files. It is
 <!-- Screenshot: "Create Media Item" page with an uploaded file and filled Alt Text and Copyright fields -->
 ![Upload a file to the media library](../assets/screenshots/en/05-media-upload.png)
 
+The file keeps its file name, in lower case and with hyphens instead of spaces and special characters. If the dashboard already has a file of that name, a number is added: `report.pdf`, then `report-1.pdf`, then `report-2.pdf`. The same applies to **Upload Multiple** and to uploads in the picker.
+
 **Details → Dashboard** shows which dashboard the file belongs to. The **Folder** field files it into a folder (see [Folders](#folders)); with **Upload Multiple**, the chosen folder applies to all files.
 
 Alt text and title exist per language. If a language stays empty, the German text applies there, and the field shows a hint. Copyright, caption and description apply to all languages. Content images use these details wherever the companion fields in the block stay empty (see [5.3](#53-alt-text-and-accessibility)).
@@ -29,21 +37,23 @@ The media library takes images, Lottie animations, PDF, Word, Excel and ZIP file
 <!-- Screenshot: Media library, "Edit Media Item" page with preview, details, meta fields and "Used in" -->
 !["Edit Media Item" page with "Used in"](../assets/screenshots/en/05-edit-media.png)
 
+**Copy URL** under **File URL** copies the file's full address to the clipboard, with the domain the admin area is open on.
+
 ### Folders
 
-Folders keep many files manageable. They are under **Content → Media Library → Folders**. Each dashboard has its own folders.
+Folders keep many files manageable. They are created and opened directly in the media library. Each dashboard has its own folders.
 
-1. Open **Content → Media Library → Folders** and click **New Folder**.
-2. Enter a **Title**. For a subfolder, choose the folder it belongs in under **Parent folder**.
-3. Click **Create**.
+The media library first shows the top-level folders and the files in no folder. Clicking a folder opens it: the list then shows its subfolders and its files. The path bar at the top (**Media library › Folder › Subfolder**) leads back. Search finds files in all folders.
 
-**Edit** renames or moves a folder. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
+1. In the media library, open the folder the new folder belongs in, or stay at the top level.
+2. Click **New folder**.
+3. Enter a **Title** and confirm.
 
-A file is in at most one folder. File it when uploading, in the **Folder** field on the **Edit Media Item** page, or several at once: select the files in the media library and choose **Move to folder**.
+In an open folder, the **Folder** menu holds **Edit folder** and **Delete folder**. **Edit folder** renames it or moves it under **Parent folder**. Folders only organize files in the admin area: a file's storage location and address (URL) don't change, so images and links in use keep working.
 
-In the media library, the **Folder** filter shows only the files of one folder, or all files with **No folder**.
+A file is in at most one folder. **New Media item** and **Upload Multiple** put new files into the open folder; the **Folder** field picks another one. On the **Edit Media Item** page, the **Folder** field changes the folder; for several files at once, select them in the media library and choose **Move to folder**.
 
-Deleting a folder moves its files and subfolders to the parent folder. No file is deleted.
+**Delete folder** removes the open folder. Its files and subfolders move to the parent folder; no file is deleted. The parent folder then opens.
 
 Uploading whole folders from your computer is not supported.
 

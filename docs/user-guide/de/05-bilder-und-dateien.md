@@ -9,6 +9,12 @@ Die Mediathek ist die zentrale Ablage für Bilder und Dateien eines Dashboards. 
 <!-- Screenshot: Mediathek, Rasteransicht mit Vorschaubildern, Suche und den Schaltflächen „Mehrere hochladen“ und „Erstellen“ -->
 ![Rasteransicht der Mediathek](../assets/screenshots/de/05-mediathek-raster.png)
 
+**Listenansicht** und **Rasteransicht** schalten die Darstellung um. Beide zeigen je Datei den Titel; ohne Titel steht dort der Dateiname. Die Listenansicht nennt unter dem Titel zusätzlich den Dateinamen.
+
+Die neuesten Dateien stehen zuerst. In der Rasteransicht lässt sich unter **Sortieren nach** eine andere Spalte und Richtung wählen, in der Listenansicht per Klick auf eine Spaltenüberschrift.
+
+Die Suche durchsucht Dateiname, Titel und Alternativen Text in jeder Sprache sowie Unterschrift und Beschreibung. Groß- und Kleinschreibung spielt dabei keine Rolle. Das gilt auch für die Suche im Auswahlfenster.
+
 ### Datei hochladen
 
 1. **Inhalte → Mediathek** öffnen und auf **Erstellen** klicken. Mehrere Dateien auf einmal lassen sich über **Mehrere hochladen** übernehmen.
@@ -20,6 +26,8 @@ Die Mediathek ist die zentrale Ablage für Bilder und Dateien eines Dashboards. 
 <!-- Screenshot: Seite „Medium erstellen“ mit hochgeladener Datei und ausgefüllten Feldern Alternativer Text und Copyright -->
 ![Datei in die Mediathek hochladen](../assets/screenshots/de/05-mediathek-hochladen.png)
 
+Die Datei behält ihren Dateinamen, in Kleinbuchstaben und mit Bindestrichen statt Leer- und Sonderzeichen. Gibt es den Namen im Dashboard schon, wird hochgezählt: `bericht.pdf`, dann `bericht-1.pdf`, dann `bericht-2.pdf`. Das gilt auch für **Mehrere hochladen** und für das Hochladen im Auswahlfenster.
+
 Unter **Details → Dashboard** steht, zu welchem Dashboard die Datei gehört. Im Feld **Ordner** lässt sich die Datei einem Ordner zuordnen (siehe [Ordner](#ordner)); bei **Mehrere hochladen** gilt der gewählte Ordner für alle Dateien.
 
 Alternativer Text und Titel gibt es je Sprache. Bleibt eine Sprache leer, gilt dort der deutsche Text; das Feld zeigt dann einen Hinweis. Copyright, Unterschrift und Beschreibung gelten für alle Sprachen. Inhaltsbilder übernehmen diese Angaben überall dort, wo die Begleitfelder im Block leer bleiben (siehe [5.3](#53-alt-texte-und-barrierefreiheit)).
@@ -29,21 +37,23 @@ Die Mediathek nimmt Bilder, Lottie-Animationen, PDF-, Word-, Excel- und ZIP-Date
 <!-- Screenshot: Mediathek, Seite „Medium bearbeiten“ mit Vorschau, Details, Meta-Feldern und „Verwendet in“ -->
 ![Seite „Medium bearbeiten“ mit „Verwendet in“](../assets/screenshots/de/05-medium-bearbeiten.png)
 
+**URL kopieren** unter **Datei URL** legt die vollständige Adresse der Datei in die Zwischenablage, mit der Domain, über die der Adminbereich geöffnet ist.
+
 ### Ordner
 
-Ordner helfen, bei vielen Dateien den Überblick zu behalten. Sie liegen unter **Inhalte → Mediathek → Ordner**. Jedes Dashboard hat eigene Ordner.
+Ordner helfen, bei vielen Dateien den Überblick zu behalten. Sie werden direkt in der Mediathek angelegt und geöffnet. Jedes Dashboard hat eigene Ordner.
 
-1. **Inhalte → Mediathek → Ordner** öffnen und auf **Erstellen** klicken.
-2. **Titel** eingeben. Für einen Unterordner unter **Übergeordneter Ordner** den Ordner wählen, in dem er liegen soll.
-3. Auf **Erstellen** klicken.
+Die Mediathek zeigt zuerst die Ordner der obersten Ebene und die Dateien ohne Ordner. Ein Klick auf einen Ordner öffnet ihn: Die Liste zeigt dann seine Unterordner und seine Dateien. Über die Pfadleiste oben (**Mediathek › Ordner › Unterordner**) geht es zurück. Die Suche findet Dateien in allen Ordnern.
 
-Über **Bearbeiten** lässt sich ein Ordner umbenennen oder verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
+1. In der Mediathek den Ordner öffnen, in dem der neue Ordner liegen soll, oder auf der obersten Ebene bleiben.
+2. Auf **Neuer Ordner** klicken.
+3. **Titel** eingeben und bestätigen.
 
-Eine Datei liegt in höchstens einem Ordner. Zuordnen lässt sie sich beim Hochladen, auf der Seite **Medium bearbeiten** im Feld **Ordner** oder für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
+In einem geöffneten Ordner enthält das Menü **Ordner** die Punkte **Ordner bearbeiten** und **Ordner löschen**. Über **Ordner bearbeiten** lässt er sich umbenennen oder unter **Übergeordneter Ordner** verschieben. Ordner sind nur eine Ablage im Adminbereich: Speicherort und Adresse (URL) einer Datei ändern sich dabei nicht, verwendete Bilder und Links bleiben gültig.
 
-In der Mediathek zeigt der Filter **Ordner** nur die Dateien eines Ordners oder alle Dateien **Ohne Ordner**.
+Eine Datei liegt in höchstens einem Ordner. **Erstellen** und **Mehrere hochladen** legen neue Dateien in den geöffneten Ordner; im Feld **Ordner** lässt sich ein anderer wählen. Auf der Seite **Medium bearbeiten** lässt sich der Ordner im Feld **Ordner** ändern, für mehrere Dateien auf einmal: in der Mediathek die Dateien markieren und **In Ordner verschieben** wählen.
 
-Beim Löschen eines Ordners wandern seine Dateien und Unterordner in den übergeordneten Ordner. Es wird keine Datei gelöscht.
+**Ordner löschen** entfernt den geöffneten Ordner. Seine Dateien und Unterordner wandern in den übergeordneten Ordner, es wird keine Datei gelöscht. Danach ist der übergeordnete Ordner geöffnet.
 
 Ganze Ordner vom eigenen Rechner lassen sich nicht hochladen.
 
