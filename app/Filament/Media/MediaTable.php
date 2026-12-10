@@ -67,19 +67,26 @@ class MediaTable extends CuratorMediaTable
     }
 
     /**
-     * Sorts by the name each file shows (pretty_name): its title in the current language, else
-     * in the fallback language, else its file name; the stored name alone is often generated.
+     * Sorts by the name each file shows (pretty_name): its title in the language the library
+     * reads texts in (Media::getLocale(), not the interface language), else in the fallback
+     * language, else its file name; the stored name alone is often generated.
      */
     private static function sortByShownName(TextColumn $column): TextColumn
     {
         return $column->sortable(query: function (Builder $query, string $direction): Builder {
             $grammar = $query->getGrammar();
-            $titles = array_map(
-                fn (string $locale): string => 'nullif('.$grammar->wrap("title->{$locale}").", '')",
-                array_unique([app()->getLocale(), config('app.fallback_locale')]),
+            $direction = $direction === 'desc' ? 'desc' : 'asc';
+            // Only known locales reach the raw SQL
+            $locales = array_intersect(
+                array_unique([(new Media)->getLocale(), config('app.fallback_locale')]),
+                config('app.available_locales'),
             );
+            $titles = array_map(fn (string $locale): string => 'nullif(trim('.$grammar->wrap("title->{$locale}")."), '')", $locales);
 
-            return $query->orderByRaw('lower(coalesce('.implode(', ', $titles).', '.$grammar->wrap('name').')) '.($direction === 'desc' ? 'desc' : 'asc'));
+            return $query
+                ->orderByRaw('lower(coalesce('.implode(', ', [...$titles, $grammar->wrap('name')]).")) {$direction}")
+                // Files with the same name keep one order across pages
+                ->orderBy($query->getModel()->getQualifiedKeyName(), $direction);
         });
     }
 }

@@ -127,6 +127,14 @@ class MediaListTest extends TestCase
                 ->call('sortTable', 'name', 'desc')
                 ->assertCanSeeTableRecords([$damson, $cherry, $birch, $apple], inOrder: true);
         }
+
+        // The library shows texts in the default content language whatever the interface
+        // language is, so an English interface still sorts "Apfel" before "Birke"
+        $apple->replaceTranslations('title', ['de' => 'Apfel', 'en' => 'Zucchini'])->saveQuietly();
+        app()->setLocale('en');
+        Livewire::test(ListMedia::class)
+            ->call('sortTable', 'name', 'asc')
+            ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson], inOrder: true);
     }
 
     public function test_a_file_url_is_absolute_on_the_host_the_editor_signed_in_through(): void
