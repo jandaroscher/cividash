@@ -116,4 +116,47 @@ class TileSlugGenerationTest extends TestCase
         $this->assertEquals('original', $tile->getTranslation('slug', 'de'));
         $this->assertEquals('original', $tile->getTranslation('slug', 'en'));
     }
+
+    public function test_a_slash_in_a_slug_becomes_a_hyphen(): void
+    {
+        $tile = Tile::factory()->forTenant($this->tenant)->create([
+            'title' => ['de' => 'Rad/Fuß', 'en' => 'Bike/Foot'],
+            'slug' => ['de' => 'rad/fuß', 'en' => '/bike/'],
+        ]);
+
+        $tile->refresh();
+
+        $this->assertSame('rad-fuß', $tile->getTranslation('slug', 'de'));
+        $this->assertSame('bike', $tile->getTranslation('slug', 'en'));
+    }
+
+    public function test_tiles_with_the_same_title_get_distinct_slugs(): void
+    {
+        $first = Tile::factory()->forTenant($this->tenant)->create(['title' => ['de' => 'Strom', 'en' => 'Power'], 'slug' => []]);
+        $second = Tile::factory()->forTenant($this->tenant)->create(['title' => ['de' => 'Strom', 'en' => 'Power'], 'slug' => []]);
+        $third = Tile::factory()->forTenant($this->tenant)->create(['title' => ['de' => 'Wasser', 'en' => 'Water'], 'slug' => ['de' => 'strom', 'en' => 'water']]);
+
+        $this->assertSame('strom', $first->refresh()->getTranslation('slug', 'de'));
+        $this->assertSame('strom-2', $second->refresh()->getTranslation('slug', 'de'));
+        $this->assertSame('power-2', $second->getTranslation('slug', 'en'));
+        $this->assertSame('strom-3', $third->refresh()->getTranslation('slug', 'de'));
+    }
+
+    public function test_a_tile_keeps_its_slug_when_saved_again(): void
+    {
+        $tile = Tile::factory()->forTenant($this->tenant)->create(['title' => ['de' => 'Strom', 'en' => 'Power'], 'slug' => []]);
+
+        $tile->update(['title' => ['de' => 'Strom neu', 'en' => 'Power']]);
+
+        $this->assertSame('strom', $tile->refresh()->getTranslation('slug', 'de'));
+    }
+
+    public function test_another_tenant_may_use_the_same_slug(): void
+    {
+        $other = Tenant::create(['name' => 'Andere Stadt', 'slug' => 'andere-stadt']);
+        Tile::factory()->forTenant($this->tenant)->create(['title' => ['de' => 'Strom', 'en' => 'Power'], 'slug' => []]);
+        $tile = Tile::factory()->forTenant($other)->create(['title' => ['de' => 'Strom', 'en' => 'Power'], 'slug' => []]);
+
+        $this->assertSame('strom', Tile::withoutGlobalScope('tenant')->find($tile->id)->getTranslation('slug', 'de'));
+    }
 }

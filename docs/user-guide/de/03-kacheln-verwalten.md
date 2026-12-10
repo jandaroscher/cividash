@@ -52,7 +52,7 @@ Rechts in den **Kacheleigenschaften**:
 | Feld | Beschreibung |
 |------|-------------|
 | **URL-Vorschau** | Berechnete Frontend-Adresse der Kachel (nur bei bestehenden Kacheln sichtbar) |
-| **URL-Slug** | Adressteil der Kachel, wird beim Tippen des Titels automatisch vorgeschlagen |
+| **URL-Slug** | Adressteil der Kachel, wird beim Tippen des Titels automatisch vorgeschlagen. Ein „/“ wird beim Speichern zu „-“. Ist der Slug schon an eine andere Kachel vergeben, hängt das System „-2“, „-3“ usw. an |
 | **Aktiv** | Schalter für die Sichtbarkeit im Frontend |
 | **SEO-Titel** / **SEO-Beschreibung** / **SEO-Bild** | Metadaten für Suchmaschinen und das Teilen in sozialen Netzwerken (siehe [Kapitel 3.6, SEO-Metadaten der Kachel](03-kacheln-verwalten.md#36-seo-metadaten-der-kachel)) |
 

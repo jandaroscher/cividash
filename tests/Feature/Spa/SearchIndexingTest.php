@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Settings\GeneralSettings;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SearchIndexingTest extends TestCase
@@ -120,7 +121,9 @@ class SearchIndexingTest extends TestCase
 
     public function test_tile_slugs_with_slash_or_question_mark_resolve(): void
     {
-        Tile::create(['title' => ['de' => 'Rad/Fuß'], 'slug' => ['de' => 'rad/fuß']]);
+        // Saved before slugs were normalised.
+        $legacy = Tile::create(['title' => ['de' => 'Rad/Fuß']]);
+        DB::table('tiles')->where('id', $legacy->id)->update(['slug' => json_encode(['de' => 'rad/fuß'])]);
         Tile::create(['title' => ['de' => 'Warum?'], 'slug' => ['de' => 'warum?']]);
 
         $this->get('/tiles/rad%2Ffu%C3%9F')->assertOk()->assertSee('<title>Rad/Fuß', false);

@@ -52,7 +52,7 @@ On the right, in **Tile properties**:
 | Field | Description |
 |-------|-------------|
 | **URL preview** | Computed frontend address of the tile (only visible for existing tiles) |
-| **URL slug** | The tile's address segment, auto-suggested while typing the title |
+| **URL slug** | The tile's address segment, auto-suggested while typing the title. A "/" becomes "-" on save. If another tile already uses the slug, the system appends "-2", "-3" and so on |
 | **Active** | Toggle for frontend visibility |
 | **SEO title** / **SEO description** / **SEO image** | Metadata for search engines and for sharing on social media (see [Chapter 3.6, SEO Metadata for Tiles](03-managing-tiles.md#36-seo-metadata-for-tiles)) |
 
