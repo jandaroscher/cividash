@@ -206,17 +206,22 @@ class TileShareImageTest extends TestCase
         // Text keeps its 64px side padding: right of the head text only the surface shows,
         // right of the panel text only the panel.
         $gd = imagecreatefromstring($png);
+        $panelTop = $this->panelTop($gd);
         for ($x = TileShareImage::WIDTH - 94; $x < TileShareImage::WIDTH; $x++) {
             for ($y = 20; $y < TileShareImage::HEIGHT; $y++) {
-                // The further metrics are too wide for their columns, so the panel keeps its small height.
-                $inPanel = $x >= 30 && $x < TileShareImage::WIDTH - 30 && $y >= 360 && $y < 600;
-                if (! $inPanel && $y < 360 && $x < TileShareImage::WIDTH - 64) {
+                $inPanel = $x >= 30 && $x < TileShareImage::WIDTH - 30 && $y >= $panelTop && $y < 600;
+                if (! $inPanel && $y < $panelTop && $x < TileShareImage::WIDTH - 64) {
                     continue;
                 }
                 $expected = $inPanel ? 0x0D47A1 : 0xFFFFFF;
                 $this->assertSame($expected, imagecolorat($gd, $x, $y) & 0xFFFFFF, "ink at {$x},{$y}");
             }
         }
+    }
+
+    private function panelTop(\GdImage $gd): int
+    {
+        return collect(range(20, TileShareImage::HEIGHT - 1))->first(fn ($y) => (imagecolorat($gd, 600, $y) & 0xFFFFFF) === 0x0D47A1);
     }
 
     public function test_a_long_unit_is_cut_and_the_value_stays_whole(): void
@@ -264,16 +269,59 @@ class TileShareImageTest extends TestCase
             'headline' => ['value' => '12', 'unit' => 't', 'label' => 'Gesamt', 'period' => '2024'],
             'more' => [['value' => '1', 'unit' => 't', 'label' => 'Kurz']],
         ];
-        $panelTop = function (string $png) {
-            $gd = imagecreatefromstring($png);
-
-            return collect(range(20, TileShareImage::HEIGHT - 1))->first(fn ($y) => (imagecolorat($gd, 600, $y) & 0xFFFFFF) === 0x0D47A1);
-        };
-
-        $this->assertSame(292, $panelTop($image->render($content)));
-
         $content['more'][] = ['value' => '999.999.999,99', 'unit' => 'kWh pro Kopf', 'label' => 'Zu breit'];
-        $this->assertSame(360, $panelTop($image->render($content)));
+
+        $this->assertSame($image->render([...$content, 'more' => []]), $image->render($content));
+    }
+
+    public function test_without_a_big_indicator_all_values_have_the_same_size(): void
+    {
+        $image = app(TileShareImage::class);
+        $render = fn (bool $big) => imagecreatefromstring($image->render([
+            'layout' => 1, 'locale' => 'de', 'logo' => null, 'site_name' => 'Dashboard', 'colors' => $image->colors([]),
+            'title' => 'Titel', 'description' => '',
+            'headline' => ['value' => '10', 'unit' => '%', 'label' => 'Erste', 'period' => '2024', 'big' => $big],
+            'more' => [['value' => '10', 'unit' => '%', 'label' => 'Zweite']],
+        ]));
+        // The right half of the panel holds only the second value; its first ink row is the top of that value.
+        $rightTop = fn (\GdImage $gd) => collect(range($this->panelTop($gd), 599))
+            ->first(fn ($y) => collect(range(600, 1100))->contains(fn ($x) => (imagecolorat($gd, $x, $y) & 0xFFFFFF) === 0xFFFFFF));
+        $cell = fn (\GdImage $gd, int $x, int $y) => collect(range($y, $y + 50))
+            ->map(fn ($row) => collect(range($x, $x + 150))->map(fn ($col) => imagecolorat($gd, $col, $row))->all())->all();
+
+        $grid = $render(false);
+        $top = $rightTop($grid);
+        $this->assertNotNull($top);
+        $firstInk = fn (int $from, int $to) => collect(range($from, $to))
+            ->first(fn ($x) => collect(range($top, $top + 50))->contains(fn ($y) => (imagecolorat($grid, $x, $y) & 0xFFFFFF) === 0xFFFFFF));
+        $this->assertSame($cell($grid, $firstInk(94, 500), $top), $cell($grid, $firstInk(600, 1100), $top));
+
+        // A big indicator leads with a larger first value; the second sits in the row below, left of the middle.
+        $this->assertNull($rightTop($render(true)));
+    }
+
+    public function test_long_values_in_the_grid_get_smaller_instead_of_cut(): void
+    {
+        $image = app(TileShareImage::class);
+        $size = fn (array $values) => (new \ReflectionMethod($image, 'gridValueSize'))->invoke($image,
+            array_map(fn ($v) => ['value' => $v, 'unit' => '€', 'label' => ''], $values), 316);
+        $width = fn (string $text, int $px) => (new \ReflectionMethod($image, 'width'))->invoke($image, $text, $px, true);
+
+        $this->assertSame(52, $size(['12', '34']));
+
+        // One wide value makes every value of the grid smaller, and the widest then fits its column.
+        $small = $size(['12', '999.999.999,99']);
+        $this->assertLessThan(52, $small);
+        $this->assertLessThanOrEqual(316, $width('999.999.999,99', $small) + 8 + $width('€', 28));
+    }
+
+    public function test_the_preview_knows_whether_the_tile_leads_with_a_big_indicator(): void
+    {
+        $tile = $this->tileWithValue(1);
+        $this->assertTrue(app(TileShareImage::class)->content($tile, 'de')['headline']['big']);
+
+        $tile->metricDefinitions()->update(['indicator_type' => 'small']);
+        $this->assertFalse(app(TileShareImage::class)->content($tile->fresh(), 'de')['headline']['big']);
     }
 
     public function test_colours_follow_the_branding_and_stay_readable(): void
@@ -334,9 +382,11 @@ class TileShareImageTest extends TestCase
             'colors' => app(TileShareImage::class)->colors([]), 'title' => 'Titel', 'description' => '', 'headline' => null,
         ]));
 
-        // 1000x100 scaled into 360x80 is 360x36, centred in the 80px logo box.
-        $red = collect(range(20, 360))->filter(fn ($y) => (imagecolorat($gd, 200, $y) & 0xFFFFFF) === 0xFF0000);
-        $this->assertCount(36, $red);
-        $this->assertSame(0xFFFFFF, imagecolorat($gd, 64 + 361, $red->first()) & 0xFFFFFF);
+        // 1000x100 scaled into the 260x100 logo box is 260x26, right-aligned at the 64px inset.
+        $red = collect(range(20, 360))->filter(fn ($y) => (imagecolorat($gd, 1000, $y) & 0xFFFFFF) === 0xFF0000);
+        $this->assertCount(26, $red);
+        $this->assertSame(0xFF0000, imagecolorat($gd, TileShareImage::WIDTH - 64 - 260, $red->first()) & 0xFFFFFF);
+        $this->assertSame(0xFFFFFF, imagecolorat($gd, TileShareImage::WIDTH - 64 - 261, $red->first()) & 0xFFFFFF);
+        $this->assertSame(0xFFFFFF, imagecolorat($gd, TileShareImage::WIDTH - 64, $red->first()) & 0xFFFFFF);
     }
 }

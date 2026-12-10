@@ -78,8 +78,8 @@ describe('Header', () => {
             global: {
                 stubs: {
                     RouterLink: {
-                        template: '<a :href="to" class="router-link-stub"><slot /></a>',
-                        props: ['to'],
+                        template: '<a :href="to" :data-active-class="activeClass" class="router-link-stub"><slot /></a>',
+                        props: ['to', 'activeClass'],
                     },
                 },
             },
@@ -135,6 +135,36 @@ describe('Header', () => {
         expect(navLinks[0].text()).toBe('Startseite');
         expect(navLinks[1].text()).toBe('Dashboard');
         expect(navLinks[2].text()).toBe('Kontakt');
+    });
+
+    it('opens external navigation links directly instead of routing them as relative paths', async () => {
+        const wrapper = createWrapper({
+            navigation_items: [
+                { label: 'Stadt', url: 'https://www.example.org' },
+                {
+                    label: 'Themen',
+                    url: '/themen',
+                    children: [{ label: 'Portal', url: 'https://portal.example.org/' }],
+                },
+            ],
+            dropdown_enabled: true,
+        });
+        await vi.dynamicImportSettled();
+        await wrapper.vm.$nextTick();
+        await wrapper.vm.$nextTick();
+
+        for (const href of ['https://www.example.org', 'https://portal.example.org/']) {
+            const links = wrapper.findAll(`a[href="${href}"]`);
+            // Desktop and mobile navigation.
+            expect(links.length).toBe(2);
+            for (const link of links) {
+                expect(link.classes()).not.toContain('router-link-stub');
+                expect(link.attributes('target')).toBe('_blank');
+                expect(link.attributes('rel')).toBe('noopener noreferrer');
+            }
+        }
+        const internal = wrapper.find('a.router-link-stub[href="/themen"]');
+        expect(internal.attributes('data-active-class')).toBe('nav-link-active');
     });
 
     it('does not render navigation when there are no navigation items and english translation is inactive', async () => {

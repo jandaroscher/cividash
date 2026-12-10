@@ -25,8 +25,8 @@ SPDX-License-Identifier: EUPL-1.2+
         <dotlottie-wc
           v-if="intersected"
           :src="lottieUrl"
-          autoplay="true"
-          loop="true"
+          :autoplay="true"
+          :loop="true"
           class="w-20 h-20 object-contain"
         />
       </div>
