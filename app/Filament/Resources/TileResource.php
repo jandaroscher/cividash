@@ -434,7 +434,7 @@ class TileResource extends Resource
                                             }
 
                                             if ($query->exists()) {
-                                                $fail(__('validation.unique', ['attribute' => $attribute]));
+                                                $fail(__('validation.unique', ['attribute' => $component->getLabel()]));
                                             }
                                         };
                                     }),
