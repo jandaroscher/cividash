@@ -140,7 +140,7 @@ Ohne SEO-Beschreibung schreibt das Dashboard sie selbst: zuerst die erste Kennza
 
 Für Suchmaschinen beschreibt jede Kachel ihre Daten zusätzlich als Datensatz (schema.org `Dataset`): Titel, Beschreibung, Kennzahlen mit Einheit, abgedeckter Zeitraum und die Download-Links der Exporte (CSV, XLSX, XML, JSON). Ist die Beschreibung kürzer als 50 Zeichen, hängt das Dashboard die Namen der Kennzahlen an. Wenn Suchmaschinen erlaubt sind (siehe [Kapitel 6](06-einstellungen.md)), listet die `sitemap.xml` alle öffentlichen Seiten und Kacheln.
 
-Ohne SEO-Bild erzeugt das Dashboard das Vorschaubild automatisch: Kachel-Titel, die Werte von bis zu vier Kennzahlen im aktuellen Zeitraum mit Einheit, Logo (PNG oder JPEG, sonst der Seitenname) und die Farben aus dem Branding (Primär-, Akzent-, Karten- und Textfarben). Textfarben mit zu wenig Kontrast ersetzt das Dashboard durch eine lesbare Farbe. Ändern sich Werte oder Branding, entsteht beim nächsten Teilen ein neues Bild.
+Ohne SEO-Bild erzeugt das Dashboard das Vorschaubild automatisch: Seitenname und Kachel-Titel, rechts daneben das Logo (nur PNG oder JPEG), die Werte von bis zu vier Kennzahlen im aktuellen Zeitraum mit Einheit und die Farben aus dem Branding (Primär-, Akzent-, Karten- und Textfarben). Ist die erste Kennzahl der Kachel ein großer Indikator, steht ihr Wert auch im Bild groß; sonst zeigt das Bild alle Werte gleich groß. Textfarben mit zu wenig Kontrast ersetzt das Dashboard durch eine lesbare Farbe. Ändern sich Werte oder Branding, entsteht beim nächsten Teilen ein neues Bild.
 
 Im Frontend teilt der Knopf **Kachel teilen** im Kachel-Overlay den Link zur Kachel: auf Mobilgeräten über das Teilen-Menü des Geräts, sonst als kopierter Link.
 

@@ -14,7 +14,8 @@ SPDX-License-Identifier: EUPL-1.2+
       class="flex flex-col gap-6"
       :class="{ container: standalone }"
     >
-      <div class="flex flex-row justify-between space-x-4">
+      <!-- Below md the buttons go above the title, so a long title keeps the full width. -->
+      <div class="flex flex-col-reverse gap-4 md:flex-row md:justify-between">
         <component
           :is="headingLevel"
           v-if="tile"
@@ -22,7 +23,7 @@ SPDX-License-Identifier: EUPL-1.2+
         >
           {{ title }}
         </component>
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center justify-end gap-3 shrink-0">
           <button
             v-if="tileSlug"
             class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
@@ -65,12 +66,14 @@ SPDX-License-Identifier: EUPL-1.2+
             :tile-title="title"
           />
           <button
-            v-if="tileSlug && embeddable && !embedView"
-            ref="viewToggle"
+            v-if="tileSlug && embeddable"
             class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
+            :class="{ 'shadow-info': embedView, 'cursor-default': embedView && !hasDetails }"
             :style="{ color: brandingStore.primaryColor }"
             :aria-label="currentLocale === 'en' ? 'Embed tile' : 'Kachel einbetten'"
-            @click="setView('embed')"
+            :aria-pressed="embedView"
+            :aria-disabled="embedView && !hasDetails"
+            @click="toggleEmbedView"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -89,29 +92,6 @@ SPDX-License-Identifier: EUPL-1.2+
             </svg>
           </button>
           <button
-            v-if="embedView && hasDetails"
-            ref="viewToggle"
-            class="h-9 w-9 rounded-full flex items-center justify-center shrink-0 hover:shadow-info transition-shadow duration-200"
-            :style="{ color: brandingStore.primaryColor }"
-            :aria-label="currentLocale === 'en' ? 'Show details' : 'Details anzeigen'"
-            @click="setView('info')"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3v18M3 12h18" />
-            </svg>
-          </button>
-          <button
-            ref="closeButton"
             class="h-9 rounded-full flex justify-center shrink-0 hover:shadow-info-close transition-shadow duration-200"
             :aria-label="currentLocale === 'en' ? 'Close overlay' : 'Overlay schließen'"
             @click="$emit('close')"
@@ -220,7 +200,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useLocale } from '../../../composables/useLocale';
 import { useBrandingStore } from '../../../stores/branding';
 import { blockHasVisibleContent, buildVisibleJumpMarks } from '../../../utils/jumpMarks';
@@ -255,8 +235,6 @@ defineEmits(['close']);
 const { currentLocale } = useLocale();
 
 const exportDialogOpen = ref(false);
-const closeButton = ref(null);
-const viewToggle = ref(null);
 // Only the standalone tile page uses h1; there the header spans the page, so its content sits in the page container.
 const standalone = computed(() => props.headingLevel === 'h1');
 const embedView = computed(() => props.embeddable && overlayStore.view === 'embed');
@@ -264,10 +242,10 @@ const embedView = computed(() => props.embeddable && overlayStore.view === 'embe
 // Mirrors what Content.vue renders: visible background blocks or indicators.
 const hasDetails = computed(() => (props.tile?.background_blocks || []).some(blockHasVisibleContent) || props.tile?.metrics?.length > 0);
 
-// The clicked toggle is swapped for the other one; move focus to it so keyboard users stay in place.
-function setView(view) {
-    overlayStore.view = view;
-    nextTick(() => (viewToggle.value || closeButton.value)?.focus());
+// Without detail content there is no info view to return to, so the embed view stays.
+function toggleEmbedView() {
+    if (!embedView.value) overlayStore.view = 'embed';
+    else if (hasDetails.value) overlayStore.view = 'info';
 }
 
 const title = computed(() => {

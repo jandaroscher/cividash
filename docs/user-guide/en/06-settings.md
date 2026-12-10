@@ -343,6 +343,8 @@ Only admin accounts see the **User Management** menu entry (in the "System" grou
 
 The overview shows each account with email address, name, assigned dashboards, and active status.
 
+Use the filter icon to narrow the list by role, dashboard access, active status and **Two-factor authentication set up**. With the last filter set to “No”, the list shows every account that has not set up two-factor authentication yet.
+
 <!-- Screenshot: User Management — table overview with admin and editor accounts -->
 ![User Management: overview](../assets/screenshots/en/07-user-management.png)
 
@@ -373,4 +375,4 @@ The row action **Delete** (with a confirmation prompt) permanently removes a use
 
 #### 6.2.1.5 Reset Two-Factor Authentication
 
-If a user has lost both the authenticator app and the recovery codes, choose the row action **Reset two-factor authentication** in the overview and confirm. The action appears only for accounts with two-factor authentication set up. The user then signs in with the password only and sets up two-factor authentication again in the profile. If one of their dashboards requires it, the admin panel asks for the setup right after sign-in.
+If a user has lost both the authenticator app and the recovery codes, choose the row action **Reset two-factor authentication** in the overview, or open the user and choose **Reset two-factor authentication** at the top right. Then confirm. The action appears only for accounts with two-factor authentication set up. The user then signs in with the password only and sets up two-factor authentication again in the profile. If one of their dashboards requires it, the admin panel asks for the setup right after sign-in.

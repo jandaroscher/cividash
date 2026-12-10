@@ -89,6 +89,16 @@ describe('TileCard indicators', () => {
         expect(visibleArrow(wrapper)).toBeNull();
     });
 
+    it('keeps the space of the trend line in the first period so the tile height does not jump', async () => {
+        const wrapper = await mountTile(metric({ 2022: 1200, 2023: 1500 }));
+        const trendLine = () => wrapper.findAll('p').find((p) => p.text().includes('Veränderung zum Vorjahr'));
+        expect(trendLine().classes()).not.toContain('invisible');
+
+        await selectPeriod(wrapper, '2022');
+
+        expect(trendLine().classes()).toContain('invisible');
+    });
+
     it('shows a dash for a period without a value', async () => {
         const wrapper = await mountTile(metric({ 2023: 1500 }), metric({ 2022: 7 }, { metric_key: 'trees' }));
 

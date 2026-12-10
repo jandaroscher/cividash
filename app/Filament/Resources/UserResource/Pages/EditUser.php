@@ -21,6 +21,8 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            UserResource::resetTwoFactorAuthenticationAction(),
+
             DeleteAction::make()
                 ->before(function (DeleteAction $action) {
                     if ($this->record->is_admin && ! User::where('is_admin', true)->where('is_active', true)->where('id', '!=', $this->record->id)->exists()) {
