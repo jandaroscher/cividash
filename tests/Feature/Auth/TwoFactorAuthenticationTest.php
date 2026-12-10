@@ -9,6 +9,7 @@ namespace Tests\Feature\Auth;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\Tenancy\EditTenantProfile;
+use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\Tenant;
 use App\Models\User;
@@ -260,6 +261,56 @@ class TwoFactorAuthenticationTest extends TestCase
 
         Livewire::test(ListUsers::class)
             ->assertTableActionHidden('resetTwoFactorAuthentication', $user);
+    }
+
+    public function test_admin_can_reset_a_users_two_factor_on_the_edit_page(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->editorIn($tenant);
+        $this->enableTwoFactor($user);
+
+        $this->actingAs(User::factory()->admin()->create());
+        $this->setTenantContext($tenant);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertActionVisible('resetTwoFactorAuthentication')
+            ->callAction('resetTwoFactorAuthentication')
+            ->assertHasNoActionErrors();
+
+        $user->refresh();
+        $this->assertNull($user->getAppAuthenticationSecret());
+        $this->assertNull($user->getAppAuthenticationRecoveryCodes());
+    }
+
+    public function test_edit_page_hides_the_reset_for_users_without_two_factor(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->editorIn($tenant);
+
+        $this->actingAs(User::factory()->admin()->create());
+        $this->setTenantContext($tenant);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertActionHidden('resetTwoFactorAuthentication');
+    }
+
+    public function test_admin_can_filter_users_by_two_factor_set_up(): void
+    {
+        $tenant = $this->createTenant();
+        $withTwoFactor = $this->editorIn($tenant);
+        $this->enableTwoFactor($withTwoFactor);
+        $withoutTwoFactor = $this->editorIn($tenant);
+
+        $this->actingAs(User::factory()->admin()->create());
+        $this->setTenantContext($tenant);
+
+        Livewire::test(ListUsers::class)
+            ->filterTable('two_factor_authentication', true)
+            ->assertCanSeeTableRecords([$withTwoFactor])
+            ->assertCanNotSeeTableRecords([$withoutTwoFactor])
+            ->filterTable('two_factor_authentication', false)
+            ->assertCanSeeTableRecords([$withoutTwoFactor])
+            ->assertCanNotSeeTableRecords([$withTwoFactor]);
     }
 
     public function test_admin_can_require_two_factor_for_a_dashboard(): void

@@ -278,25 +278,16 @@ class UserResource extends Resource
 
                 TernaryFilter::make('is_active')
                     ->label(__('filament.resources.user.fields.is_active')),
+
+                TernaryFilter::make('two_factor_authentication')
+                    ->label(__('filament.resources.user.fields.two_factor_authentication'))
+                    ->nullable()
+                    ->attribute('app_authentication_secret'),
             ])
             ->recordActions([
                 EditAction::make(),
 
-                Action::make('resetTwoFactorAuthentication')
-                    ->label(__('filament.resources.user.actions.reset_two_factor_authentication'))
-                    ->icon('heroicon-o-shield-exclamation')
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->modalDescription(__('filament.resources.user.messages.reset_two_factor_authentication_confirm'))
-                    ->visible(fn (User $record): bool => $record->hasTwoFactorAuthentication())
-                    ->action(function (User $record): void {
-                        $record->resetTwoFactorAuthentication();
-
-                        Notification::make()
-                            ->title(__('filament.resources.user.messages.two_factor_authentication_reset'))
-                            ->success()
-                            ->send();
-                    }),
+                static::resetTwoFactorAuthenticationAction(),
 
                 DeleteAction::make()
                     ->before(function (DeleteAction $action, User $record) {
@@ -336,6 +327,25 @@ class UserResource extends Resource
                         }),
                 ]),
             ]);
+    }
+
+    public static function resetTwoFactorAuthenticationAction(): Action
+    {
+        return Action::make('resetTwoFactorAuthentication')
+            ->label(__('filament.resources.user.actions.reset_two_factor_authentication'))
+            ->icon('heroicon-o-shield-exclamation')
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalDescription(__('filament.resources.user.messages.reset_two_factor_authentication_confirm'))
+            ->visible(fn (User $record): bool => $record->hasTwoFactorAuthentication())
+            ->action(function (User $record): void {
+                $record->resetTwoFactorAuthentication();
+
+                Notification::make()
+                    ->title(__('filament.resources.user.messages.two_factor_authentication_reset'))
+                    ->success()
+                    ->send();
+            });
     }
 
     public static function getPages(): array

@@ -637,6 +637,7 @@ return [
                 'role' => 'Rolle',
                 'dashboard_access' => 'Dashboard-Zugriff',
                 'dashboard_assignments' => 'Dashboard-Freigaben',
+                'two_factor_authentication' => 'Zwei-Faktor-Anmeldung eingerichtet',
             ],
             'actions' => [
                 'activate' => 'Aktivieren',
