@@ -28,7 +28,9 @@ return [
         'upload' => 'Upload',
         'uploaded' => '{1} File uploaded|[2,*] :count files uploaded',
         'drop_files' => 'Drop files here',
-        'drop_files_hint' => 'To upload them into the open folder',
+        'drop_files_hint' => 'To upload them into the media library',
+        'drop_files_hint_folder' => 'To upload them into the open folder',
+        'drop_failed' => 'The upload could not be opened. Please use the Upload button.',
         'uploaded_by' => 'Uploaded By',
         'in_use' => 'This file is still in use and cannot be deleted. Remove it from the listed content first.',
         'usage_types' => [

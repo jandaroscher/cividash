@@ -15,7 +15,7 @@ use Livewire\Attributes\Url;
 /**
  * Without a title, the file name becomes the title in the default content language.
  * Opened from a folder of the library, the new file goes into that folder by default.
- * The page is no longer in the library's header, but other places still link to it.
+ * The library's header no longer links here; the page stays for direct links and the E2E upload helper.
  */
 class CreateMedia extends CuratorCreateMedia
 {

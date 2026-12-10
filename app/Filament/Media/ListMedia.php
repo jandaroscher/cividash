@@ -87,7 +87,7 @@ class ListMedia extends CuratorListMedia
     public function content(Schema $schema): Schema
     {
         return $schema->components(collect(parent::content($schema)->getComponents())
-            ->flatMap(fn ($component): array => $component instanceof EmbeddedTable ? [View::make('filament.media.drop-overlay'), $this->folderBrowser(), $component] : [$component])
+            ->flatMap(fn ($component): array => $component instanceof EmbeddedTable ? [View::make('filament.media.drop-overlay')->viewData(fn (): array => ['inFolder' => $this->currentFolder() !== null]), $this->folderBrowser(), $component] : [$component])
             ->all());
     }
 
@@ -100,6 +100,7 @@ class ListMedia extends CuratorListMedia
             ...array_filter(array_map(fn ($action) => match (true) {
                 $action instanceof MultiUploadAction => MultiUploadIntoFolderAction::make()
                     ->label(__('filament.media.upload'))
+                    ->modalHeading(__('filament.media.upload'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->color('primary')
                     ->fillForm(['folder_id' => $folderId]),
