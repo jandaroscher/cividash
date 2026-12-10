@@ -95,7 +95,7 @@ SPDX-License-Identifier: EUPL-1.2+
                   <span
                     v-if="format === option.value"
                     class="w-2.5 h-2.5 rounded-full"
-                    :style="{ backgroundColor: brandingStore.primaryColor }"
+                    :style="{ backgroundColor: markColor }"
                   />
                 </span>
                 <span>{{ labels[option.label] }}</span>
@@ -433,15 +433,22 @@ const inverseColor = computed(() =>
 // Follows the text colour, so the outline stays visible on dark card backgrounds.
 const UNCHECKED_BORDER = 'var(--text-primary-color, #191919)';
 
+// A primary colour equal to the card background would hide the selected marks, so they fall back to the text colour.
+const markColor = computed(() => {
+    const primary = (brandingStore.primaryColor || '').toLowerCase();
+    const surface = (brandingStore.cardBackgroundColor || '#ffffff').toLowerCase();
+    return primary && primary !== surface ? brandingStore.primaryColor : UNCHECKED_BORDER;
+});
+
 function checkboxStyle(group) {
     const active = isGroupFullySelected(group) || isGroupPartiallySelected(group);
     return active
-        ? { backgroundColor: brandingStore.primaryColor, borderColor: brandingStore.primaryColor }
+        ? { backgroundColor: markColor.value, borderColor: markColor.value }
         : { backgroundColor: 'transparent', borderColor: UNCHECKED_BORDER };
 }
 
 function radioStyle(value) {
-    return { borderColor: format.value === value ? brandingStore.primaryColor : UNCHECKED_BORDER };
+    return { borderColor: format.value === value ? markColor.value : UNCHECKED_BORDER };
 }
 
 function toggleGroup(group, enabled) {
