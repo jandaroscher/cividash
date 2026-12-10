@@ -6,6 +6,9 @@
 
 namespace Tests\Feature;
 
+use Aws\CommandInterface;
+use Aws\MockHandler;
+use Aws\Result;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -43,6 +46,43 @@ class PublicMediaTest extends TestCase
 
     public function test_s3_media_urls_point_to_the_object_key_without_a_filesystem_path(): void
     {
+        $disk = Storage::build(array_merge($this->s3PublicDiskConfig(), [
+            'url' => 'https://dashboard.example.org/storage',
+        ]));
+
+        $this->assertSame('https://dashboard.example.org/storage/tiles/icon.svg', $disk->url('tiles/icon.svg'));
+    }
+
+    public function test_s3_uploads_do_not_request_a_public_acl(): void
+    {
+        $requests = [];
+        $handler = new MockHandler;
+        $record = function (CommandInterface $command) use (&$requests) {
+            $requests[] = $command;
+
+            return new Result([]);
+        };
+        $handler->append($record, $record, $record, $record);
+        $disk = Storage::build(array_merge($this->s3PublicDiskConfig(), ['handler' => $handler]));
+
+        $this->assertTrue($disk->put('tiles/icon.json', '{}', 'public'));
+        $this->assertTrue($disk->move('tiles/icon.json', 'tiles/renamed.json'));
+
+        // Buckets with ACLs disabled or public access blocked (the AWS default) reject
+        // public-read, so the upload would fail; media is served by the app instead.
+        // Moves must not need s3:GetObjectAcl, which such buckets may not grant.
+        $writes = array_values(array_filter(
+            $requests,
+            fn (CommandInterface $command) => in_array($command->getName(), ['PutObject', 'CopyObject', 'GetObjectAcl'], true),
+        ));
+        $this->assertSame(['PutObject', 'CopyObject'], array_map(fn ($command) => $command->getName(), $writes));
+        $this->assertSame('bucket-owner-full-control', $writes[0]['ACL']);
+        $this->assertSame('bucket-owner-full-control', $writes[1]['ACL']);
+    }
+
+    /** The public disk as configured with PUBLIC_DISK_DRIVER=s3, with dummy credentials. */
+    private function s3PublicDiskConfig(): array
+    {
         $previous = [$_SERVER['PUBLIC_DISK_DRIVER'] ?? null, $_ENV['PUBLIC_DISK_DRIVER'] ?? null];
         $_SERVER['PUBLIC_DISK_DRIVER'] = $_ENV['PUBLIC_DISK_DRIVER'] = 's3';
         try {
@@ -61,12 +101,9 @@ class PublicMediaTest extends TestCase
             }
         }
 
-        $disk = Storage::build(array_merge($config, [
+        return array_merge($config, [
             'key' => 'key', 'secret' => 'secret', 'region' => 'us-east-1', 'bucket' => 'media',
-            'url' => 'https://dashboard.example.org/storage',
-        ]));
-
-        $this->assertSame('https://dashboard.example.org/storage/tiles/icon.svg', $disk->url('tiles/icon.svg'));
+        ]);
     }
 
     public function test_does_not_leave_the_public_disk(): void
