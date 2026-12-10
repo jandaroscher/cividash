@@ -44,7 +44,7 @@ The header menu is managed on the **Site Settings** page, in the **Header → Na
 
 Items can be reordered via the drag handle (**Move**); the order in the form matches the order in the frontend header.
 
-<!-- Screenshot: Site Settings — Header section with one navigation item of type External Link -->
+<!-- Screenshot: Site Settings — Header section with one navigation item of type Page -->
 ![Navigation: header navigation item](../assets/screenshots/en/06-navigation.png)
 
 **Effect in the frontend:** Navigation items appear in this order in the main header of the public dashboard; submenu items appear as a dropdown below their parent item.
@@ -350,7 +350,7 @@ Use the filter icon to narrow the list by role, dashboard access, active status 
 
 #### 6.2.1.2 Create a New User
 
-When creating an account, the **Role** field determines whether it is an **Admin** or an **Editor**. For role **Editor**, the required **Dashboard Assignments** field is additionally shown — a multi-select of the dashboards this account gets access to.
+When creating an account, the **Role** field determines whether it is an **Administrator** or an **Editor**. For role **Editor**, the required **Dashboard Assignments** field is additionally shown — a multi-select of the dashboards this account gets access to.
 
 <!-- Screenshot: "Create User" form — Role & Dashboard Access section with role Editor -->
 ![User form: role and dashboard assignments](../assets/screenshots/en/07-user-role-form.png)

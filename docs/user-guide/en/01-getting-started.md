@@ -50,10 +50,10 @@ Above the group list sits the **Overview** entry — the admin panel's home scre
 
 | Group | Contains | Access |
 |-------|----------|--------|
-| **Content** | Pages, Tiles | All |
+| **Content** | Pages, Tiles, Media Library | All |
 | **Data** | Time periods | All |
 | **Categories** | Category groups, Categories | All |
-| **Settings** | Site settings, Theme, Dashboard configuration, API keys, Data import | Admin only |
+| **Settings** | Site Settings, Theme, Themes, Dashboard Configuration, API Keys, Data Import, Visitor Statistics | Admin only |
 | **System** | User management | Admin only |
 
 Areas that require an admin role are not visible to editor accounts (see [Chapter 7, Roles and Permissions](07-roles-and-permissions.md)).
@@ -107,7 +107,7 @@ There is no cross-area global search. Instead, each overview table — such as t
 
 The own profile is reachable via the **profile menu** at the top right of the header (entry **Profile**). The page is divided into three sections.
 
-<!-- Screenshot: Profile page with the "Profile information" and "Change password" sections -->
+<!-- Screenshot: Profile page with the "Profile information", "Change password" and "Two-factor authentication" sections -->
 ![Edit profile](../assets/screenshots/en/01-edit-profile.png)
 
 **Profile information:**
@@ -162,9 +162,9 @@ The term "language" has two distinct meanings in the admin panel. Both are set i
 
 ### Interface language
 
-The interface language (menus, buttons, labels) can be switched at any time via the **language switcher** at the top right of the header — clicking the abbreviation (**DE**/**EN**) opens the selection.
+The interface language (menus, buttons, labels) can be switched at any time via the **language switcher** at the top right of the header — clicking the translate icon opens the **German**/**English** selection.
 
-<!-- Screenshot: Language switcher in the header with the DE/EN selection open -->
+<!-- Screenshot: Language switcher in the header with the language selection open -->
 ![Switch language](../assets/screenshots/en/01-switch-language.png)
 
 The selection is also saved as the **backend language** in the profile (see [Chapter 1.4, Edit Profile](01-getting-started.md#14-edit-profile-name-avatar-language-password)) and is thus retained at the next sign-in.
