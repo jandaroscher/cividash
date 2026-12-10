@@ -102,6 +102,33 @@ class MediaListTest extends TestCase
             ->assertSet('tableSort', 'created_at:desc');
     }
 
+    public function test_sorting_by_name_follows_the_name_shown_on_each_file(): void
+    {
+        app()->setLocale('de');
+        $named = function (string $name, array $title): Media {
+            $media = $this->media("uploads/{$name}.png");
+            $media->forceFill(['name' => $name])->replaceTranslations('title', $title)->saveQuietly();
+
+            return $media;
+        };
+        // Shown as "Apfel", though its file name sorts last
+        $apple = $named('zz-upload', ['de' => 'Apfel']);
+        // No German title, so the English one is shown
+        $birch = $named('aa-upload', ['en' => 'Birke']);
+        // No title, so the file name is shown, in any letter case
+        $cherry = $named('Cherry', []);
+        $damson = $named('damson', ['de' => '']);
+
+        foreach (['list', 'grid'] as $layout) {
+            Livewire::test(ListMedia::class)
+                ->set('layoutView', $layout)
+                ->call('sortTable', 'name', 'asc')
+                ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson], inOrder: true)
+                ->call('sortTable', 'name', 'desc')
+                ->assertCanSeeTableRecords([$damson, $cherry, $birch, $apple], inOrder: true);
+        }
+    }
+
     public function test_a_file_url_is_absolute_on_the_host_the_editor_signed_in_through(): void
     {
         $media = $this->media('uploads/logo.svg');

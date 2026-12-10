@@ -48,9 +48,38 @@ class MediaTable extends CuratorMediaTable
     {
         // The stored name is a generated file name, which says little next to a document icon;
         // the grid shows the title, so the list does too, with the file name beneath it
-        return array_map(fn (Column $column): Column => $column instanceof TextColumn && $column->getName() === 'name'
-            ? $column->getStateUsing(fn (Media $record): string => $record->pretty_name)
+        return array_map(fn (Column $column): Column => static::isNameColumn($column)
+            ? static::sortByShownName($column)->getStateUsing(fn (Media $record): string => $record->pretty_name)
                 ->description(fn (Media $record): ?string => filled($record->title) ? "{$record->name}.{$record->ext}" : null)
             : $column, parent::getDefaultTableColumns());
+    }
+
+    public static function getDefaultGridTableColumns(): array
+    {
+        return array_map(fn (object $column): object => static::isNameColumn($column)
+            ? static::sortByShownName($column)
+            : $column, parent::getDefaultGridTableColumns());
+    }
+
+    private static function isNameColumn(object $column): bool
+    {
+        return $column instanceof TextColumn && $column->getName() === 'name';
+    }
+
+    /**
+     * Sorts by the name each file shows (pretty_name): its title in the current language, else
+     * in the fallback language, else its file name; the stored name alone is often generated.
+     */
+    private static function sortByShownName(TextColumn $column): TextColumn
+    {
+        return $column->sortable(query: function (Builder $query, string $direction): Builder {
+            $grammar = $query->getGrammar();
+            $titles = array_map(
+                fn (string $locale): string => 'nullif('.$grammar->wrap("title->{$locale}").", '')",
+                array_unique([app()->getLocale(), config('app.fallback_locale')]),
+            );
+
+            return $query->orderByRaw('lower(coalesce('.implode(', ', $titles).', '.$grammar->wrap('name').')) '.($direction === 'desc' ? 'desc' : 'asc'));
+        });
     }
 }
