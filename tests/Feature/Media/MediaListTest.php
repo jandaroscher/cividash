@@ -102,6 +102,44 @@ class MediaListTest extends TestCase
             ->assertSet('tableSort', 'created_at:desc');
     }
 
+    public function test_sorting_by_name_follows_the_name_shown_on_each_file(): void
+    {
+        app()->setLocale('de');
+        $named = function (string $name, array $title): Media {
+            $media = $this->media("uploads/{$name}.png");
+            $media->forceFill(['name' => $name])->replaceTranslations('title', $title)->saveQuietly();
+
+            return $media;
+        };
+        // Shown as "Apfel", though its file name sorts last
+        $apple = $named('zz-upload', ['de' => 'Apfel']);
+        // No German title, so the English one is shown
+        $birch = $named('aa-upload', ['en' => 'Birke']);
+        // No title, so the file name is shown, in any letter case
+        $cherry = $named('Cherry', []);
+        $damson = $named('damson', ['de' => '']);
+        // An empty German title falls back to the English one, which the file name sorts before
+        $oak = $named('a-oak', ['de' => '', 'en' => 'Eiche']);
+        $this->assertSame('Eiche', $oak->fresh()->pretty_name);
+
+        foreach (['list', 'grid'] as $layout) {
+            Livewire::test(ListMedia::class)
+                ->set('layoutView', $layout)
+                ->call('sortTable', 'name', 'asc')
+                ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson, $oak], inOrder: true)
+                ->call('sortTable', 'name', 'desc')
+                ->assertCanSeeTableRecords([$oak, $damson, $cherry, $birch, $apple], inOrder: true);
+        }
+
+        // The library shows texts in the default content language whatever the interface
+        // language is, so an English interface still sorts "Apfel" before "Birke"
+        $apple->replaceTranslations('title', ['de' => 'Apfel', 'en' => 'Zucchini'])->saveQuietly();
+        app()->setLocale('en');
+        Livewire::test(ListMedia::class)
+            ->call('sortTable', 'name', 'asc')
+            ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson, $oak], inOrder: true);
+    }
+
     public function test_a_file_url_is_absolute_on_the_host_the_editor_signed_in_through(): void
     {
         $media = $this->media('uploads/logo.svg');

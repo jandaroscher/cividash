@@ -48,9 +48,45 @@ class MediaTable extends CuratorMediaTable
     {
         // The stored name is a generated file name, which says little next to a document icon;
         // the grid shows the title, so the list does too, with the file name beneath it
-        return array_map(fn (Column $column): Column => $column instanceof TextColumn && $column->getName() === 'name'
-            ? $column->getStateUsing(fn (Media $record): string => $record->pretty_name)
+        return array_map(fn (Column $column): Column => self::isNameColumn($column)
+            ? self::sortByShownName($column)->getStateUsing(fn (Media $record): string => $record->pretty_name)
                 ->description(fn (Media $record): ?string => filled($record->title) ? "{$record->name}.{$record->ext}" : null)
             : $column, parent::getDefaultTableColumns());
+    }
+
+    public static function getDefaultGridTableColumns(): array
+    {
+        return array_map(fn (object $column): object => self::isNameColumn($column)
+            ? self::sortByShownName($column)
+            : $column, parent::getDefaultGridTableColumns());
+    }
+
+    private static function isNameColumn(object $column): bool
+    {
+        return $column instanceof TextColumn && $column->getName() === 'name';
+    }
+
+    /**
+     * Sorts by the name each file shows (pretty_name): its title in the language the library
+     * reads texts in (Media::getLocale(), not the interface language), else in the fallback
+     * language, else its file name; the stored name alone is often generated.
+     */
+    private static function sortByShownName(TextColumn $column): TextColumn
+    {
+        return $column->sortable(query: function (Builder $query, string $direction): Builder {
+            $grammar = $query->getGrammar();
+            $direction = $direction === 'desc' ? 'desc' : 'asc';
+            // Only known locales reach the raw SQL
+            $locales = array_intersect(
+                array_unique([(new Media)->getLocale(), config('app.fallback_locale')]),
+                config('app.available_locales'),
+            );
+            $titles = array_map(fn (string $locale): string => 'nullif(trim('.$grammar->wrap("title->{$locale}")."), '')", $locales);
+
+            return $query
+                ->orderByRaw('lower(coalesce('.implode(', ', [...$titles, $grammar->wrap('name')]).")) {$direction}")
+                // Files with the same name keep one order across pages
+                ->orderBy($query->getModel()->getQualifiedKeyName(), $direction);
+        });
     }
 }
