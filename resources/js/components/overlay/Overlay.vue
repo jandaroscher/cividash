@@ -163,14 +163,21 @@ function handleFocusTrap(e) {
     
     const firstElement = focusableElements[0];
     const lastElement = focusableElements[focusableElements.length - 1];
-    
+    const active = document.activeElement;
+    // A jump-mark target (tabindex="-1") can hold focus beyond the first or last tabbable element.
+    const position = (el) => active.compareDocumentPosition(el);
+    const nothingBefore = active === firstElement
+        || (position(firstElement) & Node.DOCUMENT_POSITION_FOLLOWING && !(position(firstElement) & Node.DOCUMENT_POSITION_CONTAINED_BY));
+    const nothingAfter = active === lastElement || position(lastElement) & Node.DOCUMENT_POSITION_PRECEDING;
+    const inside = sidebarContainer.value.contains(active);
+
     // If Shift+Tab is pressed on the first element, move focus to the last element
-    if (e.shiftKey && document.activeElement === firstElement) {
+    if (e.shiftKey && inside && nothingBefore) {
         e.preventDefault();
         lastElement.focus();
     }
     // If Tab is pressed on the last element, move focus to the first element
-    else if (!e.shiftKey && document.activeElement === lastElement) {
+    else if (!e.shiftKey && inside && nothingAfter) {
         e.preventDefault();
         firstElement.focus();
     }
@@ -193,6 +200,8 @@ onMounted(() => {
 function setupSmoothScroll() {
     // Handle anchor link clicks for smooth scrolling
     anchorClickHandler = (e) => {
+        // Jump marks in the header scroll and move focus themselves.
+        if (e.defaultPrevented) return;
         const anchor = e.target.closest('a[href^="#"]');
         if (anchor && anchor.getAttribute('href').startsWith('#')) {
             const targetId = anchor.getAttribute('href').substring(1);
@@ -206,6 +215,9 @@ function setupSmoothScroll() {
                     top: scrollTop,
                     behavior: 'smooth',
                 });
+                // Keyboard focus follows the view, so the next Tab continues at the target.
+                if (!targetElement.hasAttribute('tabindex')) targetElement.setAttribute('tabindex', '-1');
+                targetElement.focus({ preventScroll: true });
             }
         }
     };

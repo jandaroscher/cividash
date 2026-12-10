@@ -14,6 +14,7 @@ SPDX-License-Identifier: EUPL-1.2+
         <div
           v-if="block.sectionId"
           :id="block.sectionId"
+          tabindex="-1"
         >
           <component
             :is="getBlockComponent(block.type)"

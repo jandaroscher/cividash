@@ -22,7 +22,7 @@ SPDX-License-Identifier: EUPL-1.2+
         :style="surfaceStyle"
       >
         <div
-          class="py-6 border-b flex items-start justify-between gap-4"
+          class="py-6 border-b-2 flex items-start justify-between gap-4"
           :style="dividerStyle"
         >
           <div>
@@ -34,8 +34,8 @@ SPDX-License-Identifier: EUPL-1.2+
               {{ titleWithScope }}
             </h2>
             <p
-              class="mt-2 text-sm"
-              :style="textMutedStyle"
+              class="mt-2 text-theme-base"
+              :style="textPrimaryStyle"
             >
               {{ labels.description }}
             </p>
@@ -44,7 +44,7 @@ SPDX-License-Identifier: EUPL-1.2+
             ref="closeButton"
             type="button"
             class="shrink-0 hover:opacity-70 transition-opacity"
-            :style="textMutedStyle"
+            :style="textPrimaryStyle"
             :aria-label="labels.cancel"
             @click="close"
           >
@@ -69,7 +69,7 @@ SPDX-License-Identifier: EUPL-1.2+
         >
           <fieldset>
             <legend
-              class="text-sm font-semibold mb-2"
+              class="text-theme-base font-bold mb-2"
               :style="textPrimaryStyle"
             >
               {{ labels.format }}
@@ -78,7 +78,7 @@ SPDX-License-Identifier: EUPL-1.2+
               <label
                 v-for="option in formats"
                 :key="option.value"
-                class="flex items-center gap-2 cursor-pointer text-sm"
+                class="flex items-center gap-2 cursor-pointer text-theme-base"
                 :style="textPrimaryStyle"
               >
                 <input
@@ -88,14 +88,14 @@ SPDX-License-Identifier: EUPL-1.2+
                   class="sr-only"
                 >
                 <span
-                  class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0"
+                  class="choice-mark w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0"
                   :style="radioStyle(option.value)"
                   aria-hidden="true"
                 >
                   <span
                     v-if="format === option.value"
-                    class="w-2 h-2 rounded-full"
-                    :style="inverseBgStyle"
+                    class="w-2.5 h-2.5 rounded-full"
+                    :style="{ backgroundColor: markColor }"
                   />
                 </span>
                 <span>{{ labels[option.label] }}</span>
@@ -105,7 +105,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
           <fieldset>
             <legend
-              class="text-sm font-semibold mb-2"
+              class="text-theme-base font-bold mb-2"
               :style="textPrimaryStyle"
             >
               {{ labels.fields }}
@@ -114,7 +114,7 @@ SPDX-License-Identifier: EUPL-1.2+
               <label
                 v-for="group in fieldGroups"
                 :key="group.key"
-                class="flex items-center gap-2 text-sm cursor-pointer"
+                class="flex items-center gap-2 cursor-pointer text-theme-base"
                 :style="textPrimaryStyle"
               >
                 <input
@@ -124,7 +124,7 @@ SPDX-License-Identifier: EUPL-1.2+
                   @change="toggleGroup(group, $event.target.checked)"
                 >
                 <span
-                  class="w-5 h-5 border flex items-center justify-center shrink-0"
+                  class="choice-mark w-5 h-5 border-2 flex items-center justify-center shrink-0"
                   :style="checkboxStyle(group)"
                   aria-hidden="true"
                 >
@@ -135,7 +135,7 @@ SPDX-License-Identifier: EUPL-1.2+
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
-                    :stroke="inverseColor"
+                    :stroke="markIconColor"
                     stroke-width="3"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -149,7 +149,7 @@ SPDX-License-Identifier: EUPL-1.2+
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
-                    :stroke="inverseColor"
+                    :stroke="markIconColor"
                     stroke-width="3"
                     stroke-linecap="round"
                   >
@@ -168,7 +168,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
           <div
             v-if="localError"
-            class="text-sm"
+            class="text-theme-base"
             role="alert"
             :style="{ color: 'var(--color-accent, #E30613)' }"
           >
@@ -177,12 +177,12 @@ SPDX-License-Identifier: EUPL-1.2+
         </form>
 
         <div
-          class="py-6 border-t flex justify-end gap-3"
+          class="py-6 border-t-2 flex justify-end gap-3"
           :style="dividerStyle"
         >
           <button
             type="button"
-            class="px-4 py-2 text-sm font-semibold hover:opacity-70 transition-opacity"
+            class="px-4 py-2 text-theme-base font-bold hover:opacity-70 transition-opacity"
             :style="textPrimaryStyle"
             @click="close"
           >
@@ -192,7 +192,7 @@ SPDX-License-Identifier: EUPL-1.2+
             type="submit"
             :form="formId"
             :disabled="loading || selectedFields.length === 0"
-            class="px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            class="px-4 py-2 text-theme-base font-bold disabled:opacity-50"
             :style="{
               backgroundColor: brandingStore.primaryColor,
               color: inverseColor,
@@ -422,11 +422,6 @@ const textPrimaryStyle = computed(() => ({
     color: 'var(--text-primary-color, #000000)',
 }));
 
-const textMutedStyle = computed(() => ({
-    color: 'var(--text-primary-color, #000000)',
-    opacity: 0.7,
-}));
-
 const dividerStyle = computed(() => ({
     borderColor: 'var(--divider-color, #E5E7EB)',
 }));
@@ -435,21 +430,30 @@ const inverseColor = computed(() =>
     brandingStore.textInverseColor || 'var(--text-inverse-color, #FFFFFF)'
 );
 
-const inverseBgStyle = computed(() => ({
-    backgroundColor: brandingStore.textInverseColor || 'var(--text-inverse-color, #FFFFFF)',
-}));
+// Follows the text colour, so the outline stays visible on dark card backgrounds.
+const UNCHECKED_BORDER = 'var(--text-primary-color, #191919)';
+
+// A primary colour equal to the card background would hide the selected marks, so they fall back to the text colour.
+const markColor = computed(() => {
+    const primary = (brandingStore.primaryColor || '').toLowerCase();
+    const surface = (brandingStore.cardBackgroundColor || '#ffffff').toLowerCase();
+    return primary && primary !== surface ? brandingStore.primaryColor : UNCHECKED_BORDER;
+});
+
+// On the text-coloured fallback the inverse colour may be dark, so the tick takes the card colour instead.
+const markIconColor = computed(() =>
+    markColor.value === UNCHECKED_BORDER ? surfaceStyle.value.backgroundColor : inverseColor.value
+);
 
 function checkboxStyle(group) {
     const active = isGroupFullySelected(group) || isGroupPartiallySelected(group);
     return active
-        ? { backgroundColor: brandingStore.primaryColor, borderColor: brandingStore.primaryColor }
-        : { backgroundColor: 'transparent', borderColor: 'var(--border-color, #D1D5DB)' };
+        ? { backgroundColor: markColor.value, borderColor: markColor.value }
+        : { backgroundColor: 'transparent', borderColor: UNCHECKED_BORDER };
 }
 
 function radioStyle(value) {
-    return format.value === value
-        ? { backgroundColor: brandingStore.primaryColor, borderColor: brandingStore.primaryColor }
-        : { backgroundColor: 'transparent', borderColor: 'var(--border-color, #D1D5DB)' };
+    return { borderColor: format.value === value ? markColor.value : UNCHECKED_BORDER };
 }
 
 function toggleGroup(group, enabled) {
@@ -500,3 +504,13 @@ async function submit() {
     }
 }
 </script>
+
+<style scoped>
+/* The native inputs are visually hidden, so the drawn mark shows the keyboard focus. */
+input:focus-visible + .choice-mark {
+    /* The browser's own focus ring (blue in Chrome and Safari); the second line is ignored where unsupported. */
+    outline: auto 1px;
+    outline: -webkit-focus-ring-color auto 1px;
+    outline-offset: 2px;
+}
+</style>
