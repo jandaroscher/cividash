@@ -127,7 +127,8 @@ export async function upload(
   if (meta.copyright) await page.getByLabel('Copyright').fill(meta.copyright);
   await page.getByRole('button', { name: 'Erstellen', exact: true }).click();
   await page.waitForURL(/\/media\/\d+\/edit/);
-  const stored = await page.getByText(/^\/storage\/media\/\d+\/.+/).first().innerText();
+  // The details show the full URL of the file, host included
+  const stored = await page.getByText(/^(https?:\/\/[^/]+)?\/storage\/media\/\d+\/.+/).first().innerText();
 
   return { url: page.url(), id: page.url().match(/\/media\/(\d+)\/edit/)![1], file: stored.split('/').pop()! };
 }

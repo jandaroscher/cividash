@@ -46,10 +46,10 @@ test.describe('Media library', () => {
     const title = `Abendstimmung am See ${name}`;
     const panel = await login(page, fixtures);
 
-    // Upload: the file lands in the dashboard's own folder
+    // Upload: the file keeps its name and lands in the dashboard's own folder
     const media = await upload(page, panel, image(name));
-    expect(media.file).not.toContain(name);
-    await expect(page.getByText(new RegExp(`^/storage/media/${fixtures.defaultTenant}/`))).toBeVisible();
+    expect(media.file).toBe(`${name}.png`);
+    await expect(page.getByText(new RegExp(`^(https?://[^/]+)?/storage/media/${fixtures.defaultTenant}/`))).toBeVisible();
     await expect(page.getByText('Wird nirgends verwendet.')).toBeVisible();
 
     // Search finds it in the library
@@ -59,13 +59,15 @@ test.describe('Media library', () => {
 
     // Describe it once in the library
     await page.goto(media.url);
-    // German first, then English; the empty English field points to the German text
-    await page.getByLabel('Alternativer Text').first().fill('Ein See im Abendlicht');
-    await page.getByLabel('Titel', { exact: true }).first().fill(title);
-    await page.getByRole('tab', { name: 'EN', exact: true }).click();
-    await expect(page.getByText('Leer – es wird der Text aus DE verwendet.').first()).toBeVisible();
-    await page.getByLabel('Alternativer Text').last().fill('A lake in the evening light');
+    // German first, then English through the header language switch; an empty English field points to the German text
+    const language = page.locator('select#activeLocale');
+    await expect(language).toHaveValue('de');
+    await page.getByLabel('Alternativer Text').fill('Ein See im Abendlicht');
+    await page.getByLabel('Titel', { exact: true }).fill(title);
     await page.getByLabel('Copyright').fill('© Stadtwerke');
+    await language.selectOption('en');
+    await expect(page.getByText('Leer – es wird der Text aus DE verwendet.').first()).toBeVisible();
+    await page.getByLabel('Alternativer Text').fill('A lake in the evening light');
     await page.getByRole('button', { name: 'Speichern', exact: true }).first().click();
     await expect(page.getByText('Gespeichert')).toBeVisible();
 
@@ -90,10 +92,12 @@ test.describe('Media library', () => {
     await page.goto(media.url);
     await expect(page.getByRole('link', { name: `Seite: Seeblick ${name}` })).toBeVisible();
 
-    // Both languages were saved
-    await page.getByRole('tab', { name: 'EN', exact: true }).click();
-    await expect(page.getByLabel('Alternativer Text').last()).toHaveValue('A lake in the evening light');
-    await expect(page.getByLabel('Alternativer Text').first()).toHaveValue('Ein See im Abendlicht');
+    // Both languages were saved, each shown behind the language switch
+    await expect(page.getByLabel('Alternativer Text')).toHaveValue('Ein See im Abendlicht');
+    await expect(page.getByLabel('Copyright')).toHaveValue('© Stadtwerke');
+    await page.locator('select#activeLocale').selectOption('en');
+    await expect(page.getByLabel('Alternativer Text')).toHaveValue('A lake in the evening light');
+    await expect(page.getByLabel('Copyright')).toHaveValue('');
   });
 
   test('an image in use cannot be deleted, an unused one can', async ({ page }) => {
