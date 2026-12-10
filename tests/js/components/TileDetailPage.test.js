@@ -7,6 +7,7 @@ import { shallowMount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createHead } from '@unhead/vue/client';
 import TileDetailPage from '@/components/pages/TileDetailPage.vue';
+import TileCard from '@/components/TileCard.vue';
 import { useTilesStore } from '@/stores/tiles';
 
 const mockRoute = {
@@ -92,6 +93,19 @@ describe('TileDetailPage', () => {
 
         expect(wrapper.find('.overlay-header-stub').exists()).toBe(true);
         expect(wrapper.find('.overlay-content-stub').exists()).toBe(true);
+    });
+
+    it('shows the tile itself in its page layout above the background content', async () => {
+        const tile = { id: 1, slug: 'test-tile', title: { de: 'Test' } };
+        const wrapper = createWrapper(tile);
+
+        await vi.dynamicImportSettled();
+        await wrapper.vm.$nextTick();
+        await wrapper.vm.$nextTick();
+
+        const card = wrapper.findComponent(TileCard);
+        expect(card.exists()).toBe(true);
+        expect(card.props()).toMatchObject({ tile, detail: true });
     });
 
     it('renders NotFound when tile is not found (404)', async () => {

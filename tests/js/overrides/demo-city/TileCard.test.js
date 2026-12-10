@@ -142,6 +142,13 @@ describe('Demo City TileCard override', () => {
         expect(card.element.firstElementChild).toBe(wrapper.find('.demo-city-title-bar').element);
     });
 
+    it('keeps the tile page layout of the base TileCard', () => {
+        const wrapper = createWrapper(createTile(), { detail: true });
+
+        expect(wrapper.find('button[aria-label="Info"]').exists()).toBe(false);
+        expect(wrapper.find('.tile-waterfall-item').exists()).toBe(false);
+    });
+
     it('still renders the subheader and indicators through the base TileCard', async () => {
         const tile = createTile({
             description: { de: 'Eine kurze Beschreibung.' },

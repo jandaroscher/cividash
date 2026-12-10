@@ -7,11 +7,13 @@ SPDX-License-Identifier: EUPL-1.2+
 <template>
   <div
     v-show="shouldShow"
-    class="tile-waterfall-item block hyphens-auto"
-    :class="{ 'pb-5 md:pb-10': !isIframe }"
+    class="block hyphens-auto"
+    :class="{ 'tile-waterfall-item': !detail, 'pb-5 md:pb-10': !isIframe && !detail }"
   >
+    <!-- On the tile page the data part is the right column and the coloured parts stack on the left. -->
     <div
       class="shadow-card"
+      :class="{ 'md:grid md:grid-cols-2 md:grid-rows-[auto_1fr]': detail }"
       :style="cardContainerStyle"
     >
       <!-- Named slot, default content = today's title
@@ -105,6 +107,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
       <div
         class="py-6 px-4"
+        :class="{ 'md:col-start-2 md:row-start-1 md:row-span-2': detail }"
         :style="{ backgroundColor: 'var(--card-background-color, #FFFFFF)' }"
       >
         <!-- Separate name from #value above: both regions can
@@ -218,7 +221,7 @@ SPDX-License-Identifier: EUPL-1.2+
         </div>
 
         <div
-          v-if="!isIframe"
+          v-if="!isIframe && !detail"
           class="flex justify-end mt-2.5 space-x-2.5 items-center"
         >
           <Tooltip
@@ -321,6 +324,11 @@ const props = defineProps({
         required: true,
     },
     isIframe: {
+        type: Boolean,
+        default: false,
+    },
+    // Standalone tile page: data beside the coloured part, no list filter, no embed/info buttons.
+    detail: {
         type: Boolean,
         default: false,
     },
@@ -452,7 +460,7 @@ const cardContainerStyle = computed(() => ({
 }));
 
 const shouldShow = computed(() => {
-    if (!filterStore.level2Filter?.key) {
+    if (props.detail || !filterStore.level2Filter?.key) {
         return true;
     }
     
