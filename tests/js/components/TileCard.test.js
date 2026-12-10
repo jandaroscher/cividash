@@ -297,6 +297,48 @@ describe('TileCard', () => {
         wrapper.find('[class="text-center"]').element.__intersectionCallback([{ isIntersecting: true }]);
         await flushPromises();
 
-        expect(wrapper.find('dotlottie-wc').attributes('src')).toBe(tile.icon);
+        // A later test defines the element, after which Vue sets src as a property.
+        const player = wrapper.find('dotlottie-wc').element;
+        expect(player.src ?? player.getAttribute('src')).toBe(tile.icon);
+    });
+
+    it('passes autoplay and loop to the player as booleans so the animation plays', async () => {
+        // The player hands these straight to its WASM core, which reads the
+        // string "true" as false and leaves the animation on its first frame.
+        // A stand-in element with the same properties makes Vue set them as
+        // DOM properties, as it does with the real element.
+        if (!customElements.get('dotlottie-wc')) {
+            customElements.define('dotlottie-wc', class extends HTMLElement {
+                autoplay = false;
+                loop = false;
+                src = '';
+            });
+        }
+        const tile = createTile({ icon: 'https://example.com/animation.lottie' });
+        const wrapper = shallowMount(TileCard, {
+            props: { tile },
+            global: {
+                stubs: {
+                    IndicatorBig: true,
+                    IndicatorSmall: true,
+                    Tooltip: { template: '<div><slot /></div>', props: ['text'] },
+                    VueSlider: true,
+                },
+                directives: {
+                    'intersection-observer': {
+                        mounted: (el, binding) => {
+                            el.__intersectionCallback = binding.value;
+                        },
+                    },
+                },
+            },
+        });
+        await wrapper.vm.$nextTick();
+        wrapper.find('[class="text-center"]').element.__intersectionCallback([{ isIntersecting: true }]);
+        await flushPromises();
+
+        const player = wrapper.find('dotlottie-wc').element;
+        expect(player.autoplay).toBe(true);
+        expect(player.loop).toBe(true);
     });
 });
