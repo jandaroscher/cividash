@@ -48,16 +48,16 @@ class MediaTable extends CuratorMediaTable
     {
         // The stored name is a generated file name, which says little next to a document icon;
         // the grid shows the title, so the list does too, with the file name beneath it
-        return array_map(fn (Column $column): Column => static::isNameColumn($column)
-            ? static::sortByShownName($column)->getStateUsing(fn (Media $record): string => $record->pretty_name)
+        return array_map(fn (Column $column): Column => self::isNameColumn($column)
+            ? self::sortByShownName($column)->getStateUsing(fn (Media $record): string => $record->pretty_name)
                 ->description(fn (Media $record): ?string => filled($record->title) ? "{$record->name}.{$record->ext}" : null)
             : $column, parent::getDefaultTableColumns());
     }
 
     public static function getDefaultGridTableColumns(): array
     {
-        return array_map(fn (object $column): object => static::isNameColumn($column)
-            ? static::sortByShownName($column)
+        return array_map(fn (object $column): object => self::isNameColumn($column)
+            ? self::sortByShownName($column)
             : $column, parent::getDefaultGridTableColumns());
     }
 

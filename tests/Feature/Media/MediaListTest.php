@@ -118,14 +118,17 @@ class MediaListTest extends TestCase
         // No title, so the file name is shown, in any letter case
         $cherry = $named('Cherry', []);
         $damson = $named('damson', ['de' => '']);
+        // An empty German title falls back to the English one, which the file name sorts before
+        $oak = $named('a-oak', ['de' => '', 'en' => 'Eiche']);
+        $this->assertSame('Eiche', $oak->fresh()->pretty_name);
 
         foreach (['list', 'grid'] as $layout) {
             Livewire::test(ListMedia::class)
                 ->set('layoutView', $layout)
                 ->call('sortTable', 'name', 'asc')
-                ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson], inOrder: true)
+                ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson, $oak], inOrder: true)
                 ->call('sortTable', 'name', 'desc')
-                ->assertCanSeeTableRecords([$damson, $cherry, $birch, $apple], inOrder: true);
+                ->assertCanSeeTableRecords([$oak, $damson, $cherry, $birch, $apple], inOrder: true);
         }
 
         // The library shows texts in the default content language whatever the interface
@@ -134,7 +137,7 @@ class MediaListTest extends TestCase
         app()->setLocale('en');
         Livewire::test(ListMedia::class)
             ->call('sortTable', 'name', 'asc')
-            ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson], inOrder: true);
+            ->assertCanSeeTableRecords([$apple, $birch, $cherry, $damson, $oak], inOrder: true);
     }
 
     public function test_a_file_url_is_absolute_on_the_host_the_editor_signed_in_through(): void
