@@ -173,4 +173,14 @@ class TileSlugGenerationTest extends TestCase
         $this->assertSame('strom', $older->refresh()->getTranslation('slug', 'de'));
         $this->assertSame('strom', $newer->refresh()->getTranslation('slug', 'de'));
     }
+
+    public function test_a_slug_of_only_slashes_falls_back_to_the_title(): void
+    {
+        $tile = Tile::factory()->forTenant($this->tenant)->create([
+            'title' => ['de' => '0', 'en' => '0'],
+            'slug' => ['de' => '/', 'en' => '/'],
+        ]);
+
+        $this->assertSame('0', $tile->refresh()->getTranslation('slug', 'de'));
+    }
 }

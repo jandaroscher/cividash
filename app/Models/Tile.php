@@ -184,12 +184,14 @@ class Tile extends Model
             if ($slug === '') {
                 $title = $tile->getTranslation('title', $locale, false)
                     ?: $tile->getTranslation('title', 'de', false);
-                $slug = $title ? Str::slug($title) : '';
+                $slug = filled($title) ? Str::slug($title) : '';
             }
 
             // An unchanged slug keeps its URL, even if an older duplicate shares it.
             $unchanged = $tile->exists && $slug === (($tile->getOriginal('slug') ?? [])[$locale] ?? null);
-            if ($slug !== '') {
+            if ($slug === '') {
+                unset($slugs[$locale]);
+            } else {
                 $slugs[$locale] = $unchanged ? $slug : static::uniqueSlug($tile, (string) $locale, $slug);
             }
         }
