@@ -121,13 +121,14 @@ export async function upload(
   // FilePond's own input exists only once it is ready; a file set earlier is dropped
   await page.locator('input.filepond--browser').setInputFiles(file);
   await expect(page.getByRole('alert').filter({ hasText: 'Upload abgeschlossen' })).toBeVisible();
-  // Alt text and title have one tab per language; the German tab is open first
+  // The form shows the default language (German) until the header switch changes it
   if (meta.alt) await page.getByLabel('Alternativer Text').first().fill(meta.alt);
   if (meta.title) await page.getByLabel('Titel', { exact: true }).first().fill(meta.title);
   if (meta.copyright) await page.getByLabel('Copyright').fill(meta.copyright);
   await page.getByRole('button', { name: 'Erstellen', exact: true }).click();
   await page.waitForURL(/\/media\/\d+\/edit/);
-  const stored = await page.getByText(/^\/storage\/media\/\d+\/.+/).first().innerText();
+  // The details show the full URL of the file, host included
+  const stored = await page.getByText(/^(https?:\/\/[^/]+)?\/storage\/media\/\d+\/.+/).first().innerText();
 
   return { url: page.url(), id: page.url().match(/\/media\/(\d+)\/edit/)![1], file: stored.split('/').pop()! };
 }

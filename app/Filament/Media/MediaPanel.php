@@ -13,11 +13,12 @@ use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 /**
  * Curator's picker panel, whose "edit item" modal uses our per-language media fields
- * and whose search reads alt text and title per language instead of their raw JSON.
+ * and whose search reads the texts per language instead of their raw JSON.
  *
  * It browses the library's folders instead of the storage directories: the top level
  * holds the files in no folder, each folder its own files and subfolders, and uploads
@@ -153,7 +154,7 @@ class MediaPanel extends CuratorPanel
      */
     public static function whereSearchMatches(Builder $query, string $search): Builder
     {
-        $columns = ['name', ...static::translatedColumns('title'), ...static::translatedColumns('alt'), 'caption', 'description'];
+        $columns = ['name', ...array_merge(...array_map(static::translatedColumns(...), ['title', 'alt', 'caption', 'description']))];
         $terms = preg_split('/[\s\-_]+/', mb_strtolower($search), flags: PREG_SPLIT_NO_EMPTY) ?: [];
 
         foreach ($terms as $term) {
@@ -167,6 +168,19 @@ class MediaPanel extends CuratorPanel
         }
 
         return $query;
+    }
+
+    /** The edit modal shows the language whose field failed, as the edit page does. */
+    protected function onValidationError(ValidationException $exception): void
+    {
+        parent::onValidationError($exception);
+
+        $index = array_key_last($this->mountedActions);
+        if ($index === null || ! array_key_exists('content_locale', $this->mountedActions[$index]['data'] ?? [])) {
+            return;
+        }
+        $data = &$this->mountedActions[$index]['data'];
+        $data['content_locale'] = MediaForm::localeToShow($exception, $data['content_locale'] ?? config('app.default_content_locale'));
     }
 
     public function editItemAction(): Action

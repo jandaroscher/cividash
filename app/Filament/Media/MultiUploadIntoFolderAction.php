@@ -8,8 +8,9 @@ namespace App\Filament\Media;
 
 use App\Models\Media;
 use Awcodes\Curator\Actions\MultiUploadAction;
+use Filament\Notifications\Notification;
 
-/** Curator's "upload multiple" with a folder that all uploaded files go into. */
+/** Curator's "upload multiple" with a folder that all uploaded files go into, for one file or many. */
 class MultiUploadIntoFolderAction extends MultiUploadAction
 {
     protected function setUp(): void
@@ -22,6 +23,9 @@ class MultiUploadIntoFolderAction extends MultiUploadAction
                 if (filled($data['folder_id'] ?? null)) {
                     Media::query()->whereIn('path', array_column($data['files'], 'path'))->update(['folder_id' => $data['folder_id']]);
                 }
+
+                // Files dropped on the page upload without further input, so say that they arrived
+                Notification::make()->success()->title(trans_choice('filament.media.uploaded', count($data['files'])))->send();
             });
     }
 }

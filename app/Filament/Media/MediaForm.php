@@ -17,19 +17,23 @@ use App\Models\MetricDefinition;
 use App\Services\Media\MediaLibrary;
 use Awcodes\Curator\Components\Forms\Uploader;
 use Awcodes\Curator\Resources\Media\Schemas\MediaForm as CuratorMediaForm;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Curator's media form with a copyright field, the uploader and the list of places that use the file.
+ * Curator's media form with its texts per language, a copyright field, the uploader and the list of places that use the file.
  * Curations and file swap are off, so the preview is a plain section instead of a single tab.
  */
 class MediaForm extends CuratorMediaForm
@@ -83,26 +87,43 @@ class MediaForm extends CuratorMediaForm
 
     public static function getAdditionalInformationFormSchema(): array
     {
-        // The package's own alt text and title fields are single-value; ours are per language
+        // The package's text fields are single-value; ours are per language, behind one language switch
         $fields = array_values(array_filter(
             parent::getAdditionalInformationFormSchema(),
-            fn ($field) => ! in_array($field->getName(), ['alt', 'title'], true),
+            fn ($field) => ! in_array($field->getName(), ['alt', 'title', 'caption', 'description'], true),
         ));
 
-        array_splice($fields, 1, 0, [
-            static::translatedFields(),
-            TextInput::make('copyright')
-                ->label(__('filament.media.copyright'))
-                ->maxLength(255),
+        return [
+            static::localeField(),
+            ...$fields,
+            ...static::translatedFields(),
             static::folderField(),
-        ]);
+            TextEntry::make('usages')
+                ->label(__('filament.media.usages'))
+                ->hidden(fn (?Media $record): bool => $record === null) // also the picker's edit modal, which has no record
+                ->state(fn (?Media $record): HtmlString => static::usageList($record)),
+        ];
+    }
 
-        $fields[] = TextEntry::make('usages')
-            ->label(__('filament.media.usages'))
-            ->hidden(fn (?Media $record): bool => $record === null) // also the picker's edit modal, which has no record
-            ->state(fn (?Media $record): HtmlString => static::usageList($record));
+    /** @return list<string> content languages, the default one first */
+    public static function contentLocales(): array
+    {
+        $default = config('app.default_content_locale');
 
-        return $fields;
+        return collect(config('app.available_locales'))->sortBy(fn (string $locale) => $locale !== $default)->values()->all();
+    }
+
+    /**
+     * Fields of every language are validated, also the hidden ones. After a failed save the
+     * language on screen stays when it shows an error, else the first language with one is shown.
+     */
+    public static function localeToShow(ValidationException $exception, string $active): string
+    {
+        $failed = collect(array_keys($exception->errors()))
+            ->map(fn (string $key): string => Str::afterLast($key, '.'))
+            ->intersect(static::contentLocales());
+
+        return $failed->isEmpty() || $failed->contains($active) ? $active : $failed->first();
     }
 
     /** The folder in the library; offers only the current dashboard's folders. */
@@ -115,28 +136,61 @@ class MediaForm extends CuratorMediaForm
             ->searchable();
     }
 
-    /** Alt text and title, one tab per content language. Empty values fall back to the default language. */
-    protected static function translatedFields(): Tabs
+    /**
+     * The language switch of the picker's edit modal. The edit and create pages have the
+     * header switch of the other translatable pages instead, which sets their activeLocale.
+     */
+    protected static function localeField(): ToggleButtons
+    {
+        return ToggleButtons::make('content_locale')
+            ->label(__('lara-zeus-spatie-translatable::actions.active_locale.label'))
+            ->options(collect(static::contentLocales())->mapWithKeys(fn (string $locale) => [$locale => filament('spatie-translatable')->getLocaleLabel($locale) ?? $locale])->all())
+            ->formatStateUsing(fn (?string $state): string => $state ?? config('app.default_content_locale'))
+            ->inline()
+            ->grouped()
+            ->live()
+            ->dehydrated(false)
+            ->hidden(fn ($livewire): bool => property_exists($livewire, 'activeLocale'));
+    }
+
+    /**
+     * Every text field once per content language; only the switched-to language is shown.
+     * The others still save, and an empty one falls back to the default language.
+     *
+     * @return list<Field>
+     */
+    protected static function translatedFields(): array
     {
         $default = config('app.default_content_locale');
-        $locales = collect(config('app.available_locales'))->sortBy(fn (string $locale) => $locale !== $default)->values();
-        $fallbackHint = fn (string $locale) => fn (?string $state): ?string => $locale !== $default && blank($state)
-            ? __('filament.media.uses_default_locale', ['locale' => strtoupper($default)])
-            : null;
+        $fields = [
+            'alt' => fn (string $name) => TextInput::make($name)->label(trans('curator::forms.fields.alt'))->maxLength(255),
+            'title' => fn (string $name) => TextInput::make($name)->label(trans('curator::forms.fields.title'))->maxLength(255),
+            'copyright' => fn (string $name) => TextInput::make($name)->label(__('filament.media.copyright'))->maxLength(255),
+            'caption' => fn (string $name) => Textarea::make($name)->label(trans('curator::forms.fields.caption'))->rows(2),
+            'description' => fn (string $name) => Textarea::make($name)->label(trans('curator::forms.fields.description'))->rows(2),
+        ];
 
-        return Tabs::make('translations')
-            ->tabs($locales->map(fn (string $locale) => Tab::make(strtoupper($locale))->schema([
-                TextInput::make("alt.{$locale}")
-                    ->label(trans('curator::forms.fields.alt'))
-                    ->maxLength(255)
+        $components = [];
+        foreach ($fields as $name => $make) {
+            foreach (static::contentLocales() as $locale) {
+                $components[] = $make("{$name}.{$locale}")
                     ->live(onBlur: true)
-                    ->helperText($fallbackHint($locale)),
-                TextInput::make("title.{$locale}")
-                    ->label(trans('curator::forms.fields.title'))
-                    ->maxLength(255)
-                    ->live(onBlur: true)
-                    ->helperText($fallbackHint($locale)),
-            ]))->all());
+                    ->visible(fn (Get $get, $livewire): bool => $locale === static::activeLocale($get, $livewire))
+                    ->dehydratedWhenHidden()
+                    ->helperText(fn (?string $state): ?string => $locale !== $default && blank($state)
+                        ? __('filament.media.uses_default_locale', ['locale' => strtoupper($default)])
+                        : null);
+            }
+        }
+
+        return $components;
+    }
+
+    /** The page's header switch where there is one, else the form's own. */
+    protected static function activeLocale(Get $get, $livewire): string
+    {
+        return (property_exists($livewire, 'activeLocale') ? $livewire->activeLocale : $get('content_locale'))
+            ?? config('app.default_content_locale');
     }
 
     protected static function usageList(?Media $record): HtmlString

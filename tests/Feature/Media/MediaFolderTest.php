@@ -320,7 +320,8 @@ class MediaFolderTest extends TestCase
         $this->library($folder)
             ->callAction(MultiUploadIntoFolderAction::class, ['files' => [UploadedFile::fake()->image('one.png')]])
             ->assertHasNoActionErrors()
-            ->assertActionHasUrl('create', CreateMedia::getUrl(['folder' => $folder->id]));
+            ->mountAction('curator_multi_upload')
+            ->assertSchemaStateSet(['folder_id' => $folder->id]);
         $this->assertSame($folder->id, Media::sole()->folder_id);
 
         Livewire::withQueryParams(['folder' => $folder->id])->test(CreateMedia::class)

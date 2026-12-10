@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Alt text and title of library items per language, and how blocks fall back to them. */
+/** Texts of library items per language, and how blocks fall back to them. */
 class MediaTranslationTest extends TestCase
 {
     use RefreshDatabase;
@@ -95,8 +95,104 @@ class MediaTranslationTest extends TestCase
             ->assertJsonPath('en.blocks.0.props.image_alt', 'A lake');
     }
 
+    public function test_the_copyright_falls_back_to_the_default_language_like_alt_text(): void
+    {
+        $media = $this->media(['de' => 'Ein See']);
+        $media->setTranslations('copyright', ['de' => 'Stadtwerke', 'en' => 'Public utilities'])->saveQuietly();
+        $copyright = fn (string $locale) => app(MediaLibrary::class)->resolveData(['image' => $media->id], $locale)['image_copyright'];
+
+        $this->assertSame('Stadtwerke', $copyright('de'));
+        $this->assertSame('Public utilities', $copyright('en'));
+
+        $media->setTranslations('copyright', ['de' => 'Stadtwerke', 'en' => ''])->saveQuietly();
+        $this->app->forgetScopedInstances();
+        $this->assertSame('Stadtwerke', $copyright('en'));
+    }
+
+    public function test_the_package_reads_copyright_caption_and_description_as_strings_of_the_default_language(): void
+    {
+        $media = $this->media(['de' => 'Ein See']);
+        foreach (['copyright', 'caption', 'description'] as $field) {
+            $media->setTranslations($field, ['de' => "{$field} de", 'en' => "{$field} en"]);
+        }
+        $media->saveQuietly();
+
+        $array = $media->fresh()->toArray();
+        $this->assertSame(['copyright de', 'caption de', 'description de'], [$array['copyright'], $array['caption'], $array['description']]);
+    }
+
+    public function test_the_migration_moves_existing_copyright_caption_and_description_into_the_default_language_and_back(): void
+    {
+        $migration = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');
+        $migration->down(); // back to the schema the legacy texts were written to
+        $long = str_repeat('Uferweg am Abend. ', 40);
+        $id = DB::table('curator')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'disk' => 'public', 'name' => 'lake', 'path' => 'media/1/lake.png', 'type' => 'image/png', 'ext' => 'png',
+            'copyright' => '© Stadtwerke', 'caption' => 'Am Ufer', 'description' => $long,
+        ]);
+        $empty = DB::table('curator')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'disk' => 'public', 'name' => 'pier', 'path' => 'media/1/pier.png', 'type' => 'image/png', 'ext' => 'png',
+            'copyright' => '', 'caption' => '{"subject":"Pier"}',
+        ]);
+        $row = fn (int $id) => DB::table('curator')->find($id);
+
+        $migration->up();
+        $migration->up();
+        $this->assertSame(['de' => '© Stadtwerke'], json_decode($row($id)->copyright, true));
+        $this->assertSame(['de' => 'Am Ufer'], json_decode($row($id)->caption, true));
+        $this->assertSame(['de' => $long], json_decode($row($id)->description, true));
+        $this->assertNull($row($empty)->copyright);
+        $this->assertSame(['de' => '{"subject":"Pier"}'], json_decode($row($empty)->caption, true));
+        $this->assertNull($row($empty)->description);
+        $this->assertSame('Am Ufer', Media::withoutGlobalScopes()->find($id)->caption);
+
+        $migration->down();
+        $this->assertSame('© Stadtwerke', $row($id)->copyright);
+        $this->assertSame('Am Ufer', $row($id)->caption);
+        $this->assertSame($long, $row($id)->description, 'a long description is not cut');
+
+        $migration->up();
+    }
+
+    public function test_the_migration_converts_a_description_that_nearly_fills_a_text_column(): void
+    {
+        $migration = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');
+        $migration->down();
+        // 64,000 bytes fit a MySQL TEXT column, but JSON escaping of quotes and newlines makes it larger
+        $description = str_repeat("\"Quote\"\n", 8000);
+        $id = DB::table('curator')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'disk' => 'public', 'name' => 'lake', 'path' => 'media/1/lake.png', 'type' => 'image/png', 'ext' => 'png',
+            'description' => $description,
+        ]);
+
+        $migration->up();
+        $this->assertSame(['de' => $description], json_decode(DB::table('curator')->find($id)->description, true));
+
+        $migration->down();
+        $this->assertSame($description, DB::table('curator')->find($id)->description);
+
+        $migration->up();
+    }
+
+    public function test_rolling_back_takes_another_language_when_the_default_language_text_is_empty(): void
+    {
+        $migration = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');
+        $id = DB::table('curator')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'disk' => 'public', 'name' => 'lake', 'path' => 'media/1/lake.png', 'type' => 'image/png', 'ext' => 'png',
+            'copyright' => json_encode(['de' => '', 'en' => 'Public utilities']), 'caption' => json_encode(['de' => 'Am Ufer', 'en' => 'At the shore']),
+        ]);
+
+        $migration->down();
+
+        $this->assertSame('Public utilities', DB::table('curator')->find($id)->copyright);
+        $this->assertSame('Am Ufer', DB::table('curator')->find($id)->caption);
+        $migration->up();
+    }
+
     public function test_the_migration_moves_existing_texts_into_the_default_language_and_back(): void
     {
+        $later = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');
+        $later->down();
         $migration = require database_path('migrations/2026_11_27_100001_translate_media_alt_and_title.php');
         $migration->down(); // back to the schema the legacy texts were written to
         $id = DB::table('curator')->insertGetId([
@@ -116,10 +212,13 @@ class MediaTranslationTest extends TestCase
         $this->assertSame('Seeblick', $row()->title);
 
         $migration->up();
+        $later->up();
     }
 
     public function test_the_migration_keeps_a_legacy_text_that_looks_like_json_as_the_default_language_text(): void
     {
+        $later = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');
+        $later->down();
         $migration = require database_path('migrations/2026_11_27_100001_translate_media_alt_and_title.php');
         $migration->down(); // back to the schema the legacy texts were written to
         $id = DB::table('curator')->insertGetId([
@@ -130,5 +229,6 @@ class MediaTranslationTest extends TestCase
         $migration->up();
 
         $this->assertSame(['de' => '{"subject":"Lake"}'], json_decode(DB::table('curator')->find($id)->title, true));
+        $later->up();
     }
 }

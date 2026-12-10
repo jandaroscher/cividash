@@ -11,6 +11,7 @@ use App\Filament\Media\ListMedia;
 use App\Filament\Media\MultiUploadIntoFolderAction;
 use App\Filament\Support\MediaPicker;
 use App\Models\Media;
+use App\Models\MediaFolder;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Media\MediaLibrary;
@@ -186,5 +187,32 @@ class MediaListTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame(['original', 'original-1'], Media::orderBy('id')->pluck('name')->all());
+    }
+
+    public function test_one_upload_button_replaces_create_and_upload_multiple(): void
+    {
+        Livewire::test(ListMedia::class)
+            ->assertActionDoesNotExist('create')
+            ->assertActionExists('curator_multi_upload', fn (MultiUploadIntoFolderAction $action): bool => $action->getLabel() === 'Upload' && $action->getModalHeading() === 'Upload' && $action->getIcon() === 'heroicon-o-arrow-up-tray')
+            ->callAction('curator_multi_upload', ['files' => [UploadedFile::fake()->image('Hafen.png')]])
+            ->assertHasNoActionErrors()
+            ->assertNotified();
+
+        $this->assertSame(['hafen'], Media::pluck('name')->all());
+        // The E2E helpers still open the single upload page directly, so it stays reachable
+        $this->get(CreateMedia::getUrl(tenant: $this->tenant))->assertOk();
+    }
+
+    public function test_the_library_has_a_drop_overlay_that_hands_files_to_the_upload_action(): void
+    {
+        $html = $this->get(ListMedia::getUrl(tenant: $this->tenant))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Dateien hier ablegen', $html);
+        $this->assertStringContainsString('Zum Hochladen in die Mediathek', $html);
+        $this->assertStringNotContainsString('geöffneten Ordner', $html);
+        $folder = MediaFolder::create(['name' => 'Hafen']);
+        $this->assertStringContainsString('Zum Hochladen in den geöffneten Ordner', $this->get(ListMedia::getUrl(['folder' => $folder->id], tenant: $this->tenant))->getContent());
+        $this->assertStringContainsString('aria-live="polite"', $html);
+        $this->assertStringContainsString("mountAction('curator_multi_upload')", $html);
     }
 }

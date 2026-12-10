@@ -127,17 +127,32 @@ class MediaEditPageTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/role="tab"[^>]*>(?:(?!<\/button>).)*Vorschau/s', $html);
     }
 
-    public function test_alt_text_and_title_are_edited_per_language_and_an_empty_language_shows_the_fallback(): void
+    public function test_one_language_switch_in_the_header_edits_every_text_per_language_and_an_empty_language_shows_the_fallback(): void
     {
         $media = $this->adopted();
-        $media->setTranslation('alt', 'de', 'Ein See')->saveQuietly();
+        $media->setTranslation('alt', 'de', 'Ein See')->setTranslation('copyright', 'de', 'Stadtwerke')->saveQuietly();
 
-        $this->editPage($media)->assertSee(__('filament.media.uses_default_locale', ['locale' => 'DE']));
+        $header = str($this->editPage($media)->getContent())->between('fi-header', 'fi-page-content')->toString();
+        $this->assertStringContainsString('wire:model.live="activeLocale"', $header);
 
-        Livewire::test(EditMedia::class, ['record' => $media->getKey()])
-            ->assertSet('data.alt.de', 'Ein See')
+        $page = Livewire::test(EditMedia::class, ['record' => $media->getKey()])
+            ->assertSet('activeLocale', 'de')
+            ->assertSchemaComponentDoesNotExist('translations')
+            ->assertSet('data.alt.de', 'Ein See');
+        foreach (['alt', 'title', 'copyright', 'caption', 'description'] as $field) {
+            $page->assertFormFieldVisible("{$field}.de")->assertFormFieldHidden("{$field}.en");
+        }
+
+        $page->set('activeLocale', 'en')
+            ->assertFormFieldHidden('alt.de')
+            ->assertFormFieldVisible('alt.en')
+            ->assertSee(__('filament.media.uses_default_locale', ['locale' => 'DE']))
             ->set('data.alt.en', 'A lake')
             ->set('data.title.en', 'Lake')
+            ->set('data.copyright.en', 'Public utilities')
+            ->set('data.caption.en', 'At the shore')
+            ->set('data.description.en', 'The lake in the evening')
+            ->set('data.caption.de', 'Am Ufer')
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -145,19 +160,54 @@ class MediaEditPageTest extends TestCase
         $this->assertSame(['de' => 'Ein See', 'en' => 'A lake'], array_filter($media->getTranslations('alt')));
         $this->assertSame('Lake', $media->getTranslation('title', 'en'));
         $this->assertSame('lake', $media->getTranslation('title', 'de'), 'the adopted file name stays the German title');
+        $this->assertSame(['de' => 'Stadtwerke', 'en' => 'Public utilities'], array_filter($media->getTranslations('copyright')));
+        $this->assertSame(['de' => 'Am Ufer', 'en' => 'At the shore'], array_filter($media->getTranslations('caption')));
+        $this->assertSame(['en' => 'The lake in the evening'], array_filter($media->getTranslations('description')));
+    }
+
+    public function test_an_error_in_a_hidden_language_switches_to_that_language_so_it_is_seen(): void
+    {
+        $media = $this->adopted();
+
+        Livewire::test(EditMedia::class, ['record' => $media->getKey()])
+            ->set('activeLocale', 'en')
+            ->set('data.alt.en', str_repeat('a', 256))
+            ->set('activeLocale', 'de')
+            ->call('save')
+            ->assertHasFormErrors(['alt.en' => 'max'])
+            ->assertSet('activeLocale', 'en')
+            ->assertFormFieldVisible('alt.en');
+
+        // An error in the language on screen keeps it, even when another language fails as well
+        Livewire::test(EditMedia::class, ['record' => $media->getKey()])
+            ->set('data.alt.en', str_repeat('a', 256))
+            ->set('data.title.de', str_repeat('t', 256))
+            ->call('save')
+            ->assertHasFormErrors(['alt.en', 'title.de'])
+            ->assertSet('activeLocale', 'de');
+
+        Livewire::test(CreateMedia::class)
+            ->set('data.file', UploadedFile::fake()->image('lake.png'))
+            ->set('data.copyright.en', str_repeat('c', 256))
+            ->call('create')
+            ->assertHasFormErrors(['copyright.en' => 'max'])
+            ->assertSet('activeLocale', 'en');
     }
 
     public function test_a_new_upload_takes_its_file_name_as_title_in_the_default_language(): void
     {
         Livewire::test(CreateMedia::class)
             ->set('data.file', UploadedFile::fake()->image('Hafen am Morgen.png'))
+            ->set('activeLocale', 'en')
             ->set('data.alt.en', 'Harbour in the morning')
+            ->set('data.copyright.en', 'Port authority')
             ->call('create')
             ->assertHasNoFormErrors();
 
         $media = Media::sole();
         $this->assertSame('Hafen am Morgen', $media->getTranslation('title', 'de'));
         $this->assertSame('Harbour in the morning', $media->getTranslation('alt', 'en'));
+        $this->assertSame('Port authority', $media->getTranslation('copyright', 'en'));
         $this->assertSame('Hafen am Morgen', $media->toArray()['title'], 'the package reads a string');
     }
 }
