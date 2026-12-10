@@ -36,4 +36,16 @@ describe('export dialog', () => {
 
         expect(selectedDot(wrapper).attributes('style')).toContain('var(--text-primary-color');
     });
+
+    it('keeps the ticks visible when the primary colour matches the card background', () => {
+        const branding = useBrandingStore();
+        branding.primaryColor = '#FFFFFF';
+        branding.cardBackgroundColor = '#ffffff';
+        branding.textInverseColor = '#191919';
+        const wrapper = mount(ExportDialog, { props: { open: true, scope: 'tile', tileSlug: 'co2' }, global: { stubs: { teleport: true } } });
+        const box = wrapper.find('.choice-mark:not(.rounded-full)');
+
+        expect(box.attributes('style')).toContain('var(--text-primary-color');
+        expect(box.find('svg').attributes('stroke')).toBe('#ffffff');
+    });
 });

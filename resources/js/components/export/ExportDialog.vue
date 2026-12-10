@@ -135,7 +135,7 @@ SPDX-License-Identifier: EUPL-1.2+
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
-                    :stroke="inverseColor"
+                    :stroke="markIconColor"
                     stroke-width="3"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -149,7 +149,7 @@ SPDX-License-Identifier: EUPL-1.2+
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
-                    :stroke="inverseColor"
+                    :stroke="markIconColor"
                     stroke-width="3"
                     stroke-linecap="round"
                   >
@@ -439,6 +439,11 @@ const markColor = computed(() => {
     const surface = (brandingStore.cardBackgroundColor || '#ffffff').toLowerCase();
     return primary && primary !== surface ? brandingStore.primaryColor : UNCHECKED_BORDER;
 });
+
+// On the text-coloured fallback the inverse colour may be dark, so the tick takes the card colour instead.
+const markIconColor = computed(() =>
+    markColor.value === UNCHECKED_BORDER ? surfaceStyle.value.backgroundColor : inverseColor.value
+);
 
 function checkboxStyle(group) {
     const active = isGroupFullySelected(group) || isGroupPartiallySelected(group);
