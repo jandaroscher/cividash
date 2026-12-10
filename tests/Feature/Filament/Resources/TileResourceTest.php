@@ -236,6 +236,18 @@ class TileResourceTest extends TestCase
         $this->assertFalse($tile->is_public);
     }
 
+    public function test_a_taken_slug_is_refused_with_the_field_label_in_the_message(): void
+    {
+        Tile::factory()->forTenant($this->tenant)->create(['slug' => ['de' => 'energie']]);
+        $tile = Tile::factory()->forTenant($this->tenant)->create(['slug' => ['de' => 'wasser']]);
+
+        Livewire::test(EditTile::class, ['record' => $tile->getRouteKey()])
+            ->fillForm(['slug' => 'energie'])
+            ->call('save')
+            ->assertHasFormErrors(['slug'])
+            ->assertSeeText(__('validation.unique', ['attribute' => __('filament.resources.tile.slug')]));
+    }
+
     public function test_edit_page_title_is_required(): void
     {
         $tile = Tile::factory()->forTenant($this->tenant)->create();
