@@ -128,8 +128,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
         <div
           v-if="years.length > 0"
-          class="max-w-[214px] my-4"
-          :class="{ 'mx-auto': !detail }"
+          class="max-w-[214px] mx-auto my-4"
         >
           <Tooltip
             :text="getYearSliderTooltip()"
@@ -158,7 +157,6 @@ SPDX-License-Identifier: EUPL-1.2+
         <div
           v-if="years.length > 0"
           class="text-black font-bold text-center text-lg mb-4"
-          :class="{ 'max-w-[214px]': detail }"
         >
           {{ periodLabelMap[currentYear] || currentYear }}
         </div>
@@ -168,8 +166,8 @@ SPDX-License-Identifier: EUPL-1.2+
         <slot name="trend">
           <p
             v-if="years.length > 1"
-            class="text-theme-base text-gray-500 font-semibold flex flex-row items-center gap-2 text-sm"
-            :class="[detail ? 'justify-start' : 'justify-end', { invisible: currentYear === years[0] }]"
+            class="text-theme-base text-gray-500 font-semibold flex flex-row items-center gap-2 justify-end text-sm"
+            :class="{ invisible: currentYear === years[0] }"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
