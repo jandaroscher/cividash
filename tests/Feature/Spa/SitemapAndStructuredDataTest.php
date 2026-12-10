@@ -13,6 +13,7 @@ use App\Models\Tile;
 use App\Models\TimePeriod;
 use App\Settings\GeneralSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SitemapAndStructuredDataTest extends TestCase
@@ -35,6 +36,14 @@ class SitemapAndStructuredDataTest extends TestCase
         preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $matches);
 
         return array_map(fn ($json) => json_decode($json, true, flags: JSON_THROW_ON_ERROR), $matches[1]);
+    }
+
+    /** A slug saved before slugs were normalised. */
+    private function legacySlashSlug(Tile $tile): Tile
+    {
+        DB::table('tiles')->where('id', $tile->id)->update(['slug' => json_encode(['de' => 'rad/fuß', 'en' => 'electricity'])]);
+
+        return $tile->refresh();
     }
 
     private function tileWithFigures(array $attributes = []): Tile
@@ -127,10 +136,10 @@ class SitemapAndStructuredDataTest extends TestCase
         $this->assertStringContainsString('<loc>http://localhost/en/tiles</loc>', $body);
     }
 
-    public function test_a_tile_slug_with_a_slash_stays_one_url_segment(): void
+    public function test_a_legacy_tile_slug_with_a_slash_stays_one_url_segment(): void
     {
         $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
-        $tile = $this->tileWithFigures(['slug' => ['de' => 'rad/fuß']]);
+        $tile = $this->legacySlashSlug($this->tileWithFigures());
 
         $this->assertStringContainsString('<loc>http://localhost/tiles/rad%2Ffu%C3%9F</loc>', $this->get('/sitemap.xml')->getContent());
         $dataset = collect($this->jsonLd($this->get('/tiles/rad%2Ffu%C3%9F')->assertOk()->getContent()))->firstWhere('@type', 'Dataset');
@@ -141,7 +150,7 @@ class SitemapAndStructuredDataTest extends TestCase
     public function test_a_download_link_exports_its_own_tile_even_if_another_slug_is_its_id(): void
     {
         $this->settings(['search_indexing' => true, 'english_translation_active' => false]);
-        $tile = $this->tileWithFigures(['slug' => ['de' => 'rad/fuß']]);
+        $tile = $this->legacySlashSlug($this->tileWithFigures());
         Tile::create(['title' => ['de' => 'Wasser'], 'slug' => ['de' => (string) $tile->id]]);
 
         $dataset = collect($this->jsonLd($this->get('/tiles/rad%2Ffu%C3%9F')->getContent()))->firstWhere('@type', 'Dataset');

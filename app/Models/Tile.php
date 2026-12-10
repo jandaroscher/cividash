@@ -31,13 +31,24 @@ class Tile extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (self $tile) {
+        // Not "saving": that runs before BelongsToTenant assigns the tenant the slugs must be unique in.
+        $buildSlugs = function (self $tile) {
             if (! Schema::hasColumn($tile->getTable(), 'slug')) {
                 return;
             }
 
+            // Locks the tenant row until save() commits, so two saves cannot both find the same slug free.
+            Tenant::query()->whereKey($tile->tenant_id)->lockForUpdate()->value('id');
+
             $tile->slug = static::buildSlugs($tile);
-        });
+        };
+        static::creating($buildSlugs);
+        static::updating($buildSlugs);
+    }
+
+    public function save(array $options = []): bool
+    {
+        return $this->getConnection()->transaction(fn () => parent::save($options));
     }
 
     // List of JSON columns to translate:
@@ -176,20 +187,54 @@ class Tile extends Model
         }
 
         foreach ($locales as $locale) {
-            $current = isset($slugs[$locale]) ? trim((string) $slugs[$locale]) : '';
+            $slug = static::normalizeSlug((string) ($slugs[$locale] ?? ''));
 
-            if ($current !== '') {
-                continue;
+            if ($slug === '') {
+                $title = $tile->getTranslation('title', $locale, false)
+                    ?: $tile->getTranslation('title', 'de', false);
+                $slug = filled($title) ? Str::slug($title) : '';
             }
 
-            $title = $tile->getTranslation('title', $locale, false)
-                ?: $tile->getTranslation('title', 'de', false);
-
-            if ($title) {
-                $slugs[$locale] = Str::slug($title);
+            // An unchanged slug keeps its URL, even if an older duplicate shares it.
+            $unchanged = $tile->exists && $slug === (($tile->getOriginal('slug') ?? [])[$locale] ?? null);
+            if ($slug === '') {
+                unset($slugs[$locale]);
+            } else {
+                $slugs[$locale] = $unchanged ? $slug : static::uniqueSlug($tile, (string) $locale, $slug);
             }
         }
 
         return $slugs;
+    }
+
+    /**
+     * The tile URL is one path segment, and many web servers reject an encoded "/".
+     */
+    protected static function normalizeSlug(string $slug): string
+    {
+        return trim(str_replace('/', '-', $slug), " \t\n\r\0\x0B-");
+    }
+
+    /**
+     * Tiles are looked up by slug per locale, so two tiles of a tenant must not share one.
+     */
+    protected static function uniqueSlug(self $tile, string $locale, string $slug): string
+    {
+        if (! in_array($locale, ['de', 'en'], true)) {
+            return $slug;
+        }
+
+        $taken = fn (string $candidate) => static::withoutGlobalScope('tenant')
+            ->where('tenant_id', $tile->tenant_id)
+            ->when($tile->exists, fn ($query) => $query->whereKeyNot($tile->getKey()))
+            ->whereTranslation('slug', $locale, $candidate)
+            ->exists();
+
+        $candidate = $slug;
+        for ($n = 2; $taken($candidate); $n++) {
+            $candidate = "{$slug}-{$n}";
+        }
+
+        return $candidate;
     }
 }
