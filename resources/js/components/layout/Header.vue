@@ -78,42 +78,42 @@ SPDX-License-Identifier: EUPL-1.2+
             v-if="headerStore.dropdownEnabled && item.children && item.children.length > 0"
             class="relative nav-item has-dropdown"
           >
-            <RouterLink
-              :to="item.url"
+            <component
+              :is="navLink(item.url).is"
+              v-bind="navLink(item.url, routerAttrs).attrs"
               class="text-sm sm:text-base md:text-2xl md:font-bold transition-colors duration-200 nav-link"
-              active-class="nav-link-active"
               style="color: var(--nav-text-color);"
               :aria-expanded="dropdownExpanded[index] || false"
               @focus="dropdownExpanded[index] = true"
               @blur="handleDropdownBlur(index, $event)"
             >
               {{ item.label }}
-            </RouterLink>
+            </component>
             <div class="dropdown-menu absolute top-full left-0 mt-2 bg-white shadow-lg rounded-md py-2 min-w-[200px] hidden">
-              <RouterLink
+              <component
+                :is="navLink(child.url).is"
                 v-for="(child, childIndex) in item.children"
                 :key="childIndex"
-                :to="child.url"
+                v-bind="navLink(child.url, routerAttrs).attrs"
                 class="block px-4 py-2 text-base transition-colors duration-200 dropdown-link"
-                active-class="nav-link-active"
                 style="color: var(--link-color, #E30613);"
               >
                 {{ child.label }}
-              </RouterLink>
+              </component>
             </div>
           </div>
           <div
             v-else
             class="relative nav-item"
           >
-            <RouterLink
-              :to="item.url"
+            <component
+              :is="navLink(item.url).is"
+              v-bind="navLink(item.url, routerAttrs).attrs"
               class="text-sm sm:text-base md:text-2xl md:font-bold transition-colors duration-200 nav-link"
-              active-class="nav-link-active"
               style="color: var(--nav-text-color);"
             >
               {{ item.label }}
-            </RouterLink>
+            </component>
           </div>
         </template>
 
@@ -190,30 +190,30 @@ SPDX-License-Identifier: EUPL-1.2+
             :key="index"
           >
             <div>
-              <RouterLink
-                :to="item.url"
+              <component
+                :is="navLink(item.url).is"
+                v-bind="navLink(item.url, routerAttrs).attrs"
                 class="text-lg font-bold transition-colors duration-200 block py-2"
-                active-class="nav-link-active"
                 style="color: var(--nav-text-color);"
                 @click="closeMobileMenu"
               >
                 {{ item.label }}
-              </RouterLink>
+              </component>
               <div 
                 v-if="headerStore.dropdownEnabled && item.children && item.children.length > 0"
                 class="pl-4 mt-2 space-y-2"
               >
-                <RouterLink
+                <component
+                  :is="navLink(child.url).is"
                   v-for="(child, childIndex) in item.children"
                   :key="childIndex"
-                  :to="child.url"
+                  v-bind="navLink(child.url, routerAttrs).attrs"
                   class="text-base transition-colors duration-200 block py-1"
-                  active-class="nav-link-active"
                   style="color: var(--nav-text-color);"
                   @click="closeMobileMenu"
                 >
                   {{ child.label }}
-                </RouterLink>
+                </component>
               </div>
             </div>
           </template>
@@ -257,6 +257,9 @@ import { useHeaderStore } from '../../stores/header';
 import { useBrandingStore } from '../../stores/branding';
 import { useLocale } from '../../composables/useLocale';
 import { t } from '../../lib/uiStrings';
+import { navLink } from '../../utils/navLink';
+
+const routerAttrs = { activeClass: 'nav-link-active' };
 
 const route = useRoute();
 const headerStore = useHeaderStore();
