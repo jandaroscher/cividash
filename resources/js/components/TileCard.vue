@@ -162,8 +162,9 @@ SPDX-License-Identifier: EUPL-1.2+
              label markup, so no override renders identically. -->
         <slot name="trend">
           <p
-            v-if="years.length > 1 && currentYear !== years[0]"
+            v-if="years.length > 1"
             class="text-theme-base text-gray-500 font-semibold flex flex-row items-center gap-2 justify-end text-sm"
+            :class="{ invisible: currentYear === years[0] }"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
