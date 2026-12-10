@@ -22,7 +22,7 @@ The search looks through file name, title and alt text in each language, caption
 3. Drop one or more files onto the area or pick them via **Browse**.
 4. Wait until "Upload complete" appears and click **Submit**.
 
-Drag and drop is quicker: drag files from your computer onto the media library. "Drop files here" appears over the page. On release, the files are uploaded into the open folder and a message confirms the upload. If the media library rejects a file (format or size), the **Upload** window stays open with the notice.
+Drag and drop is quicker: drag files from your computer onto the media library. "Drop files here" appears over the page. On release, the files are uploaded into the open folder (at the top level of the media library, into no folder) and a message confirms the upload. If the media library rejects a file (format or size), the **Upload** window stays open with the notice.
 
 <!-- Screenshot: Media library with the "Drop files here" notice while dragging a file -->
 ![Upload files by drag and drop](../assets/screenshots/en/05-media-upload.png)

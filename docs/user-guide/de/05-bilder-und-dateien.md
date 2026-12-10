@@ -22,7 +22,7 @@ Die Suche durchsucht Dateiname, Titel und Alternativen Text in jeder Sprache sow
 3. Eine oder mehrere Dateien in die Fläche ziehen oder über **auswählen** wählen.
 4. Warten, bis „Upload abgeschlossen“ erscheint, und auf **Absenden** klicken.
 
-Schneller geht es per Drag & Drop: Dateien vom eigenen Rechner auf die Mediathek ziehen. Über der Seite erscheint „Dateien hier ablegen“. Nach dem Loslassen werden die Dateien in den geöffneten Ordner hochgeladen, eine Meldung bestätigt den Upload. Lehnt die Mediathek eine Datei ab (Format oder Größe), bleibt das Fenster **Hochladen** mit dem Hinweis offen.
+Schneller geht es per Drag & Drop: Dateien vom eigenen Rechner auf die Mediathek ziehen. Über der Seite erscheint „Dateien hier ablegen“. Nach dem Loslassen werden die Dateien in den geöffneten Ordner hochgeladen (oben in der Mediathek in keinen Ordner), eine Meldung bestätigt den Upload. Lehnt die Mediathek eine Datei ab (Format oder Größe), bleibt das Fenster **Hochladen** mit dem Hinweis offen.
 
 <!-- Screenshot: Mediathek mit dem Hinweis „Dateien hier ablegen“ beim Ziehen einer Datei -->
 ![Dateien per Drag & Drop hochladen](../assets/screenshots/de/05-mediathek-hochladen.png)
