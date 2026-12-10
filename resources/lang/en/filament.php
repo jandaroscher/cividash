@@ -25,6 +25,10 @@ return [
         'no_usages' => 'Not used anywhere.',
         'dashboard' => 'Dashboard',
         'uses_default_locale' => 'Empty – the :locale text is used.',
+        'upload' => 'Upload',
+        'uploaded' => '{1} File uploaded|[2,*] :count files uploaded',
+        'drop_files' => 'Drop files here',
+        'drop_files_hint' => 'To upload them into the open folder',
         'uploaded_by' => 'Uploaded By',
         'in_use' => 'This file is still in use and cannot be deleted. Remove it from the listed content first.',
         'usage_types' => [
