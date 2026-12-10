@@ -9,6 +9,7 @@ namespace Tests\Unit;
 use App\Models\Tenant;
 use App\Models\Tile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -158,5 +159,18 @@ class TileSlugGenerationTest extends TestCase
         $tile = Tile::factory()->forTenant($other)->create(['title' => ['de' => 'Strom', 'en' => 'Power'], 'slug' => []]);
 
         $this->assertSame('strom', Tile::withoutGlobalScope('tenant')->find($tile->id)->getTranslation('slug', 'de'));
+    }
+
+    public function test_tiles_that_already_share_a_slug_keep_it_when_saved(): void
+    {
+        $older = Tile::factory()->forTenant($this->tenant)->create(['title' => ['de' => 'Strom', 'en' => 'Power'], 'slug' => []]);
+        $newer = Tile::factory()->forTenant($this->tenant)->create(['title' => ['de' => 'Wasser', 'en' => 'Water'], 'slug' => []]);
+        DB::table('tiles')->where('id', $newer->id)->update(['slug' => json_encode(['de' => 'strom', 'en' => 'power'])]);
+
+        $older->update(['is_public' => false]);
+        $newer->refresh()->update(['is_public' => false]);
+
+        $this->assertSame('strom', $older->refresh()->getTranslation('slug', 'de'));
+        $this->assertSame('strom', $newer->refresh()->getTranslation('slug', 'de'));
     }
 }

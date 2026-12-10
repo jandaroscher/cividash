@@ -187,8 +187,10 @@ class Tile extends Model
                 $slug = $title ? Str::slug($title) : '';
             }
 
+            // An unchanged slug keeps its URL, even if an older duplicate shares it.
+            $unchanged = $tile->exists && $slug === (($tile->getOriginal('slug') ?? [])[$locale] ?? null);
             if ($slug !== '') {
-                $slugs[$locale] = static::uniqueSlug($tile, (string) $locale, $slug);
+                $slugs[$locale] = $unchanged ? $slug : static::uniqueSlug($tile, (string) $locale, $slug);
             }
         }
 
