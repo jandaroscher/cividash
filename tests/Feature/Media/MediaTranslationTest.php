@@ -154,6 +154,41 @@ class MediaTranslationTest extends TestCase
         $migration->up();
     }
 
+    public function test_the_migration_converts_a_description_that_nearly_fills_a_text_column(): void
+    {
+        $migration = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');
+        $migration->down();
+        // 64,000 bytes fit a MySQL TEXT column, but JSON escaping of quotes and newlines makes it larger
+        $description = str_repeat("\"Quote\"\n", 8000);
+        $id = DB::table('curator')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'disk' => 'public', 'name' => 'lake', 'path' => 'media/1/lake.png', 'type' => 'image/png', 'ext' => 'png',
+            'description' => $description,
+        ]);
+
+        $migration->up();
+        $this->assertSame(['de' => $description], json_decode(DB::table('curator')->find($id)->description, true));
+
+        $migration->down();
+        $this->assertSame($description, DB::table('curator')->find($id)->description);
+
+        $migration->up();
+    }
+
+    public function test_rolling_back_takes_another_language_when_the_default_language_text_is_empty(): void
+    {
+        $migration = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');
+        $id = DB::table('curator')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'disk' => 'public', 'name' => 'lake', 'path' => 'media/1/lake.png', 'type' => 'image/png', 'ext' => 'png',
+            'copyright' => json_encode(['de' => '', 'en' => 'Public utilities']), 'caption' => json_encode(['de' => 'Am Ufer', 'en' => 'At the shore']),
+        ]);
+
+        $migration->down();
+
+        $this->assertSame('Public utilities', DB::table('curator')->find($id)->copyright);
+        $this->assertSame('Am Ufer', DB::table('curator')->find($id)->caption);
+        $migration->up();
+    }
+
     public function test_the_migration_moves_existing_texts_into_the_default_language_and_back(): void
     {
         $later = require database_path('migrations/2026_12_10_100000_translate_media_copyright_caption_and_description.php');

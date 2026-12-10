@@ -20,9 +20,10 @@ return new class extends Migration
 
     public function up(): void
     {
+        // TEXT holds 64 KB on MySQL and MariaDB; wrapping a full text in JSON with escapes outgrows it
         Schema::table('curator', function (Blueprint $table) {
             foreach (array_keys(self::COLUMNS) as $column) {
-                $table->text($column)->nullable()->change();
+                $table->longText($column)->nullable()->change();
             }
         });
 
@@ -41,9 +42,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        // The escaped JSON can exceed TEXT on MySQL and MariaDB, the unwrapped text fits again
         Schema::table('curator', function (Blueprint $table) {
             foreach (array_keys(self::COLUMNS) as $column) {
-                $table->text($column)->nullable()->change();
+                $table->longText($column)->nullable()->change();
             }
         });
 
@@ -53,7 +55,9 @@ return new class extends Migration
                 return $value;
             }
             $translations = json_decode($value, true);
-            $text = (string) ($translations[$locale] ?? collect($translations)->filter()->first() ?? '');
+            // An empty default language text must not hide a text another language has
+            $text = (string) collect([$locale => $translations[$locale] ?? null] + $translations)
+                ->first(fn ($text) => $text !== null && $text !== '', '');
 
             return self::COLUMNS[$column] === 'string' ? mb_substr($text, 0, 255) : $text;
         });
