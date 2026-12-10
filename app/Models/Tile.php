@@ -37,10 +37,18 @@ class Tile extends Model
                 return;
             }
 
+            // Locks the tenant row until save() commits, so two saves cannot both find the same slug free.
+            Tenant::query()->whereKey($tile->tenant_id)->lockForUpdate()->value('id');
+
             $tile->slug = static::buildSlugs($tile);
         };
         static::creating($buildSlugs);
         static::updating($buildSlugs);
+    }
+
+    public function save(array $options = []): bool
+    {
+        return $this->getConnection()->transaction(fn () => parent::save($options));
     }
 
     // List of JSON columns to translate:
