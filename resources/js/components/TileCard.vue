@@ -54,7 +54,7 @@ SPDX-License-Identifier: EUPL-1.2+
         <div
           v-if="subheader"
           class="text-lg font-bold px-4"
-          :class="{ 'text-center': detail }"
+          :class="{ 'text-center': detail && !$slots.header }"
         >
           {{ subheader }}
         </div>
@@ -134,7 +134,7 @@ SPDX-License-Identifier: EUPL-1.2+
         <div
           v-if="years.length > 0"
           class="my-4"
-          :class="detail ? 'px-3 md:mt-auto' : 'max-w-[214px] mx-auto'"
+          :class="detail ? 'px-3 md:mt-auto md:pt-4' : 'max-w-[214px] mx-auto'"
         >
           <Tooltip
             :text="getYearSliderTooltip()"

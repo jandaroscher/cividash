@@ -17,11 +17,9 @@ const mockRoute = {
     query: {},
 };
 
-const mockRouter = { push: vi.fn() };
 
 vi.mock('vue-router', () => ({
     useRoute: () => mockRoute,
-    useRouter: () => mockRouter,
     RouterLink: { template: '<a><slot /></a>', props: ['to'] },
 }));
 
@@ -47,7 +45,6 @@ describe('TileDetailPage', () => {
         mockRoute.params = { slug: 'test-tile' };
         mockRoute.meta = { locale: 'de' };
         mockRoute.path = '/tiles/test-tile';
-        mockRouter.push.mockClear();
     });
 
     afterEach(() => {

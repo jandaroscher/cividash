@@ -173,7 +173,8 @@
 }
 
 /* The gap between the blocks sets the spacing on the tile page; a trailing text margin would double it. */
-.tile-detail-content .prose {
+.tile-detail-content .prose:last-child,
+.tile-detail-content .prose > :last-child {
     margin-bottom: 0;
 }
 
