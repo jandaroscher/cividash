@@ -35,7 +35,6 @@ SPDX-License-Identifier: EUPL-1.2+
       <OverlayHeader
         :tile="tile"
         heading-level="h1"
-        @close="navigateBack"
       />
       <div class="container mt-10">
         <component
@@ -44,10 +43,11 @@ SPDX-License-Identifier: EUPL-1.2+
           detail
         />
       </div>
-      <!-- The blocks bring their own .container; the overlay padding would indent them a second time. -->
+      <!-- The blocks bring their own .container; the overlay padding would indent them a second time.
+           One 48px rhythm between card and blocks, as in the approved design. -->
       <OverlayContent
         :tile="tile"
-        class="px-0!"
+        class="px-0! py-12! gap-12!"
       />
     </div>
   </div>
@@ -55,7 +55,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { useHead, useSeoMeta } from '@unhead/vue';
 import OverlayHeader from '../overlay/parts/Header.vue';
 import OverlayContent from '../overlay/parts/Content.vue';
@@ -67,7 +67,6 @@ import { getApiBaseUrl } from '../../utils/api';
 import { serverDescription } from '../../utils/serverMeta';
 
 const route = useRoute();
-const router = useRouter();
 const tilesStore = useTilesStore();
 const tenantStore = useTenantStore();
 const tileComponent = computed(() => resolveTileComponent(tenantStore.themeSlug));
@@ -110,11 +109,6 @@ async function loadTile() {
     } else if (tilesStore.error?.status === 404) {
         isNotFound.value = true;
     }
-}
-
-function navigateBack() {
-    const routeName = locale.value === 'en' ? 'tiles-en' : 'tiles';
-    router.push({ name: routeName });
 }
 
 function getLocalizedValue(value) {

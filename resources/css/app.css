@@ -172,6 +172,11 @@
     padding-bottom: 0;
 }
 
+/* The gap between the blocks sets the spacing on the tile page; a trailing text margin would double it. */
+.tile-detail-content .prose {
+    margin-bottom: 0;
+}
+
 /* Custom utility classes for shadows - using @utility for Tailwind v4 variant support (hover:, etc.) */
 @utility shadow-header {
     box-shadow: 0px 3px 15px color-mix(in srgb, var(--shadow-color, #000000) 16%, transparent);
