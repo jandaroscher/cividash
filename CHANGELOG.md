@@ -5,6 +5,76 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/jandaroscher/cividash/compare/v1.2.1...v1.3.0) (2026-12-11)
+
+
+### Features
+
+* **admin:** filter users by two-factor set-up and reset it from the edit page ([#159](https://github.com/jandaroscher/cividash/issues/159)) ([2642037](https://github.com/jandaroscher/cividash/commit/2642037ae3e8855a7232af02b8cbcbb2009297ed))
+* **admin:** offer lead and small text in the rich text editor ([#123](https://github.com/jandaroscher/cividash/issues/123)) ([fd9a22a](https://github.com/jandaroscher/cividash/commit/fd9a22ac379cc8d0d96037f1cd5404f1ec89de3a))
+* **admin:** upgrade the admin panel to Filament 5 ([#116](https://github.com/jandaroscher/cividash/issues/116)) ([9d38803](https://github.com/jandaroscher/cividash/commit/9d388032ce834315450c784e5fbeea829242c7e9))
+* **api:** expose everything the page shell carries through the public API ([#153](https://github.com/jandaroscher/cividash/issues/153)) ([f91eac0](https://github.com/jandaroscher/cividash/commit/f91eac0808ea0f27813b3de52ab4fd8a7678e5a4))
+* **auth:** two-factor authentication for admin password logins ([#125](https://github.com/jandaroscher/cividash/issues/125)) ([fe64f65](https://github.com/jandaroscher/cividash/commit/fe64f650846640b7b4eb802d1fd551da0484a8c2))
+* **embed:** redirect embed links of a replaced legacy dashboard ([#148](https://github.com/jandaroscher/cividash/issues/148)) ([b8361a4](https://github.com/jandaroscher/cividash/commit/b8361a448f93289bff5905f54833a0917356e053))
+* **export:** add Excel and XML export formats ([#111](https://github.com/jandaroscher/cividash/issues/111)) ([e2930a7](https://github.com/jandaroscher/cividash/commit/e2930a7f40403a649edda287d1da55d514706cd2))
+* **media:** add central media library ([#126](https://github.com/jandaroscher/cividash/issues/126)) ([59f3edc](https://github.com/jandaroscher/cividash/commit/59f3edc817c6d417575f1173f13e12aa929ad2b6))
+* **media:** keep alt text per language and polish the media library ([#132](https://github.com/jandaroscher/cividash/issues/132)) ([4f441b4](https://github.com/jandaroscher/cividash/commit/4f441b4e2955285d638b2501dccedd2a04d5ed44))
+* **media:** manage folders in the media library and fix list, search and file names ([#158](https://github.com/jandaroscher/cividash/issues/158)) ([a5ede0d](https://github.com/jandaroscher/cividash/commit/a5ede0d84415367e0e0f6b26b1be78e9cd83fbb0))
+* **media:** organise the media library in folders ([#136](https://github.com/jandaroscher/cividash/issues/136)) ([019ae58](https://github.com/jandaroscher/cividash/commit/019ae5824c86d80c6d0fb09e1138d9521dc15dad))
+* **media:** translate all image texts and upload with one button or by drop ([#168](https://github.com/jandaroscher/cividash/issues/168)) ([9330f78](https://github.com/jandaroscher/cividash/commit/9330f787de3c1ac1d55d09913e5f4004d2d9b06f))
+* require PHP 8.4 (image, standalone installs, CI) ([#106](https://github.com/jandaroscher/cividash/issues/106)) ([59c7fd3](https://github.com/jandaroscher/cividash/commit/59c7fd35c477b86b1d90c727d69373fbca5ce75e))
+* **seo:** add sitemap, dataset structured data and figure-based meta descriptions ([#151](https://github.com/jandaroscher/cividash/issues/151)) ([fc53bb7](https://github.com/jandaroscher/cividash/commit/fc53bb7459a5922d5d8ed69e2b92c1cef712d210))
+* **seo:** let each dashboard allow search engines and answer unknown URLs with 404 ([#149](https://github.com/jandaroscher/cividash/issues/149)) ([915fa0c](https://github.com/jandaroscher/cividash/commit/915fa0cc27bd60c8261b34d3c361e58e625fe9f3))
+* **sharing:** apply the final design to the tile preview image ([#119](https://github.com/jandaroscher/cividash/issues/119)) ([3e8d018](https://github.com/jandaroscher/cividash/commit/3e8d018e1bc29c23c3c5888139727c1bb7aa51eb))
+* **sharing:** share single tiles with a generated preview image ([#110](https://github.com/jandaroscher/cividash/issues/110)) ([c381732](https://github.com/jandaroscher/cividash/commit/c381732dd5bc9ffc5130dea055d3eed37fa4e815))
+* **sharing:** show the logo in tile previews and give the values more room ([#164](https://github.com/jandaroscher/cividash/issues/164)) ([30e4c2a](https://github.com/jandaroscher/cividash/commit/30e4c2a8c61ce6331ed9dcbd5ef2f78d6605933e))
+* **site:** show an unavailable page while a dashboard is switched off ([#140](https://github.com/jandaroscher/cividash/issues/140)) ([e4b8489](https://github.com/jandaroscher/cividash/commit/e4b84892005b3ea5e5442a92d48b8053497ec400))
+* **tile-page:** apply the approved tile page layout ([#174](https://github.com/jandaroscher/cividash/issues/174)) ([1f14687](https://github.com/jandaroscher/cividash/commit/1f146874f2d4ad138ced02a91f97d7dde7950cf5))
+* **tile-page:** show the tile and keep the page to the content width ([#169](https://github.com/jandaroscher/cividash/issues/169)) ([ee7c172](https://github.com/jandaroscher/cividash/commit/ee7c172f7b0c641aa6b8c7ea356d40b2062436c6))
+* **tracking:** optional cookieless Matomo visitor statistics per dashboard ([#121](https://github.com/jandaroscher/cividash/issues/121)) ([8e86988](https://github.com/jandaroscher/cividash/commit/8e86988ade725ee0f0802290e75ae2e84968030c))
+
+
+### Bug Fixes
+
+* accessibility and loading performance of public pages ([#115](https://github.com/jandaroscher/cividash/issues/115)) ([d916c18](https://github.com/jandaroscher/cividash/commit/d916c188cd7fffca9f512a2ec866aaeb260ac1d9))
+* **admin:** keep label and URL of page menu items ([#144](https://github.com/jandaroscher/cividash/issues/144)) ([a1ecedf](https://github.com/jandaroscher/cividash/commit/a1ecedf6277b9495a5a1c3ec2bc6adf59a050ed0))
+* **admin:** name the slug field in its uniqueness error ([#173](https://github.com/jandaroscher/cividash/issues/173)) ([74d3530](https://github.com/jandaroscher/cividash/commit/74d353093debeb4adc855c453646565957c5d7f0))
+* **admin:** repair admin flows broken by the Filament 5 upgrade ([#124](https://github.com/jandaroscher/cividash/issues/124)) ([645cace](https://github.com/jandaroscher/cividash/commit/645cacecd577fbf983dca6332c559245cfffaa49))
+* **admin:** show switched-on toggles in the brand red ([#152](https://github.com/jandaroscher/cividash/issues/152)) ([ab70c94](https://github.com/jandaroscher/cividash/commit/ab70c94dbb277a7e78261cb159d6ded5a164cbe2))
+* **admin:** translate import history labels ([#146](https://github.com/jandaroscher/cividash/issues/146)) ([5e00f71](https://github.com/jandaroscher/cividash/commit/5e00f7139f183feb3403d0b0f257e9dea6a5bb59))
+* **api:** raise public API rate limit and show an error when tiles fail to load ([#135](https://github.com/jandaroscher/cividash/issues/135)) ([313a4bd](https://github.com/jandaroscher/cividash/commit/313a4bd0edf4c65e6001e41884d5c2b82104834b))
+* **auth:** send PKCE with the Keycloak admin login ([#128](https://github.com/jandaroscher/cividash/issues/128)) ([8aea177](https://github.com/jandaroscher/cividash/commit/8aea1770b2e4922df25694777984200e2b94c024))
+* break long words in titles and explain where the page title appears ([#122](https://github.com/jandaroscher/cividash/issues/122)) ([39cdc6b](https://github.com/jandaroscher/cividash/commit/39cdc6bf27a7bfe44befb7e09f3afd492255a0ca))
+* **deps:** update Filament to 5.12.4 for new security advisories ([#141](https://github.com/jandaroscher/cividash/issues/141)) ([4b14859](https://github.com/jandaroscher/cividash/commit/4b14859fba92fe25d26bdd91d2b0e4f9ccca19fc))
+* **deps:** update league/csv to 9.29.1 ([#114](https://github.com/jandaroscher/cividash/issues/114)) ([2542ea4](https://github.com/jandaroscher/cividash/commit/2542ea486ef5f5cf9af6b75fe47e5b21276b059b))
+* **deps:** update symfony packages for new security advisories ([#120](https://github.com/jandaroscher/cividash/issues/120)) ([38c8111](https://github.com/jandaroscher/cividash/commit/38c8111de59edf37ae3f1fba2040f1ef4f498396))
+* **deps:** update web-auth/webauthn-lib to 5.3.17 ([#112](https://github.com/jandaroscher/cividash/issues/112)) ([eb99303](https://github.com/jandaroscher/cividash/commit/eb993033fbfca7baf398a775bd66968f9120ca2f))
+* **deps:** update WebAuthn libraries for new security advisories ([#150](https://github.com/jandaroscher/cividash/issues/150)) ([1b09aed](https://github.com/jandaroscher/cividash/commit/1b09aed06d6cb6fa2758febcadb576f7e52009a6))
+* **frontend:** align the export dialog and keyboard focus with the dashboard ([#161](https://github.com/jandaroscher/cividash/issues/161)) ([f99f7b2](https://github.com/jandaroscher/cividash/commit/f99f7b29aff3d38d0b963a3cf3e5b09f1a8cfc8a))
+* **frontend:** align tooltips with their trigger and keep tile height stable ([#156](https://github.com/jandaroscher/cividash/issues/156)) ([f070aff](https://github.com/jandaroscher/cividash/commit/f070aff200990846e59af36a11659d497fd09c4e))
+* **frontend:** tidy the tile overlay header on phones and in the embed view ([#160](https://github.com/jandaroscher/cividash/issues/160)) ([e92ac6e](https://github.com/jandaroscher/cividash/commit/e92ac6eeb83c903e10f34f0aeea042dfe17dea86))
+* **header:** open external navigation links instead of appending them ([#163](https://github.com/jandaroscher/cividash/issues/163)) ([e18f594](https://github.com/jandaroscher/cividash/commit/e18f594b9f734896cc6cc7f47063bf31decde6cd))
+* **media:** list media folders on MySQL ([#155](https://github.com/jandaroscher/cividash/issues/155)) ([76bbbf0](https://github.com/jandaroscher/cividash/commit/76bbbf09f93c7cbdfb9750d71c292d8c7be5f146))
+* **media:** sort by the name each file shows ([#172](https://github.com/jandaroscher/cividash/issues/172)) ([58d6b89](https://github.com/jandaroscher/cividash/commit/58d6b89d65818ac0e338e4b272225378c9d5f275))
+* **media:** store uploads in buckets that reject public ACLs ([#162](https://github.com/jandaroscher/cividash/issues/162)) ([ae7afea](https://github.com/jandaroscher/cividash/commit/ae7afea0e15e460802b9b295ad3c6bdcd631bc2f))
+* **nginx:** support hashed Livewire routes ([#147](https://github.com/jandaroscher/cividash/issues/147)) ([c79a9a0](https://github.com/jandaroscher/cividash/commit/c79a9a0d8b3302365bd2770e9180cfa9b613acf8))
+* **seo:** link dataset downloads by slug so an id cannot resolve to another tile ([#154](https://github.com/jandaroscher/cividash/issues/154)) ([b72695f](https://github.com/jandaroscher/cividash/commit/b72695fa7b5ebc3abf25fb0f38692420bc9a2321))
+* **tile-page:** left-align the period slider and trend in the data column ([#170](https://github.com/jandaroscher/cividash/issues/170)) ([377f3d9](https://github.com/jandaroscher/cividash/commit/377f3d960910ff5a5f06cbbe9520ad24d4593e9f))
+* **tile-page:** restore the centered period slider and trend ([#171](https://github.com/jandaroscher/cividash/issues/171)) ([ae04a83](https://github.com/jandaroscher/cividash/commit/ae04a835aff26b8a54ef48c66ad05c502fe7e490))
+* **tiles:** keep tile slugs free of slashes and unique per tenant and language ([#167](https://github.com/jandaroscher/cividash/issues/167)) ([b319f5f](https://github.com/jandaroscher/cividash/commit/b319f5f3068d19515a1b0c17c0a0b2401f18fa6f))
+* **tiles:** play Lottie animations again ([#157](https://github.com/jandaroscher/cividash/issues/157)) ([ec81cd6](https://github.com/jandaroscher/cividash/commit/ec81cd64f3488bf109821839c4bf9b0212894e05))
+
+
+### Performance Improvements
+
+* serve content images in fitting sizes ([#117](https://github.com/jandaroscher/cividash/issues/117)) ([912471c](https://github.com/jandaroscher/cividash/commit/912471cc1462d62f521adbc57908ef9069681966))
+
+
+### Documentation
+
+* **deployment:** add hardware requirements for standalone installs ([#107](https://github.com/jandaroscher/cividash/issues/107)) ([2a82e4f](https://github.com/jandaroscher/cividash/commit/2a82e4faf1a9777854d1e17474d330fc1eb20fe5))
+* **user-guide:** retake admin screenshots for the Filament 5 admin ([#145](https://github.com/jandaroscher/cividash/issues/145)) ([55ef8cc](https://github.com/jandaroscher/cividash/commit/55ef8ccc13d6ffdf4bb215f6969bd02d4d20761e))
+
 ## [1.2.1](https://github.com/jandaroscher/cividash/compare/v1.2.0...v1.2.1) (2026-11-23)
 
 
