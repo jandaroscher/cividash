@@ -32,7 +32,10 @@ SPDX-License-Identifier: EUPL-1.2+
           :style="backgroundColorStyle"
           class="pt-6 text-black relative"
         >
-          <div class="flex flex-row justify-between gap-2 px-4">
+          <div
+            class="flex flex-row gap-2 px-4"
+            :class="detail ? 'justify-center text-center' : 'justify-between'"
+          >
             <div class="min-w-0 text-theme-h3 font-bold mb-4 hyphens-auto wrap-anywhere">
               {{ header }}
             </div>
@@ -51,6 +54,7 @@ SPDX-License-Identifier: EUPL-1.2+
         <div
           v-if="subheader"
           class="text-lg font-bold px-4"
+          :class="{ 'text-center': detail && !$slots.header }"
         >
           {{ subheader }}
         </div>
@@ -107,7 +111,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
       <div
         class="py-6 px-4"
-        :class="{ 'md:col-start-2 md:row-start-1 md:row-span-2': detail }"
+        :class="{ 'md:col-start-2 md:row-start-1 md:row-span-2 md:flex md:flex-col': detail }"
         :style="{ backgroundColor: 'var(--card-background-color, #FFFFFF)' }"
       >
         <!-- Separate name from #value above: both regions can
@@ -126,9 +130,11 @@ SPDX-License-Identifier: EUPL-1.2+
           </template>
         </slot>
 
+        <!-- On the tile page the timeline spans the data column and sits at its bottom edge. -->
         <div
           v-if="years.length > 0"
-          class="max-w-[214px] mx-auto my-4"
+          class="my-4"
+          :class="detail ? 'px-3 md:mt-auto md:pt-4' : 'max-w-[214px] mx-auto'"
         >
           <Tooltip
             :text="getYearSliderTooltip()"

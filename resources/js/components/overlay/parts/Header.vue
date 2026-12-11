@@ -5,15 +5,37 @@ SPDX-License-Identifier: EUPL-1.2+
 -->
 
 <template>
+  <!-- On the tile page the site header above carries the shadow, so the title area stays flat and transparent. -->
   <div
-    class="py-8 shadow-header"
-    :class="{ 'px-6 xl:px-20': !standalone }"
-    :style="{ backgroundColor: 'var(--card-background-color, #FFFFFF)' }"
+    :class="standalone ? 'pt-6 pb-8' : 'py-8 px-6 xl:px-20 shadow-header'"
+    :style="standalone ? undefined : { backgroundColor: 'var(--card-background-color, #FFFFFF)' }"
   >
     <div
       class="flex flex-col gap-6"
       :class="{ container: standalone }"
     >
+      <RouterLink
+        v-if="standalone"
+        :to="{ name: currentLocale === 'en' ? 'tiles-en' : 'tiles' }"
+        class="flex items-center gap-2 w-fit font-semibold hover:underline"
+        :style="{ color: brandingStore.primaryColor }"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+        {{ currentLocale === 'en' ? 'Back to the dashboard' : 'Zur Dashboard-Übersicht' }}
+      </RouterLink>
       <!-- Below md the buttons go above the title, so a long title keeps the full width. -->
       <div class="flex flex-col-reverse gap-4 md:flex-row md:justify-between">
         <component
@@ -92,6 +114,7 @@ SPDX-License-Identifier: EUPL-1.2+
             </svg>
           </button>
           <button
+            v-if="!standalone"
             class="h-9 rounded-full flex justify-center shrink-0 hover:shadow-info-close transition-shadow duration-200"
             :aria-label="currentLocale === 'en' ? 'Close overlay' : 'Overlay schließen'"
             @click="$emit('close')"

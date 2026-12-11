@@ -15,6 +15,8 @@ vi.mock('@/composables/useLocale', () => ({
 const tile = { id: 7, slug: { de: 'co2' }, title: { de: 'CO2' }, background_blocks: [{ type: 'slider', props: { items: [{ title: 'A' }] } }] };
 const embedButton = 'button[aria-label="Kachel einbetten"]';
 const exportButton = 'button[aria-label="Daten herunterladen"]';
+const closeButton = 'button[aria-label="Overlay schließen"]';
+const RouterLink = { name: 'RouterLink', props: ['to'], template: '<a><slot /></a>' };
 
 describe('OverlayHeader', () => {
     beforeEach(() => setActivePinia(createPinia()));
@@ -83,5 +85,19 @@ describe('OverlayHeader', () => {
 
             expect(wrapper.findComponent({ name: 'ShareButton' }).props('tileSlug')).toBe('co2');
         }
+    });
+
+    it('leads from the standalone tile page back to the dashboard instead of closing', () => {
+        const wrapper = shallowMount(OverlayHeader, { props: { tile, headingLevel: 'h1' }, global: { stubs: { RouterLink } } });
+
+        expect(wrapper.find(closeButton).exists()).toBe(false);
+        expect(wrapper.findComponent({ name: 'RouterLink' }).props('to')).toEqual({ name: 'tiles' });
+    });
+
+    it('keeps the close button in the overlay', () => {
+        const wrapper = shallowMount(OverlayHeader, { props: { tile, embeddable: true }, global: { stubs: { RouterLink } } });
+
+        expect(wrapper.find(closeButton).exists()).toBe(true);
+        expect(wrapper.findComponent({ name: 'RouterLink' }).exists()).toBe(false);
     });
 });
