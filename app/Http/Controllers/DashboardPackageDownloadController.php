@@ -11,9 +11,11 @@ use App\Models\Tenant;
 use App\Services\Transfer\DashboardPackageExporter;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /** Downloads the package of the current dashboard, see DashboardTransfer. */
 class DashboardPackageDownloadController extends Controller
@@ -26,9 +28,11 @@ class DashboardPackageDownloadController extends Controller
         $tenant = Filament::getTenant();
         try {
             $path = $exporter->export($tenant);
-        } catch (RuntimeException $e) {
-            // E.g. a library row whose file is gone: the admin needs to know which one.
-            Notification::make()->title(__('filament.pages.dashboard_transfer.notifications.export_failed'))->body($e->getMessage())->danger()->send();
+        } catch (Throwable $e) {
+            report($e);
+            // The exporter's own messages name the problem, e.g. a missing file; database errors stay in the log.
+            $own = $e instanceof RuntimeException && ! $e instanceof QueryException;
+            Notification::make()->title(__('filament.pages.dashboard_transfer.notifications.export_failed'))->body($own ? $e->getMessage() : null)->danger()->send();
 
             return redirect(DashboardTransfer::getUrl(tenant: $tenant));
         }

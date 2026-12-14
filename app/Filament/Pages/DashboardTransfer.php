@@ -126,12 +126,17 @@ class DashboardTransfer extends Page implements HasForms
         /** @var Tenant $tenant */
         $tenant = Filament::getTenant();
         $this->lastMode = $dryRun ? 'dry_run' : 'commit';
+        $copy = null;
         try {
-            $report = app(DashboardPackageImporter::class)->import($tenant, $file->getRealPath(), $dryRun);
+            $report = app(DashboardPackageImporter::class)->import($tenant, $this->localCopy($file, $copy), $dryRun);
             $this->lastReport = ['counts' => $report->counts, 'errors' => $report->errors, 'warnings' => $report->warnings];
         } catch (Throwable $e) {
             report($e);
             $this->lastReport = ['counts' => [], 'errors' => [$e->getMessage()], 'warnings' => []];
+        } finally {
+            if ($copy !== null) {
+                @unlink($copy);
+            }
         }
 
         if ($this->lastReport['errors'] !== []) {
@@ -151,5 +156,19 @@ class DashboardTransfer extends Page implements HasForms
             $file->delete();
             $this->form->fill();
         }
+    }
+
+    /** ZipArchive needs a local file; uploads on a remote disk (e.g. S3) are copied first. */
+    private function localCopy(TemporaryUploadedFile $file, ?string &$copy): string
+    {
+        $disk = config('livewire.temporary_file_upload.disk') ?? config('filesystems.default');
+        if (config("filesystems.disks.{$disk}.driver") === 'local') {
+            return $file->getRealPath();
+        }
+
+        $copy = (string) tempnam(sys_get_temp_dir(), 'dashboard-upload');
+        file_put_contents($copy, $file->readStream());
+
+        return $copy;
     }
 }

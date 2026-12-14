@@ -98,7 +98,8 @@ class TenantAwareDatabaseSettingsRepository extends DatabaseSettingsRepository
         return $this->inheritedPropertiesFor($this->resolveActiveTenant(), $group);
     }
 
-    private function inheritedPropertiesFor(?Tenant $tenant, string $group): array
+    /** What a dashboard inherits from the global defaults and its theme. */
+    public function inheritedPropertiesFor(?Tenant $tenant, string $group): array
     {
         $globals = $this->getBuilder()
             ->where('group', $group)

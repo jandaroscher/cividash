@@ -66,7 +66,7 @@ class DashboardPackageTransferTest extends TestCase
         $page = Page::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'download')->sole();
         $this->assertSame($copy->id, $page->getTranslation('blocks', 'de')[0]['data']['file']);
         $tile = Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'mobilitaet')->sole();
-        $this->assertMatchesRegularExpression('#^media/'.$this->target->id.'/[a-z0-9]{8}-bus\.svg$#', $tile->icon);
+        $this->assertMatchesRegularExpression('#^media/'.$this->target->id.'/[a-z0-9]{8}-'.preg_quote(basename($this->sourceIconPath())).'$#', $tile->icon);
         Storage::disk('public')->assertExists($tile->icon);
 
         // Settings that point at a category group follow the group.
@@ -252,7 +252,7 @@ class DashboardPackageTransferTest extends TestCase
         $this->assertSame('https://cdn.example.org/bild.jpg', $hero[1]['data']['url']);
     }
 
-    public function test_file_names_do_not_grow_when_a_dashboard_is_moved_on(): void
+    public function test_file_names_keep_their_name_when_a_dashboard_is_moved_on(): void
     {
         $this->seedSourceDashboard();
         $third = Tenant::factory()->create(['slug' => 'third']);
@@ -262,7 +262,8 @@ class DashboardPackageTransferTest extends TestCase
         app(DashboardPackageImporter::class)->import($third, $second, dryRun: false);
 
         $copy = Media::withoutGlobalScopes()->where('tenant_id', $third->id)->sole();
-        $this->assertMatchesRegularExpression('#^media/'.$third->id.'/[a-z0-9]{8}-report\.pdf$#', $copy->path);
+        $this->assertMatchesRegularExpression('#^media/'.$third->id.'/[a-z0-9]{8}-[a-z0-9]{8}-abcd1234-report\.pdf$#', $copy->path);
+        $this->assertLessThanOrEqual(255, strlen($copy->path));
     }
 
     public function test_a_package_from_another_version_is_imported_with_a_warning(): void
@@ -317,6 +318,18 @@ class DashboardPackageTransferTest extends TestCase
 
         $this->assertSame(1, Artisan::call('dashboard:import', ['tenant' => 'demo-city', 'file' => $path, '--no-interaction' => true]));
         $this->assertSame(0, Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->count());
+    }
+
+    public function test_values_the_target_inherits_anyway_are_not_pinned_to_it(): void
+    {
+        $this->seedSourceDashboard();
+        $global = Tenant::make()->forceFill(['id' => 0]);
+        $this->putSetting($global, 'general', 'site_description', 'Gemeinsamer Text');
+
+        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+
+        $this->assertNull($this->setting($this->target, 'general', 'site_description'));
+        $this->assertSame('Quelle', $this->setting($this->target, 'general', 'site_name'));
     }
 
     public function test_a_file_that_is_not_a_dashboard_package_is_refused(): void

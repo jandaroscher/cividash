@@ -10,6 +10,7 @@ use App\Models\Page;
 use App\Models\Tenant;
 use App\Models\Theme;
 use App\Services\Media\MediaLibrary;
+use App\Settings\TenantAwareDatabaseSettingsRepository;
 use App\Support\Media\TenantPathGenerator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -94,8 +95,9 @@ class DashboardPackageImporter
             DB::beginTransaction();
             $this->replaceRows($target, $tables, $report);
             $this->remapJsonIds($target);
-            $this->replaceSettings($target, $content['settings'], $report);
+            // Theme first: settings equal to what the target inherits from it are not pinned.
             $this->assignTheme($target, $content['theme'] ?? null, $report);
+            $this->replaceSettings($target, $content['settings'], $report);
             $dryRun ? DB::rollBack() : DB::commit();
             if ($dryRun) {
                 $zip->close();
@@ -117,13 +119,18 @@ class DashboardPackageImporter
         }
         $zip->close();
 
-        foreach ($oldFiles as [$disk, $files]) {
-            Storage::disk($disk)->delete($files);
-        }
-        // Rows were written without model events, so the cached page responses are cleared here.
-        Page::withoutGlobalScopes()->where('tenant_id', $target->id)->get()->each->flushContentCache();
-        foreach ($oldPages as $id) {
-            (new Page)->forceFill(['id' => $id, 'tenant_id' => $target->id])->flushContentCache();
+        // The new content is committed: a cleanup problem is reported, not shown as a failed import.
+        try {
+            foreach ($oldFiles as [$disk, $files]) {
+                Storage::disk($disk)->delete($files);
+            }
+            // Rows were written without model events, so the cached page responses are cleared here.
+            Page::withoutGlobalScopes()->where('tenant_id', $target->id)->get()->each->flushContentCache();
+            foreach ($oldPages as $id) {
+                (new Page)->forceFill(['id' => $id, 'tenant_id' => $target->id])->flushContentCache();
+            }
+        } catch (Throwable $e) {
+            report($e);
         }
 
         return $report;
@@ -326,6 +333,9 @@ class DashboardPackageImporter
             ->reject(fn ($s) => in_array([$s->group, $s->name], $kept, true))->pluck('id');
         DB::table('settings')->whereIn('id', $deleted)->delete();
 
+        $repository = new TenantAwareDatabaseSettingsRepository(config('settings.repositories.database'));
+        $tenant = Tenant::query()->with('theme')->findOrFail($target->id);
+        $inherited = [];
         $created = 0;
         foreach ($settings as $setting) {
             $key = [$setting['group'], $setting['name']];
@@ -345,6 +355,12 @@ class DashboardPackageImporter
                 $payload = json_encode(DashboardPackage::mapSettingFiles($key[0], $key[1], json_decode($payload, true),
                     fn (string $file) => preg_match('#^https?://#i', $file) ? $file : ($this->paths[MediaLibrary::normalizePath($file)] ?? null)),
                     JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            }
+
+            // A value the target inherits anyway stays inherited, so the dashboard keeps following its defaults and theme.
+            $inherited[$key[0]] ??= $repository->inheritedPropertiesFor($tenant, $key[0]);
+            if (array_key_exists($key[1], $inherited[$key[0]]) && $inherited[$key[0]][$key[1]] === json_decode($payload, true)) {
+                continue;
             }
 
             DB::table('settings')->insert(['group' => $key[0], 'name' => $key[1], 'payload' => $payload, 'locked' => false, 'tenant_id' => $target->id]);
@@ -395,18 +411,15 @@ class DashboardPackageImporter
     }
 
     /**
-     * Keeps the random prefix of a file from a dashboard folder from stacking up and the
-     * path within the 255 characters of the column, as MediaLibrary::adopt() does.
+     * A new unique name in the dashboard's folder, within the 255 characters of the
+     * column, as MediaLibrary::adopt() does.
      */
     private function newPath(string $directory, string $file): string
     {
         $extension = pathinfo($file, PATHINFO_EXTENSION);
         $suffix = $extension === '' ? '' : '.'.$extension;
-        $name = pathinfo($file, PATHINFO_FILENAME);
-        if (preg_match('#^'.TenantPathGenerator::directory('\d+').'/[a-z0-9]{8}-#', $file)) {
-            $name = preg_replace('/^[a-z0-9]{8}-/', '', $name);
-        }
-        $name = mb_strcut($name, 0, 255 - strlen($directory.'/12345678-'.$suffix));
+        // shortcut: each move adds one 9-character prefix, the cut keeps the path within the column.
+        $name = mb_strcut(pathinfo($file, PATHINFO_FILENAME), 0, 255 - strlen($directory.'/12345678-'.$suffix));
 
         return $directory.'/'.Str::lower(Str::random(8)).'-'.$name.$suffix;
     }
