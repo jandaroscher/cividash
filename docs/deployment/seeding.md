@@ -84,7 +84,7 @@ php artisan dashboard:seed --path=/path/to/dashboard.json
 Seeds tiles, categories, metrics, SDG goals, and their relationships from a `dashboard.json` file in the legacy dashboard JSON export format (see [Legacy dashboard JSON format](#legacy-dashboard-json-format)), parsed by `App\Services\LegacyDashboardJsonParser`:
 
 1. Handlungsfelder (categories): loads categories from `dashboard.json` and, if enabled, the associated media files.
-2. Handlungsdimensionen (dimensions): creates three static dimensions (Gerechtigkeit/Justice, Produktivität/Productivity, Grün/Green) and links them to the categories.
+2. Handlungsdimensionen (dimensions): creates three static dimensions (Grün/Green, Gerecht/Just, Produktiv/Productive) in the legacy dashboard's tile colours and links them to the categories. The dimensions group comes first in the filter, before the Handlungsfelder, as on the legacy dashboard. Every run resets the group order and the dimension colours.
 3. SDG goals: loads SDG goals from `dashboard.json` along with their media files.
 4. Tiles: loads tiles from `dashboard.json` and links them to categories, dimensions, and SDG goals.
 5. Metrics: loads metrics from `dashboard.json` and links them to tiles.
