@@ -60,9 +60,10 @@ The IP limit needs the real client address. The app reads it from `X-Forwarded-F
 and the default `TRUSTED_PROXIES=*` only trusts the hop directly in front of the app. If
 more than one proxy adds itself to the header (for example a load balancer in front of
 the ingress), list the proxy networks in `TRUSTED_PROXIES`. Otherwise every visitor
-shares one address, and 20 failures from anyone lock login for everyone. If clients can
-reach the app without a proxy, `*` lets them choose their own address and the IP limit
-does not hold; set `TRUSTED_PROXIES` to the proxy address instead. The per-account
+shares one address, and 20 failures from anyone lock login for everyone. If no proxy sits in
+front of the web server (for example nginx facing the internet directly), `*` trusts the
+visitor itself, who can then send any `X-Forwarded-For` and escape the IP limit. In that
+case set `TRUSTED_PROXIES=127.0.0.1` so the connecting address counts. The per-account
 limit works either way.
 
 Logins through Keycloak are not covered. Switch on Brute Force Detection in the Keycloak
