@@ -77,7 +77,9 @@ return [
      * additional prefix.
      */
     'cache' => [
-        'enabled' => env('SETTINGS_CACHE_ENABLED', false),
+        // Stays off: settings are layered per dashboard (global, theme, dashboard) and the
+        // package caches by class, so one dashboard's values would be served to another.
+        'enabled' => false,
         'store' => null,
         'prefix' => null,
         'ttl' => null,

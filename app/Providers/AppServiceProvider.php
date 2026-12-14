@@ -208,7 +208,7 @@ class AppServiceProvider extends ServiceProvider
         // Separate bucket from the general API throttle so normal
         // page/tile/config fetches don't eat into the export quota.
         RateLimiter::for('export', function (Request $request) {
-            return Limit::perMinute(30)->by($request->ip());
+            return Limit::perMinute(config('dashboard.export_rate_limit'))->by($request->ip());
         });
 
         RateLimiter::for('public-api', function (Request $request) {

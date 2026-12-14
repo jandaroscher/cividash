@@ -9,6 +9,7 @@ namespace Tests\Feature\Spa;
 use App\Models\MetricDefinition;
 use App\Models\MetricValue;
 use App\Models\Page;
+use App\Models\Tenant;
 use App\Models\Tile;
 use App\Models\TimePeriod;
 use App\Settings\GeneralSettings;
@@ -332,5 +333,49 @@ class SitemapAndStructuredDataTest extends TestCase
 
         $this->assertNotEmpty($fromPage);
         $this->assertSame($fromPage, [$fromApi]);
+    }
+
+    public function test_the_api_finds_a_legacy_tile_slug_with_a_slash(): void
+    {
+        $tile = $this->legacySlashSlug($this->tileWithFigures());
+
+        $this->assertSame($tile->id, $this->getJson('/api/v1/tiles/rad%2Ffu%C3%9F?locale=de')->assertOk()->json('data.id'));
+    }
+
+    public function test_a_tile_called_export_is_still_a_tile(): void
+    {
+        $tile = $this->tileWithFigures(['slug' => ['de' => 'export', 'en' => 'export']]);
+
+        $this->assertSame($tile->id, $this->getJson('/api/v1/tiles/export?locale=de')->assertOk()->json('data.id'));
+        $this->get('/api/v1/tiles/export/export?format=csv&locale=de')->assertOk();
+    }
+
+    public function test_meta_text_does_not_borrow_the_other_language(): void
+    {
+        $this->tileWithFigures(['meta_description' => ['en' => 'English only']]);
+
+        $this->assertSame('English only', $this->getJson('/api/v1/tiles/electricity?locale=en')->json('data.meta.description'));
+        $this->assertEmpty($this->getJson('/api/v1/tiles/strom?locale=de')->json('data.meta.description'));
+    }
+
+    public function test_a_foreign_host_on_the_default_dashboard_stays_out_of_search_engines(): void
+    {
+        $this->settings(['search_indexing' => true]);
+        Tenant::where('slug', 'default')->update(['domain' => 'dashboard.example.org']);
+
+        $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('http://mirror.example.net/robots.txt')->getContent());
+        $this->get('http://mirror.example.net/sitemap.xml')->assertNotFound();
+        $this->assertStringContainsString("Allow: /\n", $this->get('http://dashboard.example.org/robots.txt')->getContent());
+        $this->get('http://dashboard.example.org/sitemap.xml')->assertOk();
+        $this->get('http://mirror.example.net/')->assertSee('<meta name="robots" content="noindex">', false);
+    }
+
+    public function test_a_seeded_domain_with_www_and_capitals_stays_indexable(): void
+    {
+        $this->settings(['search_indexing' => true]);
+        Tenant::where('slug', 'default')->update(['domain' => 'www.Dashboard.example.org']);
+
+        $this->assertStringContainsString("Allow: /\n", $this->get('http://dashboard.example.org/robots.txt')->getContent());
+        $this->assertStringContainsString("Allow: /\n", $this->get('http://www.dashboard.example.org/robots.txt')->getContent());
     }
 }

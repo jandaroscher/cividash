@@ -39,7 +39,7 @@ Route::middleware(['throttle:60,1', 'auth:sanctum'])->prefix('me')->group(functi
 // Public API routes with tenant resolution (Token > Domain > Default)
 Route::middleware(['throttle:public-api', 'resolve.tenant'])->group(function () {
     Route::get('/tiles', [TileController::class, 'index']);
-    Route::get('/tiles/{slug}', [TileController::class, 'show']);
+    Route::get('/tiles/{slug}', [TileController::class, 'show'])->where('slug', '(?!.*/export$).+'); // Slugs may contain "/".
     Route::get('/filters', [FilterController::class, 'index']);
     Route::get('/categories/{groupKey}', [CategoryController::class, 'showByGroup']);
     Route::get('/config/branding', [ConfigController::class, 'branding']);
@@ -60,7 +60,7 @@ Route::middleware(['throttle:public-api', 'resolve.tenant'])->group(function () 
     Route::get('/og-meta', [OgMetaController::class, 'show']);
 });
 
-// Public export endpoints. Separate, tighter rate limit (10/min per IP)
+// Public export endpoints. Separate, tighter rate limit (EXPORT_RATE_LIMIT per minute and IP)
 // since exports are more expensive than regular list endpoints. Data is public
 // (same as /api/v1/tiles) — no authentication required.
 Route::middleware(['throttle:export', 'resolve.tenant'])->group(function () {
