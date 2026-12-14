@@ -22,8 +22,8 @@ class MediaDownloadService
     /**
      * Download a file from the media server and save it locally.
      *
-     * @param  string  $systemUrl  The systemurl from JSON (e.g., '/fm/496/SREG%20Dashboard...')
-     * @param  string  $type  Type of media: 'tiles', 'categories', 'metrics', 'slider'
+     * @param  string  $systemUrl  The systemurl from JSON (e.g., '/fm/496/Tile%20Icon.svg')
+     * @param  string  $type  Type of media: 'tiles', 'categories', 'metrics', 'slider', 'background'
      * @return string|null Relative path to the downloaded file (e.g., 'seeds/tiles/filename.svg') or null on failure
      */
     public function downloadFile(string $systemUrl, string $type): ?string
@@ -119,8 +119,8 @@ class MediaDownloadService
     /**
      * Extract filename from systemUrl.
      *
-     * @param  string  $systemUrl  The systemurl (e.g., '/fm/496/SREG%20Dashboard...')
-     * @return string The encoded filename (e.g., 'SREG%20Dashboard...')
+     * @param  string  $systemUrl  The systemurl (e.g., '/fm/496/Tile%20Icon.svg')
+     * @return string The encoded filename (e.g., 'Tile%20Icon.svg')
      */
     public function extractFilename(string $systemUrl): string
     {

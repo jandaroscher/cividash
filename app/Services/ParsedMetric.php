@@ -20,5 +20,6 @@ class ParsedMetric
         public readonly mixed $icon,
         public readonly array $years, // [{year: int, value: mixed}]
         public readonly ?string $indicator_type = null,
+        public readonly ?string $unitEn = null,
     ) {}
 }

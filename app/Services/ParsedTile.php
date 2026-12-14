@@ -28,5 +28,13 @@ class ParsedTile
         public readonly array $metricIds,
         public readonly ?string $handlungsdimension, // "grün", "gerecht", "produktiv"
         public readonly array $sdgZielIds,
+        public readonly mixed $backgroundImage = null,
+        public readonly ?string $backgroundImageCopyright = null,
+        public readonly mixed $contributionImage = null,
+        public readonly ?string $contributionImageCopyright = null,
+        public readonly ?string $footnote = null,
+        public readonly ?string $footnoteEn = null,
+        // Legacy "public = Nein" keeps the tile on the dashboard but hides its overlay.
+        public readonly bool $overlayPublic = true,
     ) {}
 }

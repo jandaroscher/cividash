@@ -307,4 +307,54 @@ class LegacyDashboardJsonParserTest extends TestCase
             $this->assertNotEquals('', $yearData['value']);
         }
     }
+
+    public function test_parser_reads_overlay_images_credits_footnotes_and_visibility(): void
+    {
+        $data = json_decode(file_get_contents(base_path('tests/Fixtures/dashboard-minimal.json')), true);
+        $tileId = array_key_first($data['kacheln']);
+        $data['kacheln'][$tileId] = array_merge($data['kacheln'][$tileId], [
+            'background_image' => ['systemurl' => '/fm/1/background.jpg'],
+            'copyright_background_image' => 'City press office',
+            'contribution_image' => '0',
+            'copyright_contribution' => '',
+            'fussnote' => '*compared to 1990',
+            'fussnote_en' => '',
+            'public' => 'Nein',
+            'slider_title_1' => 'Project',
+            'slider_copyright_image_1' => ' Jane Doe ',
+        ]);
+        $path = tempnam(sys_get_temp_dir(), 'dashboard');
+        file_put_contents($path, json_encode($data));
+
+        try {
+            $tile = $this->parser->parse($path)['tiles']->first();
+        } finally {
+            unlink($path);
+        }
+
+        $this->assertSame(['systemurl' => '/fm/1/background.jpg'], $tile->backgroundImage);
+        $this->assertSame('City press office', $tile->backgroundImageCopyright);
+        $this->assertNull($tile->contributionImageCopyright);
+        $this->assertSame('*compared to 1990', $tile->footnote);
+        $this->assertNull($tile->footnoteEn);
+        $this->assertFalse($tile->overlayPublic);
+        $this->assertSame('Jane Doe', $tile->sliderData[0]['image_copyright']);
+    }
+
+    public function test_parser_reads_an_english_unit(): void
+    {
+        $data = json_decode(file_get_contents(base_path('tests/Fixtures/dashboard-minimal.json')), true);
+        $metricId = array_key_first($data['Kennzahlen']);
+        $data['Kennzahlen'][$metricId]['unit_en'] = '€/inhab.';
+        $path = tempnam(sys_get_temp_dir(), 'dashboard');
+        file_put_contents($path, json_encode($data));
+
+        try {
+            $metric = $this->parser->parse($path)['metrics']->first();
+        } finally {
+            unlink($path);
+        }
+
+        $this->assertSame('€/inhab.', $metric->unitEn);
+    }
 }

@@ -317,8 +317,8 @@ php artisan dashboard:reset
 | Key | Content | Fields read per entry |
 |-----|---------|-----------------------|
 | `handlungsfelder` | Categories (Handlungsfelder), object or list | `id`, `title` |
-| `kacheln` | Tiles, object keyed by tile id or list | `id`, `title`, `title_en`, `descr`/`description`, `descr_en`, `sortby`, `upload_grafik`, `background_text(_en)`, `contribution_text(_en)`, `slider_title_N(_en)`, `slider_text_N(_en)`, `slider_image_N`, `slider_link_N`, `lnk_handlungsfelder` (category ids), `lnk_kennzahlen` (metric ids), `lnk_ziele_sdg` (SDG ids), `handlungsdimension` |
-| `Kennzahlen` | Metrics | `id`, `key`, `title`, `title_en`, `unit`, `upload` (string or `{systemurl}`), `indikatortyp` or `indicator_type` |
+| `kacheln` | Tiles, object keyed by tile id or list | `id`, `title`, `title_en`, `descr`/`description`, `descr_en`, `sortby`, `upload_grafik`, `background_text(_en)`, `background_image`, `copyright_background_image`, `contribution_text(_en)`, `contribution_image`, `copyright_contribution`, `slider_title_N(_en)`, `slider_text_N(_en)`, `slider_image_N`, `slider_copyright_image_N`, `slider_link_N`, `fussnote(_en)` (tile hint), `public` (`Nein` hides the tile's background content, the tile stays visible), `lnk_handlungsfelder` (category ids), `lnk_kennzahlen` (metric ids), `lnk_ziele_sdg` (SDG ids), `handlungsdimension` |
+| `Kennzahlen` | Metrics | `id`, `key`, `title`, `title_en`, `unit`, `unit_en` (falls back to `unit`), `upload` (string or `{systemurl}`), `indikatortyp` or `indicator_type` |
 | `daten` | Metric values, list of rows | `datetime` (year is extracted) plus one field per metric `key` holding that year's value |
 | `sdg` | SDG goals | `id`, `title` (the goal number 1-17) |
 

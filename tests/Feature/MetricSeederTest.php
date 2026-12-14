@@ -323,4 +323,29 @@ class MetricSeederTest extends TestCase
         // Verify it can be converted to float
         $this->assertEquals(123.45, (float) $metricValue->value);
     }
+
+    public function test_metrics_keep_the_legacy_order_and_fall_back_to_the_german_unit(): void
+    {
+        $tile = new Tile;
+        $tile->title = ['de' => 'Kachel', 'en' => 'Tile'];
+        $tile->position = 1;
+        $tile->save();
+        $metric = fn (int $id, string $key, ?string $unit, ?string $unitEn = null) => new ParsedMetric(
+            id: $id, key: $key, title: $key, titleEn: $key, unit: $unit, icon: null,
+            years: [['year' => 2020, 'value' => 1]], unitEn: $unitEn,
+        );
+
+        // The metric listed first in the tile exists last, as after a later re-seed.
+        $this->seeder->run(Collection::make([$metric(202, 'second', null)]), [9 => $tile->id], [9 => [202]]);
+        $this->seeder->run(
+            Collection::make([$metric(201, 'first', '%'), $metric(202, 'second', '€/Ew.', '€/inhab.')]),
+            [9 => $tile->id],
+            [9 => [201, 202]],
+        );
+
+        $this->assertSame(['first', 'second'], $tile->metricDefinitions()->pluck('metric_key')->all());
+        $first = MetricDefinition::where('metric_key', 'first')->first();
+        $this->assertSame('%', $first->getTranslation('unit', 'en'));
+        $this->assertSame('€/inhab.', MetricDefinition::where('metric_key', 'second')->first()->getTranslation('unit', 'en'));
+    }
 }
