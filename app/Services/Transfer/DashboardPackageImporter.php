@@ -66,43 +66,36 @@ class DashboardPackageImporter
         }
 
         // Only files in the dashboard's own folder that no other dashboard uses; others may be shared.
-        $oldFiles = DB::table('curator')->where('tenant_id', $target->id)->pluck('path')
-            ->merge($this->exporter->filesOf($target))->unique()
-            ->filter(fn ($file) => str_starts_with($file, $directory.'/'))
-            ->diff(DB::table('curator')->where('tenant_id', '!=', $target->id)->pluck('path'))->values()->all();
+        $shared = DB::table('curator')->where(fn ($q) => $q->where('tenant_id', '!=', $target->id)->orWhereNull('tenant_id'))->pluck('path')->all();
+        $own = fn ($files) => collect($files)->filter(fn ($file) => str_starts_with($file, $directory.'/'))->diff($shared)->values()->all();
+        $oldFiles = [[$this->disk(), $own(DB::table('curator')->where('tenant_id', $target->id)->pluck('path'))], ['public', $own($this->exporter->filesOf($target))]];
         $oldPages = DB::table('pages')->where('tenant_id', $target->id)->pluck('id')->all();
         $written = [];
 
-        if (! $dryRun) {
-            $this->checkFreeSpace($zip, $report);
-        }
+        $this->checkFreeSpace($zip, $report);
         if ($report->errors !== []) {
             $zip->close();
 
             return $report;
         }
 
+        $level = DB::transactionLevel();
         try {
             // Files first and outside the transaction, so the dashboard's rows are not locked while they copy.
             if (! $dryRun) {
                 foreach ($tables['curator'] as $media) {
-                    $this->writeFile($zip, 'media/'.$media['path'], $this->paths[$media['path']], $written);
+                    $this->writeFile($zip, 'media/'.$media['path'], $this->paths[$media['path']], $written, $this->disk());
                 }
                 foreach ($content['files'] as $file) {
-                    $this->writeFile($zip, 'files/'.$file, $this->paths[$file], $written);
+                    $this->writeFile($zip, 'files/'.$file, $this->paths[$file], $written, 'public');
                 }
             }
 
             DB::beginTransaction();
-            try {
-                $this->replaceRows($target, $tables, $report);
-                $this->remapJsonIds($target);
-                $this->replaceSettings($target, $content['settings'], $report);
-                $this->assignTheme($target, $content['theme'] ?? null, $report);
-            } catch (Throwable $e) {
-                DB::rollBack();
-                throw $e;
-            }
+            $this->replaceRows($target, $tables, $report);
+            $this->remapJsonIds($target);
+            $this->replaceSettings($target, $content['settings'], $report);
+            $this->assignTheme($target, $content['theme'] ?? null, $report);
             $dryRun ? DB::rollBack() : DB::commit();
             if ($dryRun) {
                 $zip->close();
@@ -110,19 +103,23 @@ class DashboardPackageImporter
                 return $report;
             }
         } catch (UniqueConstraintViolationException $e) {
+            $this->rollBackTo($level);
             $this->discard($written);
             $zip->close();
             $report->errors[] = __('filament.pages.dashboard_transfer.errors.conflict', ['detail' => Str::limit($e->getPrevious()?->getMessage() ?? $e->getMessage(), 300)]);
 
             return $report;
         } catch (Throwable $e) {
+            $this->rollBackTo($level);
             $this->discard($written);
             $zip->close();
             throw $e;
         }
         $zip->close();
 
-        Storage::disk($this->disk())->delete($oldFiles);
+        foreach ($oldFiles as [$disk, $files]) {
+            Storage::disk($disk)->delete($files);
+        }
         // Rows were written without model events, so the cached page responses are cleared here.
         Page::withoutGlobalScopes()->where('tenant_id', $target->id)->get()->each->flushContentCache();
         foreach ($oldPages as $id) {
@@ -398,34 +395,47 @@ class DashboardPackageImporter
     }
 
     /**
-     * Keeps the date prefix of a re-imported file from stacking up and the path within the
-     * 255 characters of the column, as MediaLibrary::adopt() does.
+     * Keeps the random prefix of a file from a dashboard folder from stacking up and the
+     * path within the 255 characters of the column, as MediaLibrary::adopt() does.
      */
     private function newPath(string $directory, string $file): string
     {
         $extension = pathinfo($file, PATHINFO_EXTENSION);
         $suffix = $extension === '' ? '' : '.'.$extension;
-        $name = preg_replace('/^[a-z0-9]{8}-/', '', pathinfo($file, PATHINFO_FILENAME));
+        $name = pathinfo($file, PATHINFO_FILENAME);
+        if (preg_match('#^'.TenantPathGenerator::directory('\d+').'/[a-z0-9]{8}-#', $file)) {
+            $name = preg_replace('/^[a-z0-9]{8}-/', '', $name);
+        }
         $name = mb_strcut($name, 0, 255 - strlen($directory.'/12345678-'.$suffix));
 
         return $directory.'/'.Str::lower(Str::random(8)).'-'.$name.$suffix;
     }
 
-    /** @param list<string> $written */
-    private function writeFile(ZipArchive $zip, string $entry, string $path, array &$written): void
+    /** @param list<array{string, string}> $written */
+    private function writeFile(ZipArchive $zip, string $entry, string $path, array &$written, string $disk): void
     {
         $stream = $zip->getStream($entry);
-        $written[] = $path;
+        $written[] = [$disk, $path];
         // Disks are configured not to throw, so a full disk shows only in the return value.
-        if ($stream === false || Storage::disk($this->disk())->put($path, $stream) !== true) {
+        if ($stream === false || Storage::disk($disk)->put($path, $stream) !== true) {
             throw new RuntimeException(__('filament.pages.dashboard_transfer.errors.write_failed', ['path' => $path]));
         }
     }
 
-    /** @param list<string> $written */
+    /** Also after a failed commit, which leaves Laravel's transaction level behind. */
+    private function rollBackTo(int $level): void
+    {
+        while (DB::transactionLevel() > $level) {
+            DB::rollBack();
+        }
+    }
+
+    /** @param list<array{string, string}> $written */
     private function discard(array $written): void
     {
-        Storage::disk($this->disk())->delete($written);
+        foreach ($written as [$disk, $path]) {
+            Storage::disk($disk)->delete($path);
+        }
     }
 
     private function checkFreeSpace(ZipArchive $zip, DashboardPackageReport $report): void

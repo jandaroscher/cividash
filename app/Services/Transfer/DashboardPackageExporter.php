@@ -76,6 +76,7 @@ class DashboardPackageExporter
         $closed = $zip->close();
         array_map('unlink', $temporary);
         if (! $closed) {
+            @unlink($path);
             throw new RuntimeException("Cannot write the package to {$path}.");
         }
 
