@@ -248,6 +248,26 @@ class LegacyDashboardJsonParserTest extends TestCase
         $this->assertEquals(110, $secondYear['value']);
     }
 
+    public function test_parser_trims_a_metric_key_with_surrounding_spaces_and_finds_its_values(): void
+    {
+        $data = json_decode(file_get_contents(base_path('tests/Fixtures/dashboard-minimal.json')), true);
+        $metricId = array_key_first($data['Kennzahlen']);
+        $key = $data['Kennzahlen'][$metricId]['key'];
+        // The legacy CMS stores some keys with a trailing space; the data rows use the bare key.
+        $data['Kennzahlen'][$metricId]['key'] = $key.' ';
+        $path = tempnam(sys_get_temp_dir(), 'dashboard');
+        file_put_contents($path, json_encode($data));
+
+        try {
+            $metric = $this->parser->parse($path)['metrics']->first();
+        } finally {
+            unlink($path);
+        }
+
+        $this->assertSame($key, $metric->key);
+        $this->assertCount(3, $metric->years);
+    }
+
     public function test_parser_parses_tile_metric_ids(): void
     {
         $jsonPath = base_path('tests/Fixtures/dashboard-minimal.json');
