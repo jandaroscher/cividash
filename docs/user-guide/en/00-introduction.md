@@ -20,6 +20,8 @@ At a glance:
 
 CiviDash is open source and can be self-hosted by municipalities.
 
+**Sign-in and security:** The admin panel is protected by a password, optionally also by two-factor sign-in or sign-in through Keycloak. After five failed login attempts, an account is locked for 15 minutes by default; this stops attempts to guess passwords (see [section 1.1](01-getting-started.md#11-login-and-interface)).
+
 **Privacy:** CiviDash does no tracking out of the box. There is no web analytics, no third-party embeds and no cookie banner. Visitor statistics with Matomo can be switched on per dashboard, without cookies (see [section 6.1.8](06-settings.md#618-visitor-statistics)). The public site sets only two technically necessary cookies.
 
 ## About This Guide

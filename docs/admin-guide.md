@@ -38,6 +38,32 @@ read [deployment/security-headers.md](deployment/security-headers.md); for times
 - Additional dashboards (tenants) with their own domain:
   [installation-standalone.md, section 7](deployment/installation-standalone.md#7-multi-dashboard-multi-tenant-setup).
 
+## Login protection
+
+Password login (admin panel and `POST /api/login`) has two limits:
+
+- A throttle of 5 attempts per minute: per e-mail and IP address on the API, per IP
+  address in the admin panel.
+- A lock after repeated failures: 5 failed attempts for one account lock that account,
+  20 failed attempts from one IP address lock login from that address, each for
+  15 minutes. The login page names the waiting time; the API answers `429`.
+
+Set the lock with `AUTH_LOCKOUT_MAX_ATTEMPTS`, `AUTH_LOCKOUT_IP_MAX_ATTEMPTS` and
+`AUTH_LOCKOUT_MINUTES`. Counters live in the cache store (`CACHE_STORE`, the database by
+default), so they hold across all app instances. A lock ends early when the account gets
+a new password: through a reset link, in the profile, or by an admin in user management.
+Failures are counted for any e-mail address, known or not, so the lock does not reveal
+which accounts exist.
+
+The IP limit needs the real client address. The app reads it from `X-Forwarded-For`,
+and the default `TRUSTED_PROXIES=*` only trusts the hop directly in front of the app. If
+more than one proxy adds itself to the header (for example a load balancer in front of
+the ingress), list the proxy networks in `TRUSTED_PROXIES`. Otherwise every visitor
+shares one address, and 20 failures from anyone lock login for everyone.
+
+Logins through Keycloak are not covered. Switch on Brute Force Detection in the Keycloak
+realm settings; it is off by default.
+
 ## Scheduled jobs
 
 The scheduler runs `php artisan schedule:run` every minute (cron on a server, the

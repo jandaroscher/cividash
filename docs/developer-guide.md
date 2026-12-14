@@ -50,6 +50,23 @@ npx vitest run                     # frontend suite
 - [upload/README.md](upload/README.md): JSON schemas and examples for import bundles.
 - [export/README.md](export/README.md): export formats (JSON, CSV, Excel, XML) and the XML schema.
 
+## Authentication
+
+- Password login has two entry points: the Filament admin login
+  (`app/Filament/Pages/Auth/Login.php`) and the Fortify JSON endpoint `POST /api/login`
+  (`app/Providers/FortifyServiceProvider.php`). Keycloak SSO is the third way in and runs
+  through `app/Services/Integration/KeycloakSsoService.php`.
+- The login lock (`app/Services/Auth/LoginLockout.php`) counts failures through Laravel's
+  `Illuminate\Auth\Events\Failed` event, which both entry points fire, and clears the
+  account counter on `Login` and on a password change. Both entry points check the lock
+  before they validate the password. Settings are under `auth.lockout` in
+  `config/auth.php`; behaviour is pinned in `tests/Feature/Auth/LoginLockoutTest.php`.
+- Two-factor authentication is Filament's app authentication. The JSON login refuses
+  users who have it set up or whose dashboard requires it, because it has no code step.
+  Tests: `tests/Feature/Auth/TwoFactorAuthenticationTest.php`.
+- A new way to sign in must fire `Failed` on a wrong password and call
+  `LoginLockout::secondsRemaining()` before it checks one, or it bypasses the lock.
+
 ## Commits, pull requests and DCO
 
 Details are in [CONTRIBUTING.md](../CONTRIBUTING.md). In short:

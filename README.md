@@ -153,6 +153,7 @@ Defaults below are the code defaults from `config/`.
 | CORE sync | `CIVITAS_API_URL` / `CIVITAS_DRIVER` | `http://localhost:8080/context/ngsi-ld/v1` / `ngsi-ld` | Broker URL and driver (`ngsi-ld` or `sensorthings`) |
 | CORE sync | `CIVITAS_OAUTH_TOKEN_URL` / `CIVITAS_OAUTH_CLIENT_ID` / `CIVITAS_OAUTH_CLIENT_SECRET` | empty | OAuth2 client credentials for the broker; the secret is secret |
 | CORE sync | `CIVITAS_SYNC_SCHEDULE` | `daily` | `daily` (04:00) or `hourly` |
+| Login | `AUTH_LOCKOUT_MAX_ATTEMPTS` / `AUTH_LOCKOUT_IP_MAX_ATTEMPTS` / `AUTH_LOCKOUT_MINUTES` | `5` / `20` / `15` | Failed password logins per account / per IP before login is locked, and the lock in minutes. See [Login protection](docs/admin-guide.md#login-protection) |
 | SSO | `KEYCLOAK_SSO_ENABLED` / `KEYCLOAK_SSO_PASSWORD_LOGIN` | `false` / `true` | Keycloak login for the admin panel; `false` disables password login while SSO is on |
 | SSO | `KEYCLOAK_BASE_URL` / `KEYCLOAK_REALM` / `KEYCLOAK_CLIENT_ID` / `KEYCLOAK_CLIENT_SECRET` | empty / `civitas` / empty / empty | OIDC client; the secret is secret |
 | Demo | `DASHBOARD_DEMO_RESET` | `false` | `true` deletes all content of the `default` tenant and reseeds Demo City nightly. Never enable on real data |
