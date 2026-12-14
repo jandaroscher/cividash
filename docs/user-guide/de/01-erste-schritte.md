@@ -19,7 +19,7 @@ Mit **Anmelden** bestätigen.
 <!-- Screenshot: Login-Seite mit E-Mail-, Passwort-Feld und „Angemeldet bleiben"-Checkbox -->
 ![Login-Seite](../assets/screenshots/de/01-login.png)
 
-> **Hinweis:** Nach fünf fehlgeschlagenen Anmeldeversuchen wird der Zugang vorübergehend gesperrt. Eine Minute warten und erneut versuchen.
+> **Hinweis:** Nach fünf fehlgeschlagenen Anmeldeversuchen für ein Konto ist die Anmeldung für dieses Konto 15 Minuten gesperrt; die Anmeldeseite nennt die Wartezeit. Auch zu viele Fehlversuche von derselben IP-Adresse (Netzwerkadresse des Geräts) sperren die Anmeldung vorübergehend. Zahl und Dauer kann der Betrieb anders einstellen. Ein neues Passwort hebt die Sperre für das Konto sofort auf; das vergibt bei Bedarf die Administration in der Benutzerverwaltung (siehe [Kapitel 6.2.1, Benutzerverwaltung](06-einstellungen.md)).
 
 > **Hinweis (Single Sign-on):** Single Sign-on bedeutet Anmeldung mit dem zentralen Konto der eigenen Organisation, hier über Keycloak, den Anmeldedienst der Plattform. Ist diese Anmeldung eingerichtet, zeigt die Anmeldeseite die Schaltfläche **Mit Keycloak anmelden**; manche Installationen bieten nur diese Schaltfläche. Mit dem Keycloak-Konto der eigenen Organisation anmelden. Das CiviDash-Konto entsteht bei der ersten Anmeldung, die Rollen kommen aus Keycloak. Voraussetzung ist eine in Keycloak bestätigte E-Mail-Adresse; sonst schlägt die Anmeldung fehl. Dann die E-Mail-Adresse in Keycloak bestätigen oder an die Administration wenden.
 

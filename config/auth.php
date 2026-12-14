@@ -114,4 +114,22 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Login Lockout
+    |--------------------------------------------------------------------------
+    |
+    | Password login (admin panel and API) is locked for "decay_minutes" after
+    | "max_attempts" failed attempts for one account, or "ip_max_attempts"
+    | failed attempts from one IP address. The IP limit is higher because
+    | several people can share one address behind an office network.
+    |
+    */
+
+    'lockout' => [
+        'max_attempts' => (int) env('AUTH_LOCKOUT_MAX_ATTEMPTS', 5),
+        'ip_max_attempts' => (int) env('AUTH_LOCKOUT_IP_MAX_ATTEMPTS', 20),
+        'decay_minutes' => (int) env('AUTH_LOCKOUT_MINUTES', 15),
+    ],
+
 ];

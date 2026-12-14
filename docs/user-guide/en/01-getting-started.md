@@ -19,7 +19,7 @@ Confirm with **Sign in**.
 <!-- Screenshot: Login page with email, password field and "Remember me" checkbox -->
 ![Login page](../assets/screenshots/en/01-login.png)
 
-> **Note:** After five failed login attempts, access is temporarily locked. Wait one minute and try again.
+> **Note:** After five failed login attempts for an account, login to that account is locked for 15 minutes; the login page shows the waiting time. Too many failed attempts from the same IP address (the network address of your device) also lock login for a while. Operators can change the number and the duration. A new password lifts the lock for the account at once; if needed, an administrator sets one in user management (see [Chapter 6.2.1, User Management](06-settings.md)).
 
 > **Note (single sign-on):** Single sign-on means signing in with the central account of your organization, here through Keycloak, the login service of the platform. Where it is set up, the login page shows a **Sign in with Keycloak** button; some installations offer only this button. Sign in with the Keycloak account of your organization. The CiviDash account is created at the first sign-in, and the roles come from Keycloak. This requires a verified email address in Keycloak; otherwise the sign-in fails. In that case, verify the email address in Keycloak or contact the administrator.
 
