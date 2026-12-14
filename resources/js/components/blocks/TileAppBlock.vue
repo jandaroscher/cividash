@@ -134,13 +134,16 @@ watch(
 );
 
 // Watch for tiles to be loaded, then check URL for deep-linking
+function openTileFromUrl(tiles) {
+    if (tiles && tiles.length > 0 && !overlayStore.open) {
+        overlayStore.openFromUrl(tiles);
+    }
+}
+// While hydrating, the server HTML has the overlay closed; opening it already would mismatch, so onMounted does it.
 watch(
     () => tilesStore.tiles,
     (tiles) => {
-        if (tiles && tiles.length > 0 && !overlayStore.open) {
-            // Try to open overlay from URL parameter
-            overlayStore.openFromUrl(tiles);
-        }
+        if (!isHydrating()) openTileFromUrl(tiles);
     },
     { immediate: true }
 );
@@ -163,6 +166,9 @@ onMounted(() => {
 
     if (!hydrated || tilesStore.error) {
         tilesStore.fetchAll(effectiveLocale.value);
+    }
+    if (hydrated) {
+        openTileFromUrl(tilesStore.tiles);
     }
 
     // Remove any existing handler before adding a new one (prevents duplicates on remount)

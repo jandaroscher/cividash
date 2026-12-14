@@ -41,12 +41,11 @@ const api = {
 };
 
 function respond(body, status = 200) {
-    return Promise.resolve({
-        ok: status < 400,
+    return Promise.resolve(new Response(typeof body === 'string' ? body : JSON.stringify(body), {
         status,
         statusText: String(status),
-        json: () => Promise.resolve(body),
-    });
+        headers: { 'content-type': 'application/json' },
+    }));
 }
 
 describe('server render', () => {
@@ -147,6 +146,12 @@ describe('server render', () => {
         const retry = await renderCached('/tiles/renewable-energy', { origin: ORIGIN }, { ttlMs: 60000 });
 
         expect(retry.html).toContain('Renewable energy');
+    });
+
+    it('fails the render when an API answers with a broken body', async () => {
+        fetchMock.mockImplementationOnce(() => respond('{"data": ', 200));
+
+        await expect(render('/tiles/renewable-energy')).rejects.toThrow();
     });
 
     it('drops theme values that would break out of the CSS declaration', async () => {

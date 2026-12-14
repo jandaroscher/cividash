@@ -46,6 +46,13 @@ globalThis.fetch = async (input, init = {}) => {
     // The stores swallow API errors and render an empty page; that page must not be served or cached.
     if (!response.ok && response.status !== 404) {
         request.failed = true;
+    } else if (response.ok && response.headers.get('content-type')?.includes('json')) {
+        // A broken body is swallowed the same way, so check it here.
+        try {
+            JSON.parse(await response.clone().text());
+        } catch {
+            request.failed = true;
+        }
     }
     return response;
 };
