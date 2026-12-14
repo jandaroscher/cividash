@@ -136,4 +136,33 @@ describe('DownloadBlock', () => {
         // Keep a large enough touch target for accessibility (WCAG target size).
         expect(link.classes()).toContain('min-h-11');
     });
+    it('shows a cover image that links to the first file', () => {
+        const wrapper = createWrapper({
+            heading: 'Report',
+            image: 'media/1/cover.png',
+            image_alt: 'Cover of the report',
+            items: [
+                { file: 'docs/report.pdf', is_active: false },
+                { file: 'docs/guide.pdf' },
+            ],
+        });
+        const cover = wrapper.findComponent({ name: 'BlockImage' });
+        expect(cover.exists()).toBe(true);
+        expect(cover.props('src')).toBe('http://localhost/storage/media/1/cover.png');
+        expect(cover.props('alt')).toBe('Cover of the report');
+        expect(cover.element.parentElement.getAttribute('href')).toBe('/storage/docs/guide.pdf');
+    });
+
+    it('names the cover after the first file when it has no alt text', () => {
+        const wrapper = createWrapper({
+            image: 'media/1/cover.png',
+            items: [{ file: 'docs/report-2024.pdf' }],
+        });
+        expect(wrapper.findComponent({ name: 'BlockImage' }).props('alt')).toBe('report-2024');
+    });
+
+    it('shows no cover without an image', () => {
+        const wrapper = createWrapper({ items: [{ file: 'docs/report.pdf' }] });
+        expect(wrapper.findComponent({ name: 'BlockImage' }).exists()).toBe(false);
+    });
 });

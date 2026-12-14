@@ -120,7 +120,7 @@ Bettet Dashboard-Kacheln (siehe [Kapitel 3, Kacheln verwalten](03-kacheln-verwal
 
 ### 2.4.6 Downloads (Dateien zum Download anbieten)
 
-Stellt Dateien zum Download bereit. Ein Downloads-Block hat eine optionale **Überschrift**, einen formatierbaren **Text** und beliebig viele **Dateien**-Einträge mit optionalem **Titel** (wenn leer, wird der Dateiname angezeigt) und einer Pflicht-**Datei**.
+Stellt Dateien zum Download bereit. Ein Downloads-Block hat eine optionale **Überschrift**, einen formatierbaren **Text** und beliebig viele **Dateien**-Einträge mit optionalem **Titel** (wenn leer, wird der Dateiname angezeigt) und einer Pflicht-**Datei**. Optional zeigt ein **Bild**, zum Beispiel die Titelseite eines Berichts, rechts neben den Dateien. Ein Klick darauf öffnet die erste Datei. Bildtitel, Alt-Text und Copyright wie beim Intro-Text-Block pflegen.
 
 <!-- Screenshot: Downloads-Block mit Überschrift, Text und einem ausgefüllten Datei-Eintrag -->
 ![Downloads-Block](../assets/screenshots/de/02-block-downloads.png)

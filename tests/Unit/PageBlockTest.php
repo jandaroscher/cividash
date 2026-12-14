@@ -7,6 +7,7 @@
 namespace Tests\Unit;
 
 use App\Filament\Fabricator\PageBlocks\CardGridBlock;
+use App\Filament\Fabricator\PageBlocks\DownloadBlock;
 use App\Filament\Fabricator\PageBlocks\FAQBlock;
 use App\Filament\Fabricator\PageBlocks\IntroTextBlock;
 use App\Filament\Fabricator\PageBlocks\SliderBlock;
@@ -92,6 +93,15 @@ class PageBlockTest extends TestCase
         $fieldNames = $this->fieldNames($schema->getDefaultChildComponents());
 
         $this->assertContains('tiles', $fieldNames);
+    }
+
+    public function test_download_block_offers_a_cover_image_with_its_metadata(): void
+    {
+        $fieldNames = $this->fieldNames(DownloadBlock::getBlockSchema()->getDefaultChildComponents());
+
+        foreach (['image', 'image_title', 'image_alt', 'image_copyright', 'items'] as $field) {
+            $this->assertContains($field, $fieldNames);
+        }
     }
 
     public function test_blocks_have_correct_component_names(): void
