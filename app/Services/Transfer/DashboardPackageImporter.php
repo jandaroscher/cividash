@@ -78,11 +78,11 @@ class DashboardPackageImporter
 
             foreach ($tables['curator'] as $media) {
                 $disk = $this->disk($media['disk']);
-                Storage::disk($disk)->put($this->paths[$media['path']], $zip->getFromName('media/'.$media['path']));
+                Storage::disk($disk)->put($this->paths[$media['path']], $zip->getStream('media/'.$media['path']));
                 $written[] = [$disk, $this->paths[$media['path']]];
             }
             foreach ($content['files'] ?? [] as $file) {
-                Storage::disk('public')->put($this->paths[$file], $zip->getFromName('files/'.$file));
+                Storage::disk('public')->put($this->paths[$file], $zip->getStream('files/'.$file));
                 $written[] = ['public', $this->paths[$file]];
             }
             foreach ($this->fileSettings($content['settings']) as $file) {

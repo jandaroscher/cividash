@@ -38,12 +38,12 @@ class DashboardPackageExporter
             ->whereIn('tile_id', array_column($tables['tiles'], 'id'))
             ->orderBy('tile_id')->orderBy('category_id')->get()->map(fn ($row) => (array) $row)->all();
 
+        $temporary = [];
         foreach ($tables['curator'] as $media) {
-            $disk = Storage::disk($media['disk']);
-            if (! $disk->exists($media['path'])) {
+            if (! Storage::disk($media['disk'])->exists($media['path'])) {
                 throw new RuntimeException("Media file {$media['path']} is missing on disk {$media['disk']}.");
             }
-            $zip->addFromString('media/'.$media['path'], $disk->get($media['path']));
+            $this->addFile($zip, 'media/'.$media['path'], $media['disk'], $media['path'], $temporary);
         }
 
         $settings = DB::table('settings')->where('tenant_id', $tenant->id)
@@ -53,14 +53,14 @@ class DashboardPackageExporter
 
         $files = $this->referencedFiles($tables, $settings, array_column($tables['curator'], 'path'));
         foreach ($files as $file) {
-            $zip->addFromString('files/'.$file, Storage::disk('public')->get($file));
+            $this->addFile($zip, 'files/'.$file, 'public', $file, $temporary);
         }
 
         foreach ($settings as $setting) {
             $file = in_array([$setting['group'], $setting['name']], DashboardPackage::FILE_SETTINGS, true)
                 ? json_decode($setting['payload'], true) : null;
             if (is_string($file) && $file !== '' && ! in_array($file, $files, true) && Storage::disk('public')->exists($file)) {
-                $zip->addFromString('files/'.$file, Storage::disk('public')->get($file));
+                $this->addFile($zip, 'files/'.$file, 'public', $file, $temporary);
             }
         }
 
@@ -79,11 +79,34 @@ class DashboardPackageExporter
             'counts' => array_map('count', $tables),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 
-        if (! $zip->close()) {
+        $closed = $zip->close();
+        array_map('unlink', $temporary);
+        if (! $closed) {
             throw new RuntimeException("Cannot write the package to {$path}.");
         }
 
         return $path;
+    }
+
+    /**
+     * Adds a file by path instead of its content: the archive reads it only when it is
+     * closed, so a library of several hundred megabytes never sits in memory. Files are
+     * stored uncompressed, since images and PDFs are compressed already.
+     *
+     * @param  list<string>  $temporary  Copies of files from remote disks, deleted after close.
+     */
+    private function addFile(ZipArchive $zip, string $name, string $disk, string $path, array &$temporary): void
+    {
+        $storage = Storage::disk($disk);
+        if (config("filesystems.disks.{$disk}.driver") === 'local') {
+            $source = $storage->path($path);
+        } else {
+            $source = $temporary[] = tempnam(sys_get_temp_dir(), 'dashboard-media');
+            file_put_contents($source, $storage->readStream($path));
+        }
+
+        $zip->addFile($source, $name);
+        $zip->setCompressionName($name, ZipArchive::CM_STORE);
     }
 
     /**
