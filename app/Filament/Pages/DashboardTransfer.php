@@ -18,7 +18,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
 
 /**
@@ -96,8 +96,8 @@ class DashboardTransfer extends Page implements HasForms
                             ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed'])
                             ->maxSize(25600)
                             ->required()
-                            ->disk('local')
-                            ->directory('imports/tmp'),
+                            // Stays a Livewire upload: only this form's own file can be imported, and Livewire prunes abandoned ones.
+                            ->storeFiles(false),
                     ]),
             ])
             ->statePath('data');
@@ -117,7 +117,7 @@ class DashboardTransfer extends Page implements HasForms
     {
         $file = $this->form->getState()['file'] ?? null;
         $file = is_array($file) ? reset($file) : $file;
-        if (! $file || ! Storage::disk('local')->exists($file)) {
+        if (! $file instanceof TemporaryUploadedFile || ! $file->exists()) {
             Notification::make()->title(__('filament.pages.dashboard_transfer.notifications.missing_file'))->danger()->send();
 
             return;
@@ -127,7 +127,7 @@ class DashboardTransfer extends Page implements HasForms
         $tenant = Filament::getTenant();
         $this->lastMode = $dryRun ? 'dry_run' : 'commit';
         try {
-            $report = app(DashboardPackageImporter::class)->import($tenant, Storage::disk('local')->path($file), $dryRun);
+            $report = app(DashboardPackageImporter::class)->import($tenant, $file->getRealPath(), $dryRun);
             $this->lastReport = ['counts' => $report->counts, 'errors' => $report->errors, 'warnings' => $report->warnings];
         } catch (Throwable $e) {
             report($e);
@@ -136,7 +136,7 @@ class DashboardTransfer extends Page implements HasForms
 
         if ($this->lastReport['errors'] !== []) {
             // A package that cannot be imported is not kept on the server.
-            Storage::disk('local')->delete($file);
+            $file->delete();
             $this->form->fill();
             Notification::make()->title(__('filament.pages.dashboard_transfer.notifications.failed'))->danger()->send();
 
@@ -148,7 +148,7 @@ class DashboardTransfer extends Page implements HasForms
             ->success()->send();
 
         if (! $dryRun) {
-            Storage::disk('local')->delete($file);
+            $file->delete();
             $this->form->fill();
         }
     }

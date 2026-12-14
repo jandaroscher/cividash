@@ -350,6 +350,7 @@ return [
                 'commit_confirm' => 'The current content of this dashboard will be replaced completely. Continue?',
             ],
             'notifications' => [
+                'export_failed' => 'Export failed',
                 'missing_file' => 'Please upload a package first.',
                 'dry_run_ok' => 'Dry run successful. Check the numbers and confirm the import.',
                 'commit_ok' => 'Package imported.',

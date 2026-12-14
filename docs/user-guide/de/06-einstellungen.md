@@ -316,7 +316,7 @@ Für den Bulk-Import von Kacheln, Kategorien, Kategorie-Gruppen und Kennzahlen p
 
 Die Seite **Dashboard übertragen** überträgt den kompletten Inhalt eines Dashboards in ein anderes Dashboard, auch auf eine andere CiviDash-Installation. Typischer Fall: Ein Dashboard wird auf einer Testinstanz aufgebaut und dann in die Produktion übernommen.
 
-Das Paket (ZIP-Datei) enthält Kacheln mit Hintergrund-Blöcken, Kategorie-Gruppen und Kategorien, Kennzahlen und Werte, Seiten, Header- und Footer-Navigation, die Mediathek mit allen Dateien sowie Seiteneinstellungen, Branding und Dashboard-Konfiguration. Nicht enthalten sind die Zugangsdaten der Integration, die Besucherstatistik, Benutzer, API-Schlüssel und die Schalter **Website aktiv** und **Suchmaschinen-Indexierung**. Diese behält das Ziel-Dashboard.
+Das Paket (ZIP-Datei) enthält Kacheln mit Hintergrund-Blöcken, Kategorie-Gruppen und Kategorien, Kennzahlen und Werte, Seiten, Header- und Footer-Navigation, die Mediathek mit allen Dateien sowie Seiteneinstellungen, Branding und Dashboard-Konfiguration. Nicht enthalten sind die Zugangsdaten der Integration, die Besucherstatistik, Benutzer, API-Schlüssel und die Schalter **Website aktiv** und **Suchmaschinen-Indexierung**. Diese behält das Ziel-Dashboard. Einstellungen kommen mit dem Wert, den das Quell-Dashboard zeigt, auch wenn er dort aus den globalen Vorgaben oder dem Theme stammt. So sieht die Kopie gleich aus, selbst wenn das Ziel andere Vorgaben hat.
 
 **Exportieren:**
 

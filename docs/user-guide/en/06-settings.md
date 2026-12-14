@@ -316,7 +316,7 @@ For bulk import of tiles, categories, category groups, and metrics via JSON bund
 
 The **Transfer Dashboard** page moves the complete content of a dashboard into another dashboard, also on another CiviDash installation. Typical case: a dashboard is built on a test instance and then taken over into production.
 
-The package (ZIP file) contains tiles with background blocks, category groups and categories, metrics and values, pages, header and footer navigation, the media library with all files, and the site settings, branding and dashboard configuration. It leaves out the integration credentials, visitor statistics, users, API keys and the **Site active** and **Search engine indexing** switches. The target dashboard keeps these.
+The package (ZIP file) contains tiles with background blocks, category groups and categories, metrics and values, pages, header and footer navigation, the media library with all files, and the site settings, branding and dashboard configuration. It leaves out the integration credentials, visitor statistics, users, API keys and the **Site active** and **Search engine indexing** switches. The target dashboard keeps these. Settings arrive with the value the source dashboard shows, also where it comes from the global defaults or the theme. The copy looks the same even if the target has other defaults.
 
 **Export:**
 

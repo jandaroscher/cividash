@@ -7,11 +7,13 @@
 namespace Tests\Feature\Filament\Pages;
 
 use App\Filament\Pages\DashboardTransfer;
+use App\Models\Media;
 use App\Models\Tenant;
 use App\Models\Tile;
 use App\Models\User;
 use App\Services\Transfer\DashboardPackageExporter;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -78,6 +80,17 @@ class DashboardTransferTest extends TestCase
             ->set('data.file', UploadedFile::fake()->createWithContent('theme.zip', 'not a zip'))
             ->call('dryRun')
             ->assertSee('kein Dashboard-Paket');
+    }
+
+    public function test_a_failed_export_tells_the_admin_why(): void
+    {
+        $media = new Media;
+        $media->forceFill(['tenant_id' => $this->tenant->id, 'disk' => 'public', 'directory' => 'media/'.$this->tenant->id, 'visibility' => 'public',
+            'name' => 'gone', 'path' => 'media/'.$this->tenant->id.'/gone.png', 'ext' => 'png', 'type' => 'image/png', 'size' => 1])->saveQuietly();
+
+        $this->get(route('filament.admin.dashboard-transfer.package', ['tenant' => $this->tenant]))
+            ->assertRedirect(DashboardTransfer::getUrl(tenant: $this->tenant));
+        Notification::assertNotified(__('filament.pages.dashboard_transfer.notifications.export_failed'));
     }
 
     public function test_editors_without_admin_rights_cannot_open_the_page(): void

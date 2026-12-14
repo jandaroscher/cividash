@@ -42,7 +42,8 @@ class DashboardImportCommand extends Command
             && ! $this->confirm("The content of dashboard '{$tenant->slug}' will be replaced completely. Continue?")) {
             $this->info('Aborted.');
 
-            return Command::SUCCESS;
+            // Without a terminal nobody declined: a script that forgot --force must not see success.
+            return $this->input->isInteractive() ? Command::SUCCESS : Command::FAILURE;
         }
 
         try {

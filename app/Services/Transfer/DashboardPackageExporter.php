@@ -9,6 +9,7 @@ namespace App\Services\Transfer;
 use App\Models\Tenant;
 use App\Models\Theme;
 use App\Services\Media\MediaLibrary;
+use App\Settings\TenantAwareDatabaseSettingsRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -55,7 +56,11 @@ class DashboardPackageExporter
                 'files' => $files,
                 'theme' => $tenant->theme_id ? Theme::find($tenant->theme_id)?->slug : null,
             ];
-            $zip->addFromString('content.json', json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            $json = json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            if (strlen($json) > DashboardPackage::MAX_CONTENT_BYTES) {
+                throw new RuntimeException('The dashboard content is larger than a package can carry.');
+            }
+            $zip->addFromString('content.json', $json);
             $zip->addFromString('manifest.json', json_encode([
                 'format' => DashboardPackage::FORMAT,
                 'version' => DashboardPackage::VERSION,
@@ -90,21 +95,37 @@ class DashboardPackageExporter
      */
     public function content(Tenant $tenant): array
     {
-        $tables = [];
-        foreach (array_keys(DashboardPackage::TABLES) as $table) {
-            $tables[$table] = DB::table($table)->where('tenant_id', $tenant->id)->orderBy('id')->get()
-                ->map(fn ($row) => (array) $row)->all();
-        }
-        $tables[DashboardPackage::PIVOT] = DB::table(DashboardPackage::PIVOT)
-            ->whereIn('tile_id', array_column($tables['tiles'], 'id'))
-            ->orderBy('tile_id')->orderBy('category_id')->get()->map(fn ($row) => (array) $row)->all();
+        // One snapshot of all tables, so a reference and the row it points at are read from the same state.
+        // Inside an outer transaction PostgreSQL no longer accepts the level; that one decides.
+        $outermost = DB::transactionLevel() === 0;
 
-        $settings = DB::table('settings')->where('tenant_id', $tenant->id)
-            ->whereIn('group', DashboardPackage::SETTINGS_GROUPS)->orderBy('id')->get(['group', 'name', 'payload'])
-            ->reject(fn ($s) => in_array([$s->group, $s->name], DashboardPackage::KEPT_SETTINGS, true))
-            ->map(fn ($s) => (array) $s)->values()->all();
+        return DB::transaction(function () use ($tenant, $outermost): array {
+            if ($outermost && DB::getDriverName() === 'pgsql') {
+                DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            }
 
-        return [$tables, $settings];
+            $tables = [];
+            foreach (array_keys(DashboardPackage::TABLES) as $table) {
+                $tables[$table] = DB::table($table)->where('tenant_id', $tenant->id)->orderBy('id')->get()
+                    ->map(fn ($row) => (array) $row)->all();
+            }
+            $tables[DashboardPackage::PIVOT] = DB::table(DashboardPackage::PIVOT)
+                ->whereIn('tile_id', array_column($tables['tiles'], 'id'))
+                ->orderBy('tile_id')->orderBy('category_id')->get()->map(fn ($row) => (array) $row)->all();
+
+            // Effective values, so the copy looks the same even where the target's defaults or theme differ.
+            $repository = new TenantAwareDatabaseSettingsRepository(config('settings.repositories.database'));
+            $settings = [];
+            foreach (DashboardPackage::SETTINGS_GROUPS as $group) {
+                foreach ($repository->effectivePropertiesFor($tenant, $group) as $name => $value) {
+                    if (! in_array([$group, $name], DashboardPackage::KEPT_SETTINGS, true)) {
+                        $settings[] = ['group' => $group, 'name' => $name, 'payload' => json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
+                    }
+                }
+            }
+
+            return [$tables, $settings];
+        });
     }
 
     /**

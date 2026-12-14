@@ -20,6 +20,7 @@ use App\Services\Transfer\DashboardPackageExporter;
 use App\Services\Transfer\DashboardPackageImporter;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -295,6 +296,27 @@ class DashboardPackageTransferTest extends TestCase
         $this->assertStringContainsString('handlungsdimensionen', $report->errors[0]);
         $this->assertSame($before, $this->snapshot($this->target));
         $this->assertSame($files, Storage::disk('public')->allFiles());
+    }
+
+    public function test_settings_the_source_inherits_arrive_as_the_values_it_shows(): void
+    {
+        $this->seedSourceDashboard();
+        $this->putSetting(Tenant::make()->forceFill(['id' => 0]), 'general', 'site_description', 'Globaler Text der Quelle');
+
+        $package = $this->export();
+        DB::table('settings')->where(['tenant_id' => 0, 'group' => 'general', 'name' => 'site_description'])->update(['payload' => json_encode('Anderer globaler Text')]);
+        app(DashboardPackageImporter::class)->import($this->target, $package, dryRun: false);
+
+        $this->assertSame('Globaler Text der Quelle', $this->setting($this->target, 'general', 'site_description'));
+    }
+
+    public function test_the_import_command_fails_when_nobody_can_confirm(): void
+    {
+        $this->seedSourceDashboard();
+        $path = $this->export();
+
+        $this->assertSame(1, Artisan::call('dashboard:import', ['tenant' => 'demo-city', 'file' => $path, '--no-interaction' => true]));
+        $this->assertSame(0, Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->count());
     }
 
     public function test_a_file_that_is_not_a_dashboard_package_is_refused(): void

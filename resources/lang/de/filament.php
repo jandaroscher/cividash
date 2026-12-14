@@ -159,6 +159,7 @@ return [
                 'commit_confirm' => 'Der bisherige Inhalt dieses Dashboards wird vollständig ersetzt. Fortfahren?',
             ],
             'notifications' => [
+                'export_failed' => 'Export fehlgeschlagen',
                 'missing_file' => 'Bitte erst ein Paket hochladen.',
                 'dry_run_ok' => 'Probelauf erfolgreich. Prüfe die Zahlen und bestätige den Import.',
                 'commit_ok' => 'Paket importiert.',
