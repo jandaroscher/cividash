@@ -14,6 +14,7 @@ use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
+use SVG\SVG;
 
 /**
  * Open Graph preview image of a single tile (title, metric values, branding),
@@ -26,7 +27,7 @@ class TileShareImage
     public const HEIGHT = 630;
 
     // Bump when the layout changes so cached images and crawler caches refresh.
-    private const LAYOUT_VERSION = 4;
+    private const LAYOUT_VERSION = 5;
 
     private const FALLBACK_COLOR = '#0d47a1';
 
@@ -472,17 +473,50 @@ class TileShareImage
     }
 
     /**
-     * Raster logo (PNG, JPEG, GIF). GD cannot read SVG, so the caller falls
-     * back to the site name then.
+     * Logo as PNG, JPEG, GIF or SVG. Unreadable files leave the head without a logo.
      */
     protected function loadLogo(?string $path): ?GdImage
     {
-        if (! $path || str_ends_with(strtolower($path), '.svg')) {
+        $bytes = $path ? rescue(fn () => Storage::disk('public')->get($path), null, false) : null;
+        if (! $bytes) {
             return null;
         }
-        $bytes = rescue(fn () => Storage::disk('public')->get($path), null, false);
+        if (str_ends_with(strtolower($path), '.svg')) {
+            return rescue(fn () => $this->rasterizeSvg($bytes), null, false);
+        }
 
-        return ($bytes ? @imagecreatefromstring($bytes) : false) ?: null;
+        return @imagecreatefromstring($bytes) ?: null;
+    }
+
+    /**
+     * GD cannot read SVG, so php-svg draws it at twice the logo box and the
+     * head scales it down, which smooths the edges.
+     */
+    protected function rasterizeSvg(string $markup): ?GdImage
+    {
+        $svg = SVG::fromString($markup);
+        $document = $svg?->getDocument();
+        if (! $document) {
+            return null;
+        }
+
+        // php-svg loads any image href with file_get_contents, so an uploaded SVG could read server files or URLs.
+        foreach ($document->getElementsByTagName('image') as $image) {
+            $image->getParent()?->removeChild($image);
+        }
+        // php-svg applies a <style> only inside its parent, and editors like Illustrator put it in <defs>.
+        foreach ($document->getElementsByTagName('style') as $style) {
+            $document->addContainerStyle($style);
+        }
+
+        [, , $width, $height] = $document->getViewBox()
+            ?? [0, 0, (float) $document->getWidth(), (float) $document->getHeight()];
+        if ($width <= 0 || $height <= 0) {
+            return null;
+        }
+        $scale = min(2 * self::LOGO_WIDTH / $width, 2 * self::LOGO_HEIGHT / $height);
+
+        return $svg->toRasterImage(max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
     }
 
     /**

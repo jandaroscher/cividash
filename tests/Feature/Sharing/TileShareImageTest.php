@@ -389,4 +389,41 @@ class TileShareImageTest extends TestCase
         $this->assertSame(0xFFFFFF, imagecolorat($gd, TileShareImage::WIDTH - 64 - 261, $red->first()) & 0xFFFFFF);
         $this->assertSame(0xFFFFFF, imagecolorat($gd, TileShareImage::WIDTH - 64, $red->first()) & 0xFFFFFF);
     }
+
+    public function test_svg_logos_are_drawn_with_their_stylesheet_colors(): void
+    {
+        Storage::fake('public');
+        // Illustrator-style export: the colors sit in a <style> inside <defs>.
+        Storage::disk('public')->put('branding/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 100">'
+            .'<defs><style>.cls-1{fill:#ff0000;}</style></defs><rect class="cls-1" width="1000" height="100"/></svg>');
+
+        $gd = $this->renderWithLogo('branding/logo.svg');
+
+        $red = collect(range(20, 360))->filter(fn ($y) => (imagecolorat($gd, 1000, $y) & 0xFFFFFF) === 0xFF0000);
+        $this->assertCount(26, $red);
+        $this->assertSame(0xFF0000, imagecolorat($gd, TileShareImage::WIDTH - 64 - 260, $red->first()) & 0xFFFFFF);
+        $this->assertSame(0xFFFFFF, imagecolorat($gd, TileShareImage::WIDTH - 64, $red->first()) & 0xFFFFFF);
+    }
+
+    public function test_svg_logos_do_not_load_linked_files(): void
+    {
+        Storage::fake('public');
+        $linked = tempnam(sys_get_temp_dir(), 'logo');
+        file_put_contents($linked, $this->png(100, 100));
+        Storage::disk('public')->put('branding/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+            .'<rect width="100" height="100" fill="#0000ff"/><image href="'.$linked.'" width="100" height="100"/></svg>');
+
+        $gd = $this->renderWithLogo('branding/logo.svg');
+        unlink($linked);
+
+        $this->assertSame(0x0000FF, imagecolorat($gd, TileShareImage::WIDTH - 64 - 50, 98) & 0xFFFFFF);
+    }
+
+    private function renderWithLogo(string $path): \GdImage
+    {
+        return imagecreatefromstring(app(TileShareImage::class)->render([
+            'layout' => 1, 'locale' => 'de', 'logo' => $path, 'site_name' => 'Dashboard',
+            'colors' => app(TileShareImage::class)->colors([]), 'title' => 'Titel', 'description' => '', 'headline' => null,
+        ]));
+    }
 }

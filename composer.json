@@ -26,6 +26,7 @@
         "laravel/socialite": "^5.26",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
+        "meyfa/php-svg": "^0.16.1",
         "openspout/openspout": "^4.28",
         "socialiteproviders/keycloak": "^5.3",
         "spatie/laravel-permission": "^8.0",
