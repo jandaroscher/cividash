@@ -58,4 +58,19 @@ describe('ShareButton', () => {
 
         expect(writeText).not.toHaveBeenCalled();
     });
+
+    it('adds the preview version so messengers fetch a fresh card', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+            json: () => Promise.resolve({ image: 'https://demo.example.org/share/tiles/7.png?locale=de&v=abc123' }),
+        }));
+        const share = vi.fn().mockResolvedValue();
+        const wrapper = mount(ShareButton, { props: { tileSlug: 'co2' } });
+        await flushPromises();
+        vi.stubGlobal('navigator', { share });
+
+        await wrapper.find('button').trigger('click');
+
+        expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/og-meta?path=%2Ftiles%2Fco2'));
+        expect(share).toHaveBeenCalledWith({ title: undefined, url: `${window.location.origin}/tiles/co2?v=abc123` });
+    });
 });

@@ -61,9 +61,10 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useLocale } from '../../../composables/useLocale';
 import { useBrandingStore } from '../../../stores/branding';
+import { getApiBaseUrl } from '../../../utils/api';
 
 /**
  * Shares the public tile URL. Its page carries the tile's Open Graph preview image,
@@ -84,10 +85,23 @@ const labels = computed(() => (currentLocale.value === 'en'
     ? { share: 'Share tile', copied: 'Link copied' }
     : { share: 'Kachel teilen', copied: 'Link kopiert' }));
 
-const url = computed(() => {
-    const prefix = currentLocale.value === 'en' ? '/en' : '';
-    return `${window.location.origin}${prefix}/tiles/${encodeURIComponent(props.tileSlug)}`;
-});
+const path = computed(() => `${currentLocale.value === 'en' ? '/en' : ''}/tiles/${encodeURIComponent(props.tileSlug)}`);
+
+// Messengers cache a preview per URL, so a link shared again after the data or branding
+// changed would keep the old card. The preview image's version makes it a new URL then.
+const previewVersion = ref(null);
+watch(path, async (current) => {
+    previewVersion.value = null;
+    try {
+        const res = await fetch(`${getApiBaseUrl()}/api/v1/og-meta?path=${encodeURIComponent(current)}`);
+        const { image } = await res.json();
+        if (current === path.value && image) previewVersion.value = new URL(image).searchParams.get('v');
+    } catch {
+        // Without the version the plain URL still shares, only messenger caches may show an older card.
+    }
+}, { immediate: true });
+
+const url = computed(() => `${window.location.origin}${path.value}${previewVersion.value ? `?v=${previewVersion.value}` : ''}`);
 
 async function share() {
     if (navigator.share) {
