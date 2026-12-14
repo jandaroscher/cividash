@@ -73,7 +73,7 @@ SPDX-License-Identifier: EUPL-1.2+
       >
         <BlockImage
           :src="imageUrl"
-          :alt="block.props.image_alt"
+          :alt="block.props.image_alt || coverName"
           :title="block.props.image_title"
           :copyright="block.props.image_copyright"
         />
@@ -109,6 +109,11 @@ const activeItems = computed(() => {
 
 const imageUrl = useImageUrl(toRef(() => props.block.props?.image));
 const coverLink = computed(() => getFileUrl(activeItems.value[0]?.file));
+// Without its own alt text the linked cover is named after the file it opens.
+const coverName = computed(() => {
+    const item = activeItems.value[0];
+    return item ? item.title || getFilenameWithoutExtension(item.file) : '';
+});
 
 const sanitizedText = computed(() => {
     return props.block.props?.text ? sanitizeHtml(props.block.props.text) : '';

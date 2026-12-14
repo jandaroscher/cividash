@@ -153,6 +153,14 @@ describe('DownloadBlock', () => {
         expect(cover.element.parentElement.getAttribute('href')).toBe('/storage/docs/guide.pdf');
     });
 
+    it('names the cover after the first file when it has no alt text', () => {
+        const wrapper = createWrapper({
+            image: 'media/1/cover.png',
+            items: [{ file: 'docs/report-2024.pdf' }],
+        });
+        expect(wrapper.findComponent({ name: 'BlockImage' }).props('alt')).toBe('report-2024');
+    });
+
     it('shows no cover without an image', () => {
         const wrapper = createWrapper({ items: [{ file: 'docs/report.pdf' }] });
         expect(wrapper.findComponent({ name: 'BlockImage' }).exists()).toBe(false);
