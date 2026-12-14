@@ -120,7 +120,7 @@ Embeds dashboard tiles (see [Chapter 3, Managing Tiles](03-managing-tiles.md)) d
 
 ### 2.4.6 Downloads (Offer Files for Download)
 
-Provides files for download. A downloads block has an optional **heading**, formattable **text**, and any number of **file** entries with an optional **title** (the filename is shown if left empty) and a required **file**.
+Provides files for download. A downloads block has an optional **heading**, formattable **text**, and any number of **file** entries with an optional **title** (the filename is shown if left empty) and a required **file**. An optional **image**, such as the cover of a report, is shown to the right of the files. Clicking it opens the first file. Image title, alt text and copyright work as in the Intro Text block.
 
 <!-- Screenshot: Downloads block with heading, text, and one filled file entry -->
 ![Downloads block](../assets/screenshots/en/02-block-downloads.png)

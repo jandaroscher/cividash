@@ -7,6 +7,7 @@
 namespace App\Filament\Fabricator\PageBlocks;
 
 use App\Filament\Concerns\HasBlockActiveToggleAction;
+use App\Filament\Support\ImageMetadataFields;
 use App\Filament\Support\MediaPicker;
 use App\Filament\Support\RichEditorConfig;
 use Filament\Forms\Components\Builder\Block;
@@ -32,6 +33,12 @@ class DownloadBlock extends PageBlock
                     ->maxLength(255),
                 RichEditorConfig::make('text')
                     ->label(__('filament.blocks.download.text')),
+                ImageMetadataFields::make(
+                    MediaPicker::make('image')
+                        ->label(__('filament.blocks.download.image'))
+                        ->acceptedFileTypes(['image/*'])
+                        ->maxSize(5120),
+                ),
                 Repeater::make('items')
                     ->label(__('filament.blocks.download.items'))
                     ->addActionLabel(__('filament.actions.add_to_download_items'))

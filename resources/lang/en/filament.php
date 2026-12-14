@@ -920,6 +920,7 @@ return [
             'label' => 'Downloads',
             'heading' => 'Heading',
             'text' => 'Text',
+            'image' => 'Image (e.g. cover)',
             'items' => 'Files',
             'title' => 'Title',
             'title_helper' => 'Optional – if empty, the filename will be displayed',
