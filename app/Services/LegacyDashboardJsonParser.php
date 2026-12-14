@@ -230,7 +230,8 @@ class LegacyDashboardJsonParser
     {
         return collect($metricsData)->map(function (array $metric, string $key) use ($datenData) {
             $metricId = (int) ($metric['id'] ?? $key);
-            $metricKey = $metric['key'] ?? '';
+            // The legacy CMS stores some keys with a trailing space; the data rows use the bare key.
+            $metricKey = trim((string) ($metric['key'] ?? ''));
 
             // Extract years from daten array
             $years = $this->extractMetricYears($metricKey, $datenData);
