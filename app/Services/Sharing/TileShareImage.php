@@ -494,6 +494,10 @@ class TileShareImage
      */
     protected function rasterizeSvg(string $markup): ?GdImage
     {
+        // Logos are small; large files or DTDs only cost parse time or memory, uncached on every share.
+        if (strlen($markup) > 256_000 || str_contains($markup, '<!DOCTYPE') || str_contains($markup, '<!ENTITY')) {
+            return null;
+        }
         $svg = SVG::fromString($markup);
         $document = $svg?->getDocument();
         if (! $document) {
@@ -511,8 +515,16 @@ class TileShareImage
 
         [, , $width, $height] = $document->getViewBox()
             ?? [0, 0, (float) $document->getWidth(), (float) $document->getHeight()];
-        if ($width <= 0 || $height <= 0) {
+        if ($width <= 0 || $height <= 0 || count($document->getElementsByTagName('*')) > 5000) {
             return null;
+        }
+        // php-svg sizes a rounded corner by rx/ry without clamping to the canvas, so a tiny file can allocate gigabytes.
+        foreach ($document->getElementsByTagName('rect') as $rect) {
+            foreach (['rx' => $width, 'ry' => $height] as $radius => $limit) {
+                if ($rect->getAttribute($radius) !== null) {
+                    $rect->setAttribute($radius, (string) min(abs((float) $rect->getAttribute($radius)), $limit));
+                }
+            }
         }
         $scale = min(2 * self::LOGO_WIDTH / $width, 2 * self::LOGO_HEIGHT / $height);
 

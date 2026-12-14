@@ -413,10 +413,25 @@ class TileShareImageTest extends TestCase
         Storage::disk('public')->put('branding/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
             .'<rect width="100" height="100" fill="#0000ff"/><image href="'.$linked.'" width="100" height="100"/></svg>');
 
-        $gd = $this->renderWithLogo('branding/logo.svg');
-        unlink($linked);
+        try {
+            $gd = $this->renderWithLogo('branding/logo.svg');
+        } finally {
+            unlink($linked);
+        }
 
         $this->assertSame(0x0000FF, imagecolorat($gd, TileShareImage::WIDTH - 64 - 50, 98) & 0xFFFFFF);
+    }
+
+    public function test_svg_logos_with_oversized_corner_radii_stay_small(): void
+    {
+        Storage::fake('public');
+        // Unclamped, php-svg sizes the corner image from rx in output pixels: smaller radii cost gigabytes, this one makes GD fail.
+        Storage::disk('public')->put('branding/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">'
+            .'<rect width="1000" height="1000" rx="400" ry="400" fill="#ff0000"/></svg>');
+
+        $gd = $this->renderWithLogo('branding/logo.svg');
+
+        $this->assertSame(0xFF0000, imagecolorat($gd, TileShareImage::WIDTH - 64 - 50, 98) & 0xFFFFFF);
     }
 
     private function renderWithLogo(string $path): \GdImage
