@@ -20,6 +20,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { getApiBaseUrl } from '../utils/api';
 
 const props = defineProps({
     src: { type: String, required: true },
@@ -37,7 +38,8 @@ const RESIZED_WIDTHS = [480, 960, 1600];
 
 const srcset = computed(() => {
     if (!props.sizes) return undefined;
-    const src = props.src.startsWith(window.location.origin) ? props.src.slice(window.location.origin.length) : props.src;
+    const origin = getApiBaseUrl();
+    const src = origin && props.src.startsWith(origin) ? props.src.slice(origin.length) : props.src;
     const match = /^\/storage\/(?!_resized\/)(.+\.(?:jpe?g|png|webp))$/i.exec(src);
     if (!match) return undefined;
     // srcset splits candidates on whitespace and commas, so encode each segment.

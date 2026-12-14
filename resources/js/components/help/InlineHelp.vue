@@ -119,7 +119,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <script setup>
 import { ref, computed } from 'vue';
-import DOMPurify from 'dompurify';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { useBrandingStore } from '../../stores/branding';
 import { useLocale } from '../../composables/useLocale';
 
@@ -152,7 +152,7 @@ const { currentLocale } = useLocale();
 const isExpanded = ref(props.defaultExpanded);
 const showIcon = computed(() => props.icon);
 const sanitizedContent = computed(() => {
-    return DOMPurify.sanitize(props.content);
+    return sanitizeHtml(props.content);
 });
 
 const toggleText = computed(() => {

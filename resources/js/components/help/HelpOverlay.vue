@@ -5,7 +5,7 @@ SPDX-License-Identifier: EUPL-1.2+
 -->
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#teleports">
     <aside
       v-if="isVisible"
       ref="overlayRef"
@@ -104,8 +104,8 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import DOMPurify from 'dompurify';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { useBrandingStore } from '../../stores/branding';
 import { useLocale } from '../../composables/useLocale';
 
@@ -137,10 +137,11 @@ const overlayRef = ref(null);
 const contentRef = ref(null);
 const isVisible = ref(props.modelValue);
 // Generate a stable, per-instance ID once during setup (SSR-safe)
-const titleId = ref(`help-overlay-title-${Math.random().toString(36).substr(2, 9)}`);
+// useId() matches between server and client render, a random id would not.
+const titleId = `help-overlay-title-${useId()}`;
 const sanitizedContent = computed(() => {
     if (typeof props.content === 'string') {
-        return DOMPurify.sanitize(props.content);
+        return sanitizeHtml(props.content);
     }
     return props.content;
 });

@@ -58,9 +58,10 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, useId } from 'vue';
 import { useLocale } from '../../../composables/useLocale';
 import { buildEmbedSnippets } from '../../../utils/embedSnippets';
+import { getApiBaseUrl } from '../../../utils/api';
 
 /**
  * Embed codes for a tile, shown in the tile overlay (like the info content).
@@ -72,7 +73,8 @@ const props = defineProps({
 
 const { currentLocale } = useLocale();
 
-const headingId = `embed-${Math.random().toString(36).slice(2)}`;
+// useId() matches between server and client render, a random id would not.
+const headingId = `embed-${useId()}`;
 const copied = ref(null);
 
 const translations = {
@@ -102,7 +104,7 @@ const labels = computed(() => translations[currentLocale.value] || translations.
 
 const snippets = computed(() => {
     const code = buildEmbedSnippets({
-        origin: window.location.origin,
+        origin: getApiBaseUrl(),
         slug: props.tileSlug,
         locale: currentLocale.value,
         title: props.tileTitle,

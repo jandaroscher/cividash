@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: EUPL-1.2+
 
 import { defineStore } from 'pinia';
+import { logError } from '../lib/log.js';
+import { getApiBaseUrl } from '../utils/api';
 
 /**
  * Obtain the key of the first group in the provided groups array.
@@ -143,6 +145,29 @@ export const useFilterStore = defineStore('filter', {
             if (!this.level1Filter || !this.groups.some(group => group.key === this.level1Filter)) {
                 this.level1Filter = this.defaultGroupKey;
                 this.level2Filter = { title: null, key: null };
+            }
+        },
+        async fetchGroups(locale) {
+            try {
+                this.setLoading(true);
+                this.setError(null);
+                const res = await fetch(`${getApiBaseUrl()}/api/v1/filters?locale=${locale}`);
+
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+
+                const json = await res.json();
+                const data = json.data || json;
+
+                this.setGroups(data.groups || []);
+                this.restoreFromUrl();
+            } catch (err) {
+                logError('Error fetching filter groups:', err);
+                this.setGroups([]);
+                this.setError(err.message || 'Failed to load filters');
+            } finally {
+                this.setLoading(false);
             }
         },
         setLoading(loading) {

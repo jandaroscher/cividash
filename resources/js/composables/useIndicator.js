@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: EUPL-1.2+
 
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useLocale } from './useLocale';
 import { loadDotlottie } from '../lib/dotlottie';
 import { logError } from '../lib/log.js';
+import { getApiBaseUrl } from '../utils/api';
 
 /**
  * Composable for shared indicator logic used by IndicatorBig and IndicatorSmall components.
@@ -30,16 +31,13 @@ export function useIndicator(indicator, currentYear) {
 
     // Arrow URLs with SSR fallback
     const arrowUpUrl = computed(() => {
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        return origin ? new URL('/assets/images/arrow-up.svg', origin).href : '/assets/images/arrow-up.svg';
+        return `${getApiBaseUrl()}/assets/images/arrow-up.svg`;
     });
     const arrowStraightUrl = computed(() => {
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        return origin ? new URL('/assets/images/arrow-straight.svg', origin).href : '/assets/images/arrow-straight.svg';
+        return `${getApiBaseUrl()}/assets/images/arrow-straight.svg`;
     });
     const arrowDownUrl = computed(() => {
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        return origin ? new URL('/assets/images/arrow-down.svg', origin).href : '/assets/images/arrow-down.svg';
+        return `${getApiBaseUrl()}/assets/images/arrow-down.svg`;
     });
 
     // Use sortedYears object like reference app, fallback to years array
@@ -172,8 +170,8 @@ export function useIndicator(indicator, currentYear) {
         }
     }
 
-    // Setup on mount
-    onMounted(() => {
+    // Runs during setup so a server render already contains text and icons
+    function init() {
         setText();
         updateArrowVisibility();
 
@@ -188,7 +186,8 @@ export function useIndicator(indicator, currentYear) {
                 imageUrl.value = iconUrl;
             }
         }
-    });
+    }
+    init();
 
     // Watch for currentYear changes
     watch(

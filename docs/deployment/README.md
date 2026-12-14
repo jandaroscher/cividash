@@ -17,6 +17,8 @@ to run it: local development, production deployment, CI and a few operational to
 - [timezone.md](timezone.md): `APP_TIMEZONE` handling and the one UTC exception.
 - [security-headers.md](security-headers.md): HTTP security headers the app sends and the ones
   operators should add.
+- [server-side-rendering.md](server-side-rendering.md): optional Node renderer that puts page
+  content into the HTML for faster first paint and crawlers without JavaScript.
 
 ## CI
 

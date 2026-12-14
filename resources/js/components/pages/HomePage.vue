@@ -36,10 +36,11 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <script setup>
 import { logError } from '../../lib/log.js';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted, onServerPrefetch } from 'vue';
 import { useRoute } from 'vue-router';
 import PageView from './PageView.vue';
 import { usePagesStore } from '../../stores/pages';
+import { isHydrating } from '../../ssr/context';
 
 const route = useRoute();
 const pagesStore = usePagesStore();
@@ -47,9 +48,12 @@ const pagesStore = usePagesStore();
 // Get locale from route meta or default to 'de'
 const locale = computed(() => route.meta?.locale || 'de');
 
-const pageData = ref(null);
-const loading = ref(false);
-const error = ref(null);
+// After a server render the page is already in the restored store.
+const hydrated = isHydrating();
+const pageData = ref(hydrated ? pagesStore.currentPage : null);
+const loading = ref(!pageData.value && !hydrated);
+// The server already rendered the error box; take it over so hydration matches.
+const error = ref(hydrated && !pageData.value ? (pagesStore.error ?? { message: locale.value === 'en' ? 'No content available' : 'Kein Inhalt verfügbar' }) : null);
 
 // Centralized locale strings
 const messages = computed(() => ({
@@ -79,14 +83,15 @@ async function loadPage() {
     }
 }
 
-// Load page on mount and reload when locale changes
-watch(
-    () => locale.value,
-    () => {
+onServerPrefetch(loadPage);
+
+onMounted(() => {
+    if (!pageData.value && !hydrated) {
         loadPage();
-    },
-    { immediate: true }
-);
+    }
+});
+
+watch(locale, loadPage);
 </script>
 
 <style scoped>

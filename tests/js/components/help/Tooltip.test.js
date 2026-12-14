@@ -31,6 +31,8 @@ const tooltipEl = () => document.querySelector('[role="tooltip"]');
 
 describe('Tooltip', () => {
     beforeEach(() => {
+        // The tooltip teleports into the page's #teleports container (app.blade.php).
+        document.body.innerHTML = '<div id="teleports"></div>';
         vi.useFakeTimers();
         triggerRect = rect(500, 300, 36, 36);
         vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {

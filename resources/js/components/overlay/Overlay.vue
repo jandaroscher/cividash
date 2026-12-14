@@ -5,7 +5,7 @@ SPDX-License-Identifier: EUPL-1.2+
 -->
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#teleports">
     <aside
       id="default-sidebar"
       ref="sidebar"

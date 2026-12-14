@@ -23,7 +23,7 @@ SPDX-License-Identifier: EUPL-1.2+
       <slot />
     </div>
         
-    <Teleport to="body">
+    <Teleport to="#teleports">
       <div
         v-if="isVisible && !props.disabled"
         :id="tooltipId"
@@ -54,8 +54,8 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue';
-import DOMPurify from 'dompurify';
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, useId } from 'vue';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 const props = defineProps({
     text: {
@@ -93,10 +93,11 @@ const props = defineProps({
 const triggerRef = ref(null);
 const tooltipRef = ref(null);
 const isVisible = ref(false);
-const tooltipId = computed(() => `tooltip-${Math.random().toString(36).substr(2, 9)}`);
+// useId() matches between server and client render, a random id would not.
+const tooltipId = `tooltip-${useId()}`;
 const sanitizedText = computed(() => {
     if (!props.text) return '';
-    return DOMPurify.sanitize(props.text);
+    return sanitizeHtml(props.text);
 });
 let showTimeout = null;
 let hideTimeout = null;

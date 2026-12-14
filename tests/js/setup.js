@@ -5,8 +5,10 @@
 import { vi } from 'vitest';
 import { config } from '@vue/test-utils';
 
-// Mock window.APP_URL for API base URL resolution
-window.APP_URL = 'http://localhost';
+// Mock window.APP_URL for API base URL resolution (server-render tests run without a window)
+if (typeof window !== 'undefined') {
+    window.APP_URL = 'http://localhost';
+}
 
 // Mock modules that require browser APIs not available in happy-dom
 vi.mock('@/lib/dotlottie', () => ({ loadDotlottie: () => Promise.resolve() }));

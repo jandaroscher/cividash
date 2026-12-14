@@ -40,7 +40,7 @@ SPDX-License-Identifier: EUPL-1.2+
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue';
+import { ref, onMounted, onBeforeUnmount, onServerPrefetch, watch, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useHead } from '@unhead/vue';
 import Cards from '../Cards.vue';
@@ -49,6 +49,7 @@ import Overlay from '../overlay/Overlay.vue';
 import { useTilesStore } from '../../stores/tiles';
 import { useOverlayStore } from '../../stores/overlay';
 import { useFilterStore } from '../../stores/filter';
+import { isHydrating } from '../../ssr/context';
 
 // Props for optional configuration
 defineProps({
@@ -97,13 +98,16 @@ watch(
 );
 
 // Watch for tiles to be loaded, then check URL for deep-linking
+function openTileFromUrl(tiles) {
+    if (tiles && tiles.length > 0 && !overlayStore.open) {
+        overlayStore.openFromUrl(tiles);
+    }
+}
+// While hydrating, the server HTML has the overlay closed; opening it already would mismatch, so onMounted does it.
 watch(
     () => tilesStore.tiles,
     (tiles) => {
-        if (tiles && tiles.length > 0 && !overlayStore.open) {
-            // Try to open overlay from URL parameter
-            overlayStore.openFromUrl(tiles);
-        }
+        if (!isHydrating()) openTileFromUrl(tiles);
     },
     { immediate: true }
 );
@@ -111,12 +115,25 @@ watch(
 // Handle browser back/forward button - close overlay if tile parameter is removed
 const popStateHandler = ref(null);
 
-// Fetch tiles once the component mounts
+// Filter groups load here rather than in <Filter>: a component with its own
+// server prefetch renders late and shifts the order of teleported tooltips.
+onServerPrefetch(() => Promise.all([
+    tilesStore.fetchAll(effectiveLocale.value),
+    filterStore.fetchGroups(effectiveLocale.value),
+]));
+
+// Fetch tiles once the component mounts (a server render already brought them)
 onMounted(() => {
+    const hydrated = isHydrating();
     // Restore filter state from URL before fetching tiles
     filterStore.restoreFromUrl();
     
-    tilesStore.fetchAll(effectiveLocale.value);
+    if (!hydrated || tilesStore.error) {
+        tilesStore.fetchAll(effectiveLocale.value);
+    }
+    if (hydrated) {
+        openTileFromUrl(tilesStore.tiles);
+    }
     
     // Remove any existing handler before adding a new one (prevents duplicates on remount)
     if (popStateHandler.value) {

@@ -27,6 +27,18 @@ SPDX-License-Identifier: EUPL-1.2+
         :tile="tile"
       />
     </VueFlexWaterfall>
+    <!-- The waterfall measures the DOM, so the server render and the first client render use a plain grid -->
+    <div
+      v-if="!isMounted && filteredTiles.length > 0"
+      class="grid grid-cols-1 gap-x-10 items-start max-w-[363px] mx-auto md:max-w-none md:mx-0 min-[826px]:grid-cols-2 min-[1231px]:grid-cols-3"
+    >
+      <component
+        :is="tileComponent"
+        v-for="tile in filteredTiles"
+        :key="tile.id"
+        :tile="tile"
+      />
+    </div>
     <div
       v-if="visibleTilesCount === 0"
       class="text-theme-base text-center py-10 text-gray-600"
@@ -53,6 +65,7 @@ import { useTilesStore } from '../stores/tiles';
 import { useFilterStore } from '../stores/filter';
 import { useTenantStore } from '../stores/tenant';
 import { useLocale } from '../composables/useLocale';
+import { isHydrating } from '../ssr/context';
 
 const props = defineProps({
     selectedTileIds: {
@@ -78,6 +91,8 @@ const waterfall = ref(null);
 // by the `:break-at="{ 1280: mdColCount, 825: 1 }"` prop below.
 const colCount = ref(3);
 const mdColCount = ref(2);
+// Client-only visits skip the plain grid; it only bridges a server render until mount.
+const isMounted = ref(!import.meta.env.SSR && !isHydrating());
 const isReady = ref(false); // Control when waterfall renders to prevent MutationObserver errors
 const isTransitioning = ref(false); // Hide waterfall during filter transitions to prevent flicker
 let resizeObserver = null;
@@ -287,6 +302,7 @@ function setupImageLoadListeners() {
 }
 
 onMounted(() => {
+    isMounted.value = true;
     // Wait for DOM to be ready before allowing waterfall to render
     nextTick(() => {
         isReady.value = true;

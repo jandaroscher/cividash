@@ -91,6 +91,7 @@ const path = computed(() => `${currentLocale.value === 'en' ? '/en' : ''}/tiles/
 // changed would keep the old card. The preview image's version makes it a new URL then.
 // og:url stays canonical, so scrapers that key on og:url (Facebook) are not affected by this.
 const previewVersion = ref(null);
+// Only the browser needs the version; on the server the fetch would just slow down the render.
 watch(path, async (current) => {
     previewVersion.value = null;
     try {
@@ -101,7 +102,7 @@ watch(path, async (current) => {
     } catch {
         // Without the version the plain URL still shares, only messenger caches may show an older card.
     }
-}, { immediate: true });
+}, { immediate: !import.meta.env.SSR });
 
 // Uploaded SEO images carry no version parameter; their URL stands in for it.
 function hash(text) {
@@ -110,7 +111,7 @@ function hash(text) {
     return (h >>> 0).toString(36);
 }
 
-const url = computed(() => `${window.location.origin}${path.value}${previewVersion.value ? `?v=${previewVersion.value}` : ''}`);
+const url = computed(() => `${getApiBaseUrl()}${path.value}${previewVersion.value ? `?v=${previewVersion.value}` : ''}`);
 
 async function share() {
     if (navigator.share) {
