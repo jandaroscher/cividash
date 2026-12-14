@@ -87,19 +87,28 @@ const labels = computed(() => (currentLocale.value === 'en'
 
 const path = computed(() => `${currentLocale.value === 'en' ? '/en' : ''}/tiles/${encodeURIComponent(props.tileSlug)}`);
 
-// Messengers cache a preview per URL, so a link shared again after the data or branding
+// WhatsApp caches a preview per shared URL, so a link shared again after the data or branding
 // changed would keep the old card. The preview image's version makes it a new URL then.
+// og:url stays canonical, so scrapers that key on og:url (Facebook) are not affected by this.
 const previewVersion = ref(null);
 watch(path, async (current) => {
     previewVersion.value = null;
     try {
         const res = await fetch(`${getApiBaseUrl()}/api/v1/og-meta?path=${encodeURIComponent(current)}`);
+        if (!res.ok) return;
         const { image } = await res.json();
-        if (current === path.value && image) previewVersion.value = new URL(image).searchParams.get('v');
+        if (current === path.value && image) previewVersion.value = new URL(image).searchParams.get('v') ?? hash(image);
     } catch {
         // Without the version the plain URL still shares, only messenger caches may show an older card.
     }
 }, { immediate: true });
+
+// Uploaded SEO images carry no version parameter; their URL stands in for it.
+function hash(text) {
+    let h = 0;
+    for (const char of text) h = (Math.imul(h, 31) + char.codePointAt(0)) | 0;
+    return (h >>> 0).toString(36);
+}
 
 const url = computed(() => `${window.location.origin}${path.value}${previewVersion.value ? `?v=${previewVersion.value}` : ''}`);
 
