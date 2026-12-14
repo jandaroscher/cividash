@@ -187,4 +187,18 @@ class CategorySeederTest extends TestCase
             'plain ascii' => ['Digitalisierung', 'digitalisierung'],
         ];
     }
+
+    public function test_dimensions_come_first_with_the_legacy_tile_colours(): void
+    {
+        config(['seeding.media_download_enabled' => false]);
+        $this->seeder->run(collect());
+        $this->seeder->seedDimensions();
+
+        $groups = CategoryGroup::orderBy('position')->pluck('key')->all();
+        $this->assertSame(['dimensions', 'fields'], array_values(array_intersect($groups, ['dimensions', 'fields'])));
+        $this->assertSame(
+            ['#c8e3d4', '#ffdec5', '#cbe5f5'],
+            Category::whereHas('group', fn ($q) => $q->where('key', 'dimensions'))->orderBy('position')->pluck('color')->all(),
+        );
+    }
 }
