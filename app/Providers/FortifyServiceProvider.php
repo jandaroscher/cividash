@@ -9,9 +9,13 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Requests\Auth\PasswordLoginRequest;
 use App\Models\User;
+use App\Services\Auth\LoginLockout;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -50,6 +54,15 @@ class FortifyServiceProvider extends ServiceProvider
         // The timebox keeps unknown e-mail addresses from answering faster, as the
         // default guard attempt does.
         Fortify::authenticateUsing(fn (Request $request): ?User => app(Timebox::class)->call(function () use ($request): ?User {
+            $lockout = app(LoginLockout::class);
+            $seconds = $lockout->secondsRemaining((string) $request->input(Fortify::username()), $request->ip());
+
+            if ($seconds > 0) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => $lockout->message($seconds),
+                ])->status(429);
+            }
+
             $user = User::where(Fortify::username(), $request->input(Fortify::username()))->first();
 
             if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
@@ -64,6 +77,16 @@ class FortifyServiceProvider extends ServiceProvider
 
             return $user;
         }, (int) config('auth.timebox_duration', 200000)));
+
+        // Both the API login and the admin login fire these events, so one place counts
+        // failures for both.
+        Event::listen(Failed::class, function (Failed $event): void {
+            $email = $event->credentials[Fortify::username()] ?? null;
+            app(LoginLockout::class)->recordFailure(is_string($email) ? $email : null, request()->ip());
+        });
+        Event::listen(Login::class, function (Login $event): void {
+            app(LoginLockout::class)->clearAccount($event->user->{Fortify::username()} ?? null);
+        });
 
         // Rate limiter for login endpoint
         RateLimiter::for('login', function (Request $request) {

@@ -6,6 +6,7 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Services\Auth\LoginLockout;
 use App\Services\Integration\KeycloakSsoService;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Schemas\Schema;
@@ -40,7 +41,25 @@ class Login extends \Filament\Auth\Pages\Login
             ]);
         }
 
+        // The second-factor step follows a correct password and has its own rate limit.
+        if (! $this->isSubmittingMultiFactorChallenge()) {
+            $this->ensureNotLockedOut();
+        }
+
         return parent::authenticate();
+    }
+
+    private function ensureNotLockedOut(): void
+    {
+        $email = $this->data['email'] ?? null;
+        $lockout = app(LoginLockout::class);
+        $seconds = $lockout->secondsRemaining(is_string($email) ? $email : null, request()->ip());
+
+        if ($seconds > 0) {
+            throw ValidationException::withMessages([
+                'data.email' => $lockout->message($seconds),
+            ]);
+        }
     }
 
     private function passwordLoginAllowed(): bool
