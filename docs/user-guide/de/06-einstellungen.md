@@ -8,7 +8,7 @@ Der Adminbereich fasst die Konfiguration in zwei Seitenleisten-Gruppen zusammen:
 
 ## 6.1 Einstellungen
 
-Die Gruppe **Einstellungen** bündelt die dashboard-bezogenen Konfigurationsseiten: **Seiteneinstellungen**, **Theme**, **Themes / Templates**, **Dashboard-Konfiguration**, **API Keys**, **Datenimport** und **Besucherstatistik**.
+Die Gruppe **Einstellungen** bündelt die dashboard-bezogenen Konfigurationsseiten: **Seiteneinstellungen**, **Theme**, **Themes / Templates**, **Dashboard-Konfiguration**, **API Keys**, **Datenimport**, **Dashboard übertragen** und **Besucherstatistik**.
 
 ### 6.1.1 Seiteneinstellungen
 
@@ -312,7 +312,34 @@ Für den Bulk-Import von Kacheln, Kategorien, Kategorie-Gruppen und Kennzahlen p
 <!-- Screenshot: Datenimport -->
 ![Datenimport](../assets/screenshots/de/06-datenimport.png)
 
-### 6.1.7 Besucherstatistik
+### 6.1.7 Dashboard übertragen
+
+Die Seite **Dashboard übertragen** überträgt den kompletten Inhalt eines Dashboards in ein anderes Dashboard, auch auf eine andere CiviDash-Installation. Typischer Fall: Ein Dashboard wird auf einer Testinstanz aufgebaut und dann in die Produktion übernommen.
+
+Das Paket (ZIP-Datei) enthält Kacheln mit Hintergrund-Blöcken, Kategorie-Gruppen und Kategorien, Kennzahlen und Werte, Seiten, Header- und Footer-Navigation, die Mediathek mit allen Dateien sowie Seiteneinstellungen, Branding und Dashboard-Konfiguration. Nicht enthalten sind die Zugangsdaten der Integration, die Besucherstatistik, Benutzer, API-Schlüssel und die Schalter **Website aktiv** und **Suchmaschinen-Indexierung**. Diese behält das Ziel-Dashboard.
+
+**Exportieren:**
+
+1. Im Quell-Dashboard in der Gruppe **Einstellungen** auf **Dashboard übertragen** klicken.
+2. Oben rechts auf **Paket herunterladen** klicken.
+
+**Importieren:**
+
+1. Im Ziel-Dashboard **Dashboard übertragen** öffnen und das Paket hochladen.
+2. Auf **Probelauf starten** klicken. Die Tabelle zeigt je Tabelle, wie viele Einträge entfernt und angelegt würden. Fehler und Warnungen stehen darüber.
+3. Ohne Fehler auf **Import bestätigen** klicken.
+
+Der Import ersetzt den kompletten Inhalt des Ziel-Dashboards. Er läuft in einer Transaktion: Bricht er ab, bleibt der alte Inhalt unverändert. Ein Paket lässt sich mehrfach einspielen, etwa um vor dem Go-live einen neueren Stand zu übernehmen. Das Theme wird über seinen Kurznamen zugeordnet, wenn es auf der Ziel-Installation existiert.
+
+Pakete über 25 MB lassen sich nicht im Browser hochladen. Diese spielt der Betrieb auf dem Server ein:
+
+```bash
+php artisan dashboard:export <dashboard> --output=/tmp/paket.zip
+php artisan dashboard:import <dashboard> /tmp/paket.zip --dry-run
+php artisan dashboard:import <dashboard> /tmp/paket.zip
+```
+
+### 6.1.8 Besucherstatistik
 
 Optional lassen sich die Besucherzahlen eines Dashboards mit Matomo messen, einer Web-Analyse, die auf einem eigenen Server läuft. Den Matomo-Server stellt in der Regel der Betreiber. Ab Werk ist die Besucherstatistik aus.
 

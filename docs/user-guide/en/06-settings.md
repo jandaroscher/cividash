@@ -8,7 +8,7 @@ The admin area groups configuration into two sidebar groups: everything under **
 
 ## 6.1 Settings
 
-The **Settings** group bundles the dashboard-related configuration pages: **Site Settings**, **Theme**, **Themes / Templates**, **Dashboard Configuration**, **API Keys**, **Data Import**, and **Visitor Statistics**.
+The **Settings** group bundles the dashboard-related configuration pages: **Site Settings**, **Theme**, **Themes / Templates**, **Dashboard Configuration**, **API Keys**, **Data Import**, **Transfer Dashboard**, and **Visitor Statistics**.
 
 ### 6.1.1 Site Settings
 
@@ -312,7 +312,34 @@ For bulk import of tiles, categories, category groups, and metrics via JSON bund
 <!-- Screenshot: Data import -->
 ![Data import](../assets/screenshots/en/06-data-import.png)
 
-### 6.1.7 Visitor Statistics
+### 6.1.7 Transfer Dashboard
+
+The **Transfer Dashboard** page moves the complete content of a dashboard into another dashboard, also on another CiviDash installation. Typical case: a dashboard is built on a test instance and then taken over into production.
+
+The package (ZIP file) contains tiles with background blocks, category groups and categories, metrics and values, pages, header and footer navigation, the media library with all files, and the site settings, branding and dashboard configuration. It leaves out the integration credentials, visitor statistics, users, API keys and the **Site active** and **Search engine indexing** switches. The target dashboard keeps these.
+
+**Export:**
+
+1. In the source dashboard, in the **Settings** group, click **Transfer Dashboard**.
+2. In the top right, click **Download package**.
+
+**Import:**
+
+1. In the target dashboard, open **Transfer Dashboard** and upload the package.
+2. Click **Start dry run**. The table shows per table how many entries would be removed and created. Errors and warnings appear above it.
+3. Without errors, click **Confirm import**.
+
+The import replaces the complete content of the target dashboard. It runs in one transaction: if it stops, the old content stays unchanged. A package can be loaded several times, for example to take over a newer state before go-live. The theme is assigned by its short name if it exists on the target installation.
+
+Packages over 25 MB cannot be uploaded in the browser. Operations loads these on the server:
+
+```bash
+php artisan dashboard:export <dashboard> --output=/tmp/package.zip
+php artisan dashboard:import <dashboard> /tmp/package.zip --dry-run
+php artisan dashboard:import <dashboard> /tmp/package.zip
+```
+
+### 6.1.8 Visitor Statistics
 
 Optionally, the visitors of a dashboard can be measured with Matomo, a web analytics tool that runs on its own server. The operator usually provides the Matomo server. Visitor statistics are off by default.
 

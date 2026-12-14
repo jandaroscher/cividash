@@ -2,7 +2,7 @@
 
 Kacheln, Kategorien, Metriken und Jahreswerte lassen sich als JSON-Bundle in den Tenant importieren, statt jeden Datensatz einzeln im Backend anzulegen. Der Import läuft in zwei Schritten: erst Dry-Run mit Vorschau, dann Commit.
 
-Das Bundle-Format ist identisch zum JSON-Export aus der Export-Funktion. Ein Export aus einem Tenant lässt sich direkt in einen anderen Tenant importieren (Round-Trip).
+Das Bundle-Format ist identisch zum JSON-Export aus der Export-Funktion. Ein Export aus einem Tenant lässt sich direkt in einen anderen Tenant importieren (Round-Trip). Der Export schreibt Kategorien nur als Bezeichnung, Hintergrund-Blöcke, Medien und Seiten gar nicht. Für den kompletten Inhalt eines Dashboards gibt es **Dashboard übertragen** (siehe Kapitel 6 der Anleitung).
 
 ## Voraussetzungen
 
