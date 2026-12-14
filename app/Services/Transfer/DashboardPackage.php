@@ -79,12 +79,12 @@ final class DashboardPackage
 
     /** File types a package may bring along; everything else could be served as a page. */
     public const FILE_EXTENSIONS = [
-        'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'ico', 'json', 'lottie',
+        'png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'svg', 'ico', 'bmp', 'tif', 'tiff', 'heic', 'heif', 'json', 'lottie',
         'pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'woff', 'woff2', 'ttf', 'otf',
     ];
 
     /** Upper bound for content.json, so a crafted package cannot exhaust memory. */
-    public const MAX_CONTENT_BYTES = 64 * 1024 * 1024;
+    public const MAX_CONTENT_BYTES = 32 * 1024 * 1024;
 
     /**
      * Applies $map to every file path a setting holds, see FILE_SETTINGS.

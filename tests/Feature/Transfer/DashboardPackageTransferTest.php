@@ -18,6 +18,7 @@ use App\Models\Tile;
 use App\Models\TimePeriod;
 use App\Services\Transfer\DashboardPackageExporter;
 use App\Services\Transfer\DashboardPackageImporter;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -64,7 +65,7 @@ class DashboardPackageTransferTest extends TestCase
         $page = Page::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'download')->sole();
         $this->assertSame($copy->id, $page->getTranslation('blocks', 'de')[0]['data']['file']);
         $tile = Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'mobilitaet')->sole();
-        $this->assertMatchesRegularExpression('#^media/'.$this->target->id.'/[a-z0-9]{8}-'.preg_quote(basename($this->sourceIconPath())).'$#', $tile->icon);
+        $this->assertMatchesRegularExpression('#^media/'.$this->target->id.'/[a-z0-9]{8}-bus\.svg$#', $tile->icon);
         Storage::disk('public')->assertExists($tile->icon);
 
         // Settings that point at a category group follow the group.
@@ -202,6 +203,98 @@ class DashboardPackageTransferTest extends TestCase
         Storage::disk('public')->assertExists("media/{$other->id}/keep.png");
         Storage::disk('public')->assertExists($this->sourceFilePath());
         Storage::disk('public')->assertExists($this->sourceIconPath());
+    }
+
+    public function test_a_file_that_cannot_be_written_leaves_the_old_content_and_its_files_in_place(): void
+    {
+        $this->seedSourceDashboard();
+        $this->seedStaleTargetContent();
+        $before = $this->snapshot($this->target);
+        $package = $this->export();
+        $fake = Storage::disk('public');
+        // A full disk: the second file of the package does not get written.
+        Storage::set('public', new class($fake->getDriver(), $fake->getAdapter(), $fake->getConfig()) extends FilesystemAdapter
+        {
+            public function put($path, $contents, $options = [])
+            {
+                return str_ends_with($path, '.svg') ? false : parent::put($path, $contents, $options);
+            }
+        });
+
+        try {
+            app(DashboardPackageImporter::class)->import($this->target, $package, dryRun: false);
+            $this->fail('The import should stop.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('bus.svg', $e->getMessage());
+        }
+
+        $this->assertSame($before, $this->snapshot($this->target));
+        $this->assertSame(["media/{$this->target->id}/old.png"], Storage::disk('public')->files("media/{$this->target->id}"));
+    }
+
+    public function test_external_font_and_image_urls_stay_and_builder_hero_images_are_copied(): void
+    {
+        $this->seedSourceDashboard();
+        Storage::disk('public')->put('hero/start.jpg', 'jpg');
+        $this->putSetting($this->source, 'branding', 'font_faces', [['family' => 'Cdn', 'src' => 'https://fonts.example.org/cdn.woff2']]);
+        $this->putSetting($this->source, 'content', 'hero_content', [
+            ['type' => 'image', 'data' => ['url' => 'hero/start.jpg', 'alt' => 'Altstadt']],
+            ['type' => 'image', 'data' => ['url' => 'https://cdn.example.org/bild.jpg', 'alt' => 'Extern']],
+        ]);
+
+        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+
+        $this->assertSame('https://fonts.example.org/cdn.woff2', $this->setting($this->target, 'branding', 'font_faces')[0]['src']);
+        $hero = $this->setting($this->target, 'content', 'hero_content');
+        $this->assertSame('jpg', Storage::disk('public')->get($hero[0]['data']['url']));
+        $this->assertSame('Altstadt', $hero[0]['data']['alt']);
+        $this->assertSame('https://cdn.example.org/bild.jpg', $hero[1]['data']['url']);
+    }
+
+    public function test_file_names_do_not_grow_when_a_dashboard_is_moved_on(): void
+    {
+        $this->seedSourceDashboard();
+        $third = Tenant::factory()->create(['slug' => 'third']);
+
+        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+        $second = app(DashboardPackageExporter::class)->export($this->target);
+        app(DashboardPackageImporter::class)->import($third, $second, dryRun: false);
+
+        $copy = Media::withoutGlobalScopes()->where('tenant_id', $third->id)->sole();
+        $this->assertMatchesRegularExpression('#^media/'.$third->id.'/[a-z0-9]{8}-report\.pdf$#', $copy->path);
+    }
+
+    public function test_a_package_from_another_version_is_imported_with_a_warning(): void
+    {
+        $this->seedSourceDashboard();
+        $package = $this->export();
+        $zip = new ZipArchive;
+        $zip->open($package);
+        $manifest = json_decode($zip->getFromName('manifest.json'), true);
+        $manifest['schema'] = '2020_01_01_000000_older';
+        $zip->addFromString('manifest.json', json_encode($manifest));
+        $zip->close();
+
+        $report = app(DashboardPackageImporter::class)->import($this->target, $package, dryRun: true);
+
+        $this->assertSame([], $report->errors);
+        $this->assertSame([__('filament.pages.dashboard_transfer.warnings.other_version')], $report->warnings);
+    }
+
+    public function test_a_collision_with_another_dashboard_is_reported_and_changes_nothing(): void
+    {
+        $this->seedSourceDashboard();
+        $this->seedStaleTargetContent();
+        DB::table('handlungsdimensionen')->insert(['tenant_id' => $this->source->id, 'key' => 'oekologie', 'title' => json_encode(['de' => 'Ökologie']), 'position' => 1]);
+        $before = $this->snapshot($this->target);
+        $files = Storage::disk('public')->allFiles();
+
+        $report = app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+
+        $this->assertCount(1, $report->errors);
+        $this->assertStringContainsString('handlungsdimensionen', $report->errors[0]);
+        $this->assertSame($before, $this->snapshot($this->target));
+        $this->assertSame($files, Storage::disk('public')->allFiles());
     }
 
     public function test_a_file_that_is_not_a_dashboard_package_is_refused(): void

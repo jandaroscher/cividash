@@ -371,6 +371,9 @@ return [
                 'unknown_columns' => 'Table :table has columns this installation does not know: :columns. Please update CiviDash.',
                 'missing_file' => 'File :path is missing from the package.',
                 'file_type' => 'File :path is not allowed in a package (only images, documents and fonts, inside the package).',
+                'conflict' => 'The package collides with data of another dashboard on this installation: :detail',
+                'write_failed' => 'File :path could not be written. Nothing was changed.',
+                'disk_full' => 'Not enough storage space: the package needs :needed, :free are free.',
             ],
             'warnings' => [
                 'missing_theme' => 'Theme ":theme" does not exist here; the dashboard keeps its theme.',

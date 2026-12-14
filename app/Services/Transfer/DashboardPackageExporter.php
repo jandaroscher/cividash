@@ -12,6 +12,7 @@ use App\Services\Media\MediaLibrary;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -29,36 +30,48 @@ class DashboardPackageExporter
             throw new RuntimeException("Cannot write the package to {$path}.");
         }
 
-        [$tables, $settings] = $this->content($tenant);
-
         $temporary = [];
-        foreach ($tables['curator'] as $media) {
-            if (! Storage::disk($media['disk'])->exists($media['path'])) {
-                throw new RuntimeException("Media file {$media['path']} is missing on disk {$media['disk']}.");
+        try {
+            [$tables, $settings] = $this->content($tenant);
+
+            foreach ($tables['curator'] as $media) {
+                if (! DashboardPackage::allowedFile($media['path'])) {
+                    throw new RuntimeException("Media file {$media['path']} has a type a package cannot carry.");
+                }
+                if (! Storage::disk($media['disk'])->exists($media['path'])) {
+                    throw new RuntimeException("Media file {$media['path']} is missing on disk {$media['disk']}.");
+                }
+                $this->addFile($zip, 'media/'.$media['path'], $media['disk'], $media['path'], $temporary);
             }
-            $this->addFile($zip, 'media/'.$media['path'], $media['disk'], $media['path'], $temporary);
-        }
 
-        $files = $this->referencedFiles($tables, $settings, array_column($tables['curator'], 'path'));
-        foreach ($files as $file) {
-            $this->addFile($zip, 'files/'.$file, 'public', $file, $temporary);
-        }
+            $files = $this->referencedFiles($tables, $settings, array_column($tables['curator'], 'path'));
+            foreach ($files as $file) {
+                $this->addFile($zip, 'files/'.$file, 'public', $file, $temporary);
+            }
 
-        $content = [
-            'tables' => $tables,
-            'settings' => $settings,
-            'files' => $files,
-            'theme' => $tenant->theme_id ? Theme::find($tenant->theme_id)?->slug : null,
-        ];
-        $zip->addFromString('content.json', json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
-        $zip->addFromString('manifest.json', json_encode([
-            'format' => DashboardPackage::FORMAT,
-            'version' => DashboardPackage::VERSION,
-            'schema' => DB::table('migrations')->orderByDesc('id')->value('migration'),
-            'exported_at' => now()->toIso8601String(),
-            'dashboard' => ['slug' => $tenant->slug, 'name' => $tenant->name],
-            'counts' => array_map('count', $tables),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+            $content = [
+                'tables' => $tables,
+                'settings' => $settings,
+                'files' => $files,
+                'theme' => $tenant->theme_id ? Theme::find($tenant->theme_id)?->slug : null,
+            ];
+            $zip->addFromString('content.json', json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            $zip->addFromString('manifest.json', json_encode([
+                'format' => DashboardPackage::FORMAT,
+                'version' => DashboardPackage::VERSION,
+                'schema' => DB::table('migrations')->orderByDesc('id')->value('migration'),
+                'exported_at' => now()->toIso8601String(),
+                'dashboard' => ['slug' => $tenant->slug, 'name' => $tenant->name],
+                'counts' => array_map('count', $tables),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+        } catch (Throwable $e) {
+            // Drop the pending entries, so closing writes nothing.
+            $zip->unchangeAll();
+            $zip->close();
+            array_map('unlink', $temporary);
+            @unlink($path);
+            throw $e;
+        }
 
         $closed = $zip->close();
         array_map('unlink', $temporary);

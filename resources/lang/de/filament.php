@@ -180,6 +180,9 @@ return [
                 'unknown_columns' => 'Tabelle :table enthält Spalten, die diese Installation nicht kennt: :columns. Bitte CiviDash aktualisieren.',
                 'missing_file' => 'Datei :path fehlt im Paket.',
                 'file_type' => 'Datei :path ist in einem Paket nicht erlaubt (nur Bilder, Dokumente und Schriften, innerhalb des Pakets).',
+                'conflict' => 'Das Paket kollidiert mit Daten eines anderen Dashboards dieser Installation: :detail',
+                'write_failed' => 'Datei :path konnte nicht geschrieben werden. Es wurde nichts geändert.',
+                'disk_full' => 'Nicht genug Speicherplatz: Das Paket braucht :needed, frei sind :free.',
             ],
             'warnings' => [
                 'missing_theme' => 'Theme „:theme“ gibt es hier nicht; das Dashboard behält sein Theme.',

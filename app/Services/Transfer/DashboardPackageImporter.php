@@ -11,9 +11,11 @@ use App\Models\Tenant;
 use App\Models\Theme;
 use App\Services\Media\MediaLibrary;
 use App\Support\Media\TenantPathGenerator;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -60,58 +62,67 @@ class DashboardPackageImporter
         // New names for every file, so the old content keeps its files until the new one is committed.
         $directory = TenantPathGenerator::directory($target->id);
         foreach (array_merge(array_column($tables['curator'], 'path'), $content['files']) as $file) {
-            $this->paths[$file] ??= $directory.'/'.Str::lower(Str::random(8)).'-'.basename($file);
+            $this->paths[$file] ??= $this->newPath($directory, $file);
         }
 
-        $oldFiles = DB::table('curator')->where('tenant_id', $target->id)->get(['disk', 'path'])
-            ->map(fn ($m) => [$this->disk($m->disk), $m->path])->all();
-        // Files the old content references by path; only those in the dashboard's own folder, others may be shared.
-        foreach ($this->exporter->filesOf($target) as $file) {
-            if (str_starts_with($file, $directory.'/')) {
-                $oldFiles[] = ['public', $file];
-            }
-        }
+        // Only files in the dashboard's own folder that no other dashboard uses; others may be shared.
+        $oldFiles = DB::table('curator')->where('tenant_id', $target->id)->pluck('path')
+            ->merge($this->exporter->filesOf($target))->unique()
+            ->filter(fn ($file) => str_starts_with($file, $directory.'/'))
+            ->diff(DB::table('curator')->where('tenant_id', '!=', $target->id)->pluck('path'))->values()->all();
         $oldPages = DB::table('pages')->where('tenant_id', $target->id)->pluck('id')->all();
         $written = [];
 
-        DB::beginTransaction();
-        try {
-            $this->replaceRows($target, $tables, $report);
-            $this->remapJsonIds($target);
-            $this->replaceSettings($target, $content['settings'], $report);
-            $this->assignTheme($target, $content['theme'] ?? null, $report);
+        if (! $dryRun) {
+            $this->checkFreeSpace($zip, $report);
+        }
+        if ($report->errors !== []) {
+            $zip->close();
 
-            if ($dryRun) {
+            return $report;
+        }
+
+        try {
+            // Files first and outside the transaction, so the dashboard's rows are not locked while they copy.
+            if (! $dryRun) {
+                foreach ($tables['curator'] as $media) {
+                    $this->writeFile($zip, 'media/'.$media['path'], $this->paths[$media['path']], $written);
+                }
+                foreach ($content['files'] as $file) {
+                    $this->writeFile($zip, 'files/'.$file, $this->paths[$file], $written);
+                }
+            }
+
+            DB::beginTransaction();
+            try {
+                $this->replaceRows($target, $tables, $report);
+                $this->remapJsonIds($target);
+                $this->replaceSettings($target, $content['settings'], $report);
+                $this->assignTheme($target, $content['theme'] ?? null, $report);
+            } catch (Throwable $e) {
                 DB::rollBack();
+                throw $e;
+            }
+            $dryRun ? DB::rollBack() : DB::commit();
+            if ($dryRun) {
                 $zip->close();
 
                 return $report;
             }
+        } catch (UniqueConstraintViolationException $e) {
+            $this->discard($written);
+            $zip->close();
+            $report->errors[] = __('filament.pages.dashboard_transfer.errors.conflict', ['detail' => Str::limit($e->getPrevious()?->getMessage() ?? $e->getMessage(), 300)]);
 
-            foreach ($tables['curator'] as $media) {
-                $disk = $this->disk($media['disk']);
-                $written[] = [$disk, $this->paths[$media['path']]];
-                Storage::disk($disk)->put($this->paths[$media['path']], $zip->getStream('media/'.$media['path']));
-            }
-            foreach ($content['files'] as $file) {
-                $written[] = ['public', $this->paths[$file]];
-                Storage::disk('public')->put($this->paths[$file], $zip->getStream('files/'.$file));
-            }
-
-            DB::commit();
+            return $report;
         } catch (Throwable $e) {
-            DB::rollBack();
-            foreach ($written as [$disk, $file]) {
-                Storage::disk($disk)->delete($file);
-            }
+            $this->discard($written);
             $zip->close();
             throw $e;
         }
         $zip->close();
 
-        foreach ($oldFiles as [$disk, $file]) {
-            Storage::disk($disk)->delete($file);
-        }
+        Storage::disk($this->disk())->delete($oldFiles);
         // Rows were written without model events, so the cached page responses are cleared here.
         Page::withoutGlobalScopes()->where('tenant_id', $target->id)->get()->each->flushContentCache();
         foreach ($oldPages as $id) {
@@ -129,7 +140,8 @@ class DashboardPackageImporter
             throw new RuntimeException(__('filament.pages.dashboard_transfer.errors.not_a_package'));
         }
 
-        $manifest = json_decode((string) $zip->getFromName('manifest.json'), true);
+        $manifestStat = $zip->statName('manifest.json');
+        $manifest = $manifestStat !== false && $manifestStat['size'] <= 1024 * 1024 ? json_decode((string) $zip->getFromName('manifest.json'), true) : null;
         $content = $zip->statName('content.json');
         if (! is_array($manifest) || ($manifest['format'] ?? null) !== DashboardPackage::FORMAT || $content === false) {
             $zip->close();
@@ -245,7 +257,7 @@ class DashboardPackageImporter
                 if ($table === 'curator') {
                     $row['path'] = $this->paths[$row['path']];
                     $row['directory'] = dirname($row['path']);
-                    $row['disk'] = $this->disk($row['disk']);
+                    $row['disk'] = $this->disk();
                     $row['source_path'] = null;
                 }
 
@@ -332,9 +344,10 @@ class DashboardPackageImporter
             } elseif (in_array($key, MediaLibrary::SETTINGS, true)) {
                 $payload = json_encode($this->mapMedia(json_decode($payload, true), $where), JSON_UNESCAPED_SLASHES);
             } elseif (array_key_exists($where, DashboardPackage::FILE_SETTINGS)) {
-                // A path the package does not carry is cleared, so a setting never points at a foreign file.
+                // External URLs stay; a local path the package does not carry is cleared, so a setting never points at a foreign file.
                 $payload = json_encode(DashboardPackage::mapSettingFiles($key[0], $key[1], json_decode($payload, true),
-                    fn (string $file) => $this->paths[MediaLibrary::normalizePath($file)] ?? null), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                    fn (string $file) => preg_match('#^https?://#i', $file) ? $file : ($this->paths[MediaLibrary::normalizePath($file)] ?? null)),
+                    JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             }
 
             DB::table('settings')->insert(['group' => $key[0], 'name' => $key[1], 'payload' => $payload, 'locked' => false, 'tenant_id' => $target->id]);
@@ -378,9 +391,58 @@ class DashboardPackageImporter
         return $new;
     }
 
-    /** The source's disk where this installation has it, otherwise the public disk. */
-    private function disk(string $disk): string
+    /** Library files always go to this installation's library disk, whatever the package names. */
+    private function disk(): string
     {
-        return config("filesystems.disks.{$disk}") !== null ? $disk : 'public';
+        return (string) config('curator.default_disk', 'public');
+    }
+
+    /**
+     * Keeps the date prefix of a re-imported file from stacking up and the path within the
+     * 255 characters of the column, as MediaLibrary::adopt() does.
+     */
+    private function newPath(string $directory, string $file): string
+    {
+        $extension = pathinfo($file, PATHINFO_EXTENSION);
+        $suffix = $extension === '' ? '' : '.'.$extension;
+        $name = preg_replace('/^[a-z0-9]{8}-/', '', pathinfo($file, PATHINFO_FILENAME));
+        $name = mb_strcut($name, 0, 255 - strlen($directory.'/12345678-'.$suffix));
+
+        return $directory.'/'.Str::lower(Str::random(8)).'-'.$name.$suffix;
+    }
+
+    /** @param list<string> $written */
+    private function writeFile(ZipArchive $zip, string $entry, string $path, array &$written): void
+    {
+        $stream = $zip->getStream($entry);
+        $written[] = $path;
+        // Disks are configured not to throw, so a full disk shows only in the return value.
+        if ($stream === false || Storage::disk($this->disk())->put($path, $stream) !== true) {
+            throw new RuntimeException(__('filament.pages.dashboard_transfer.errors.write_failed', ['path' => $path]));
+        }
+    }
+
+    /** @param list<string> $written */
+    private function discard(array $written): void
+    {
+        Storage::disk($this->disk())->delete($written);
+    }
+
+    private function checkFreeSpace(ZipArchive $zip, DashboardPackageReport $report): void
+    {
+        $disk = $this->disk();
+        if (config("filesystems.disks.{$disk}.driver") !== 'local') {
+            return;
+        }
+
+        $needed = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $needed += (int) $zip->statIndex($i)['size'];
+        }
+        $root = (string) config("filesystems.disks.{$disk}.root");
+        $free = is_dir($root) ? disk_free_space($root) : false;
+        if ($free !== false && $free < $needed) {
+            $report->errors[] = __('filament.pages.dashboard_transfer.errors.disk_full', ['needed' => Number::fileSize($needed), 'free' => Number::fileSize((int) $free)]);
+        }
     }
 }
