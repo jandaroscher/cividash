@@ -95,8 +95,12 @@ class TenantAwareDatabaseSettingsRepository extends DatabaseSettingsRepository
      */
     public function getInheritedPropertiesInGroup(string $group): array
     {
-        $tenant = $this->resolveActiveTenant();
+        return $this->inheritedPropertiesFor($this->resolveActiveTenant(), $group);
+    }
 
+    /** What a dashboard inherits from the global defaults and its theme. */
+    public function inheritedPropertiesFor(?Tenant $tenant, string $group): array
+    {
         $globals = $this->getBuilder()
             ->where('group', $group)
             ->where('tenant_id', self::GLOBAL_TENANT_ID)
@@ -120,17 +124,22 @@ class TenantAwareDatabaseSettingsRepository extends DatabaseSettingsRepository
             return parent::getPropertiesInGroup($group);
         }
 
-        $tenantId = $this->resolveActiveTenant()?->id ?? self::GLOBAL_TENANT_ID;
-        $withTheme = $this->getInheritedPropertiesInGroup($group);
+        return $this->effectivePropertiesFor($this->resolveActiveTenant(), $group);
+    }
 
-        if ($tenantId === self::GLOBAL_TENANT_ID) {
+    /** The values a dashboard shows: global -> theme -> its own, for any dashboard. */
+    public function effectivePropertiesFor(?Tenant $tenant, string $group): array
+    {
+        $withTheme = $this->inheritedPropertiesFor($tenant?->loadMissing('theme'), $group);
+
+        if ($tenant === null) {
             return $withTheme;
         }
 
         // Overlay tenant-specific values
         $tenantValues = $this->getBuilder()
             ->where('group', $group)
-            ->where('tenant_id', $tenantId)
+            ->where('tenant_id', $tenant->id)
             ->get(['name', 'payload'])
             ->mapWithKeys(fn (object $row) => [$row->name => $this->decode($row->payload, true)])
             ->toArray();

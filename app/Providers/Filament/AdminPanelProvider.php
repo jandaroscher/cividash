@@ -12,6 +12,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\Tenancy\EditTenantProfile;
 use App\Filament\Pages\Tenancy\RegisterTenant;
+use App\Http\Controllers\DashboardPackageDownloadController;
 use App\Http\Middleware\EnsureTwoFactorAuthenticationWhereRequired;
 use App\Http\Middleware\LocaleDetector;
 use App\Http\Middleware\SetFilamentDefaultTenant;
@@ -55,6 +56,7 @@ use Illuminate\Foundation\Vite;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 use Z3d0X\FilamentFabricator\Enums\BlockPickerStyle;
@@ -291,6 +293,10 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
+            // A plain route, so the package streams from disk instead of through a Livewire response.
+            ->authenticatedTenantRoutes(function (): void {
+                Route::get('dashboard-transfer/package', DashboardPackageDownloadController::class)->name('dashboard-transfer.package');
+            })
             // Persistent, so Livewire updates on pages without a tenant in the URL (dashboard
             // registration) restore the same tenant as the page load; Filament 4+ rejects a mismatch.
             ->authMiddleware([

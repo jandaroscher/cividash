@@ -63,7 +63,7 @@ class MediaLibrary
     private const LABEL_COLUMNS = ['pages' => 'title', 'tiles' => 'title', 'metric_definitions' => 'label', 'categories' => 'slug'];
 
     /** Settings properties holding a media reference, as [group, name]. */
-    private const SETTINGS = [['branding', 'logo_url'], ['general', 'favicon']];
+    public const SETTINGS = [['branding', 'logo_url'], ['general', 'favicon']];
 
     /** @var array<int, Media|null> */
     private array $loaded = [];
@@ -344,6 +344,22 @@ class MediaLibrary
         }
 
         return array_values($usages);
+    }
+
+    /**
+     * The media columns of a table (column => kind), for code that copies raw rows.
+     *
+     * @return array<string, string>
+     */
+    public static function referenceColumns(string $table): array
+    {
+        return self::COLUMNS[$table] ?? [];
+    }
+
+    /** Applies $map to every media reference in a raw column value as stored in the database. */
+    public function mapStoredColumn(mixed $raw, string $kind, \Closure $map): mixed
+    {
+        return $raw === null ? null : $this->encodeColumn($this->mapColumn($this->decodeColumn($raw, $kind), $kind, $map), $kind);
     }
 
     /** Applies $map to every media reference in a column value of the given kind. */

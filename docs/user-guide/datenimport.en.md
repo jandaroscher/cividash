@@ -2,7 +2,7 @@
 
 Tiles, categories, metrics, and yearly values can be imported into a tenant as a JSON bundle, instead of creating each record one by one in the backend. The import runs in two steps: first a dry-run with preview, then commit.
 
-The bundle format is identical to the JSON output of the export feature. A bundle exported from one tenant can be imported directly into another tenant (round-trip).
+The bundle format is identical to the JSON output of the export feature. A bundle exported from one tenant can be imported directly into another tenant (round-trip). The export writes categories only as labels and leaves out background blocks, media and pages. For the complete content of a dashboard, use **Transfer Dashboard** (see chapter 6 of the guide).
 
 ## Prerequisites
 
