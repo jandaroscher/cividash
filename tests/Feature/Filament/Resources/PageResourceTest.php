@@ -182,6 +182,30 @@ class PageResourceTest extends TestCase
         $this->assertTrue(array_is_list($page->getTranslation('blocks', 'de')));
     }
 
+    public function test_a_page_with_a_follow_up_section_without_heading_or_text_saves(): void
+    {
+        app()->setLocale('de');
+        $page = Page::factory()->forTenant($this->tenant)->create([
+            'title' => ['de' => 'Downloads'],
+            'blocks' => ['de' => [
+                ['type' => 'intro-text', 'data' => ['heading' => 'Downloads', 'subheading' => null, 'text' => null, 'is_active' => true]],
+                ['type' => 'intro-text', 'data' => ['heading' => null, 'subheading' => 'Kontakt', 'text' => '<p>Text</p>', 'is_active' => true]],
+            ]],
+        ]);
+        $before = $page->updated_at;
+        $this->travel(1)->minutes();
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $page->refresh();
+        $this->assertTrue($page->updated_at->greaterThan($before));
+        $blocks = $page->getTranslation('blocks', 'de');
+        $this->assertEmpty($blocks[1]['data']['heading']);
+        $this->assertSame('Kontakt', $blocks[1]['data']['subheading']);
+    }
+
     public function test_german_only_page_with_a_slug_in_every_locale_saves_in_german(): void
     {
         // The homepage gets the slug "/" in every locale, but its other fields only in German.

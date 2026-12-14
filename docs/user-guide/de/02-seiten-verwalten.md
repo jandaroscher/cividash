@@ -66,6 +66,8 @@ Einleitender Textblock mit **Überschrift**, optionaler **Unterüberschrift**, f
 <!-- Screenshot: Intro-Text-Block vollständig ausgefüllt mit Überschrift, Text und Bildfeldern -->
 ![Intro-Text-Block](../assets/screenshots/de/02-block-intro-text.png)
 
+Überschrift und Text sind optional. Die Überschrift ist die Hauptüberschrift der Seite. Weitere Intro-Text-Blöcke derselben Seite lassen sie deshalb leer und tragen nur eine Unterüberschrift.
+
 **Wirkung im Frontend:** Überschrift, Unterüberschrift und Text erscheinen als Kopfbereich der Seite. Wird kein Bild hochgeladen, bleibt der Bildbereich leer, der restliche Inhalt wird trotzdem angezeigt.
 
 ![Intro-Text-Block im Frontend](../assets/screenshots/de/02-frontend-intro-text.png)

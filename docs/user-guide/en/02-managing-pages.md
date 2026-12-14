@@ -66,6 +66,8 @@ An introductory text block with a **heading**, an optional **subheading**, forma
 <!-- Screenshot: Intro Text block fully filled with heading, text, and image fields -->
 ![Intro Text block](../assets/screenshots/en/02-block-intro-text.png)
 
+Heading and text are optional. The heading is the page's main heading, so further Intro Text blocks on the same page leave it empty and carry only a subheading.
+
 **Effect on the frontend:** Heading, subheading, and text appear as the page's header section. If no image is uploaded, the image area stays empty; the rest of the content is shown regardless.
 
 ![Intro Text block on the frontend](../assets/screenshots/en/02-frontend-intro-text.png)

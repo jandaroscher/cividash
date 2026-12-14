@@ -22,9 +22,9 @@ class IntroTextBlock extends PageBlock
      * Build the Filament builder Block schema for the "Intro Text" page block.
      *
      * The block schema includes:
-     * - `heading`: required text (max 255)
+     * - `heading`: optional text (max 255), the page heading
      * - `subheading`: text (max 255)
-     * - `text`: required rich text (uses shared RichEditorConfig)
+     * - `text`: optional rich text (uses shared RichEditorConfig)
      * - `image` and `image_secondary`: image uploads stored in `intro-images` on the `public` disk with image editor enabled and aspect ratios `4:3`, `16:9`, `1:1`
      * - `{image}_title`, `{image}_alt` and `{image}_copyright` for both images (see ImageMetadataFields)
      * - `is_active`: hidden boolean defaulting to `true`; if hydrated value is `null`, the state is set to `true`
@@ -37,16 +37,15 @@ class IntroTextBlock extends PageBlock
             ->label(__('filament.blocks.intro_text.label'))
             ->icon('heroicon-o-document-text')
             ->schema([
+                // Optional so that follow-up sections of a page can continue without a second page heading.
                 TextInput::make('heading')
                     ->label(__('filament.blocks.intro_text.heading'))
-                    ->required()
                     ->maxLength(255),
                 TextInput::make('subheading')
                     ->label(__('filament.blocks.intro_text.subheading'))
                     ->maxLength(255),
                 RichEditorConfig::make('text')
-                    ->label(__('filament.blocks.intro_text.text'))
-                    ->required(),
+                    ->label(__('filament.blocks.intro_text.text')),
                 ImageMetadataFields::make(
                     MediaPicker::make('image')
                         ->label(__('filament.blocks.intro_text.image'))
