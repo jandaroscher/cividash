@@ -77,6 +77,7 @@ class TileSeeder extends Seeder
                 $iconPath = $this->downloadIcon($parsedTile->icon);
                 $tile->icon = $iconPath;
                 $tile->position = $parsedTile->position ?? 0;
+                $tile->hint = $this->hint($parsedTile);
                 $this->setTranslatableBackgroundBlocks($tile, $parsedTile);
                 $tile->legacy_id = $parsedTile->id;
                 $tile->last_synced_at = now();
@@ -110,6 +111,11 @@ class TileSeeder extends Seeder
                 }
                 if ($tile->position !== ($parsedTile->position ?? 0)) {
                     $tile->position = $parsedTile->position ?? 0;
+                    $needsUpdate = true;
+                }
+
+                if ($tile->getTranslations('hint') !== array_filter($this->hint($parsedTile))) {
+                    $tile->hint = $this->hint($parsedTile);
                     $needsUpdate = true;
                 }
 
@@ -199,34 +205,24 @@ class TileSeeder extends Seeder
 
         if (! empty($tile->backgroundText)) {
             $blockType = $this->validateBlockType('text-image', $validBlockTypes);
+            $image = $this->downloadImage($tile->backgroundImage, 'background');
 
-            $deData = array_filter([
-                'heading' => $tile->title ?? null,
-                'text' => $tile->backgroundText,
-                'jump_mark_label' => 'Hintergrund',
-            ], fn ($value) => $value !== null);
-
-            $deBlocks[] = ['type' => $blockType, 'data' => $deData];
-
-            $enData = array_filter([
-                'heading' => $tile->titleEn ?? null,
-                'text' => $tile->backgroundTextEn ?? null,
-                'jump_mark_label' => 'Background',
-            ], fn ($value) => $value !== null);
-
-            $enBlocks[] = ['type' => $blockType, 'data' => $enData];
+            $deBlocks[] = ['type' => $blockType, 'data' => $this->textImageData('Hintergrund', $tile->backgroundText, $image, $tile->backgroundImageCopyright)];
+            $enBlocks[] = ['type' => $blockType, 'data' => $this->textImageData('About', $tile->backgroundTextEn, $image, $tile->backgroundImageCopyright)];
         }
 
         if (! empty($tile->sliderData)) {
             $deSliderItems = [];
             $enSliderItems = [];
             foreach ($tile->sliderData as $sliderItem) {
-                $sliderImagePath = $this->downloadSliderImage($sliderItem['image'] ?? null);
+                $sliderImagePath = $this->downloadImage($sliderItem['image'] ?? null, 'slider');
+                $sliderCopyright = $sliderImagePath ? ($sliderItem['image_copyright'] ?? null) : null;
 
                 $deItem = array_filter([
                     'title' => $sliderItem['title'] ?? null,
-                    'description' => $sliderItem['text'] ?? null,
+                    'description' => $this->paragraphs($sliderItem['text'] ?? null),
                     'image' => $sliderImagePath,
+                    'image_copyright' => $sliderCopyright,
                     'link_url' => $sliderItem['link'] ?? null,
                     'link_text' => null,
                 ], fn ($value) => $value !== null);
@@ -237,8 +233,9 @@ class TileSeeder extends Seeder
 
                 $enItem = array_filter([
                     'title' => $sliderItem['title_en'] ?? null,
-                    'description' => $sliderItem['text_en'] ?? null,
+                    'description' => $this->paragraphs($sliderItem['text_en'] ?? null),
                     'image' => $sliderImagePath,
+                    'image_copyright' => $sliderCopyright,
                     'link_url' => $sliderItem['link'] ?? null,
                     'link_text' => null,
                 ], fn ($value) => $value !== null);
@@ -261,7 +258,7 @@ class TileSeeder extends Seeder
                     'type' => $blockType,
                     'data' => [
                         'items' => $enSliderItems,
-                        'jump_mark_label' => 'Our Commitment',
+                        'jump_mark_label' => 'Engagement',
                     ],
                 ];
             }
@@ -269,29 +266,59 @@ class TileSeeder extends Seeder
 
         if (! empty($tile->contributionText)) {
             $blockType = $this->validateBlockType('text-image', $validBlockTypes);
+            $image = $this->downloadImage($tile->contributionImage, 'background');
 
-            $deData = array_filter([
-                'heading' => 'Beitrag',
-                'text' => $tile->contributionText,
-                'jump_mark_label' => 'Ihr Beitrag',
-            ], fn ($value) => $value !== null);
-
-            $deBlocks[] = ['type' => $blockType, 'data' => $deData];
-
-            $enData = array_filter([
-                'heading' => 'Contribution',
-                'text' => $tile->contributionTextEn ?? null,
-                'jump_mark_label' => 'Your Contribution',
-            ], fn ($value) => $value !== null);
-
-            $enBlocks[] = ['type' => $blockType, 'data' => $enData];
+            $deBlocks[] = ['type' => $blockType, 'data' => $this->textImageData('Ihr Beitrag', $tile->contributionText, $image, $tile->contributionImageCopyright)];
+            $enBlocks[] = ['type' => $blockType, 'data' => $this->textImageData('Your contribution', $tile->contributionTextEn, $image, $tile->contributionImageCopyright)];
         }
 
         if (empty($deBlocks) && empty($enBlocks)) {
             return null;
         }
 
+        if (! $tile->overlayPublic) {
+            $hide = fn (array $block) => [...$block, 'data' => [...$block['data'], 'is_active' => false]];
+            $deBlocks = array_map($hide, $deBlocks);
+            $enBlocks = array_map($hide, $enBlocks);
+        }
+
         return ['de' => $deBlocks, 'en' => $enBlocks];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function textImageData(string $heading, ?string $text, ?string $image, ?string $copyright): array
+    {
+        return array_filter([
+            'heading' => $heading,
+            'text' => $this->paragraphs($text),
+            'image' => $image,
+            'image_copyright' => $image ? $copyright : null,
+            'jump_mark_label' => $heading,
+        ], fn ($value) => $value !== null);
+    }
+
+    /**
+     * Legacy texts are plain text with line breaks; the blocks render HTML.
+     */
+    protected function paragraphs(?string $text): ?string
+    {
+        if ($text === null || trim($text) === '' || $text !== strip_tags($text)) {
+            return $text;
+        }
+
+        $lines = array_filter(array_map('trim', preg_split('/\R/u', $text)), fn ($line) => $line !== '');
+
+        return implode('', array_map(fn ($line) => '<p>'.e($line).'</p>', $lines));
+    }
+
+    /**
+     * @return array{de: ?string, en: ?string}
+     */
+    protected function hint(ParsedTile $tile): array
+    {
+        return ['de' => $tile->footnote, 'en' => $tile->footnoteEn];
     }
 
     /**
@@ -380,6 +407,13 @@ class TileSeeder extends Seeder
             'category_ids' => $tile->categoryIds,
             'handlungsdimension' => $tile->handlungsdimension,
             'sdg_ziel_ids' => $tile->sdgZielIds,
+            'background_image' => $tile->backgroundImage,
+            'background_image_copyright' => $tile->backgroundImageCopyright,
+            'contribution_image' => $tile->contributionImage,
+            'contribution_image_copyright' => $tile->contributionImageCopyright,
+            'footnote' => $tile->footnote,
+            'footnote_en' => $tile->footnoteEn,
+            'overlay_public' => $tile->overlayPublic,
         ];
 
         return hash('sha256', json_encode($dataToHash, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -402,18 +436,18 @@ class TileSeeder extends Seeder
         return $downloadedPath;
     }
 
-    protected function downloadSliderImage(mixed $imageData): ?string
+    protected function downloadImage(mixed $imageData, string $type): ?string
     {
         $systemUrl = $this->mediaDownloadService->extractSystemUrl($imageData);
         if (empty($systemUrl)) {
             return null;
         }
 
-        $downloadedPath = $this->mediaDownloadService->downloadFile($systemUrl, 'slider');
+        $downloadedPath = $this->mediaDownloadService->downloadFile($systemUrl, $type);
         if ($downloadedPath && $this->command) {
-            $this->command->info("Downloaded slider image: {$downloadedPath}");
-        } elseif (! $downloadedPath && $this->command && $systemUrl) {
-            $this->command->warn("Failed to download slider image: {$systemUrl}");
+            $this->command->info("Downloaded {$type} image: {$downloadedPath}");
+        } elseif (! $downloadedPath && $this->command) {
+            $this->command->warn("Failed to download {$type} image: {$systemUrl}");
         }
 
         return $downloadedPath;

@@ -129,8 +129,26 @@ class LegacyDashboardJsonParser
                 metricIds: $tile['lnk_kennzahlen'] ?? [],
                 handlungsdimension: $tile['handlungsdimension'] ?? null,
                 sdgZielIds: $tile['lnk_ziele_sdg'] ?? [],
+                backgroundImage: $tile['background_image'] ?? null,
+                backgroundImageCopyright: $this->filled($tile['copyright_background_image'] ?? null),
+                contributionImage: $tile['contribution_image'] ?? null,
+                contributionImageCopyright: $this->filled($tile['copyright_contribution'] ?? null),
+                footnote: $this->filled($tile['fussnote'] ?? null),
+                footnoteEn: $this->filled($tile['fussnote_en'] ?? null),
+                // Only an explicit "Nein" hides the overlay, so exports without the field keep it.
+                overlayPublic: ($tile['public'] ?? 'Ja') !== 'Nein',
             );
         });
+    }
+
+    /**
+     * The legacy export marks empty fields with "" or "0".
+     */
+    protected function filled(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : null;
+
+        return $value === null || $value === '' || $value === '0' ? null : $value;
     }
 
     /**
@@ -147,7 +165,7 @@ class LegacyDashboardJsonParser
         // Find all slider indices (1, 2, 3, etc.)
         $indices = [];
         foreach (array_keys($tile) as $key) {
-            if (preg_match('/^slider_(text|title|image|link)_(\d+)$/', $key, $matches)) {
+            if (preg_match('/^slider_(text|title|image|link|copyright_image)_(\d+)$/', $key, $matches)) {
                 $index = (int) $matches[2];
                 if (! in_array($index, $indices)) {
                     $indices[] = $index;
@@ -183,6 +201,10 @@ class LegacyDashboardJsonParser
             // Extract link
             if (isset($tile["slider_link_{$index}"])) {
                 $item['link'] = $tile["slider_link_{$index}"];
+            }
+
+            if ($copyright = $this->filled($tile["slider_copyright_image_{$index}"] ?? null)) {
+                $item['image_copyright'] = $copyright;
             }
 
             // Only add if at least one field exists
@@ -270,6 +292,7 @@ class LegacyDashboardJsonParser
                 icon: $icon,
                 years: $years,
                 indicator_type: $indicatorType,
+                unitEn: $this->filled($metric['unit_en'] ?? null),
             );
         });
     }

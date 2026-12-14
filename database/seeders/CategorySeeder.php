@@ -47,26 +47,26 @@ class CategorySeeder extends Seeder
     ];
 
     /**
-     * Static definition of the 3 Handlungsdimensionen.
+     * Static definition of the 3 Handlungsdimensionen, with the legacy dashboard's tile colours.
      */
     protected array $dimensions = [
         'gruen' => [
             'title' => ['de' => 'Grün', 'en' => 'Green'],
             'icon_path' => 'dimensionen/gruen.svg',
             'position' => 0,
-            'color' => '#dcfce7',
+            'color' => '#c8e3d4',
         ],
         'gerecht' => [
             'title' => ['de' => 'Gerecht', 'en' => 'Just'],
             'icon_path' => 'dimensionen/gerecht.svg',
             'position' => 1,
-            'color' => '#ffedd4',
+            'color' => '#ffdec5',
         ],
         'produktiv' => [
             'title' => ['de' => 'Produktiv', 'en' => 'Productive'],
             'icon_path' => 'dimensionen/produktiv.svg',
             'position' => 2,
-            'color' => '#dbeafe',
+            'color' => '#cbe5f5',
         ],
     ];
 
@@ -351,7 +351,7 @@ class CategorySeeder extends Seeder
             ['tenant_id' => $tenantId, 'key' => 'fields'],
             [
                 'title' => ['de' => 'Handlungsfelder', 'en' => 'Action Fields'],
-                'position' => 0,
+                'position' => 1,
             ]
         );
     }
@@ -364,7 +364,8 @@ class CategorySeeder extends Seeder
             ['tenant_id' => $tenantId, 'key' => 'dimensions'],
             [
                 'title' => ['de' => 'Handlungsdimensionen', 'en' => 'Action Dimensions'],
-                'position' => 1,
+                // The legacy dashboard opens on the dimensions filter.
+                'position' => 0,
             ]
         );
     }

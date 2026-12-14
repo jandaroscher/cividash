@@ -60,7 +60,7 @@ class MetricSeeder extends Seeder
             }
 
             // Process each metric for this tile
-            foreach ($metricIds as $metricId) {
+            foreach (array_values($metricIds) as $sortOrder => $metricId) {
                 $parsedMetric = $metricMap[$metricId] ?? null;
                 if (! $parsedMetric || empty($parsedMetric->years)) {
                     continue; // Metric not found or has no years
@@ -85,10 +85,12 @@ class MetricSeeder extends Seeder
                         ],
                         'unit' => $parsedMetric->unit ? [
                             'de' => $parsedMetric->unit,
-                            'en' => null, // Units typically don't have EN translations
+                            // The legacy dashboard falls back to the German unit without an English one.
+                            'en' => $parsedMetric->unitEn ?? $parsedMetric->unit,
                         ] : null,
                         'icon' => $this->downloadIcon($parsedMetric->icon),
                         'indicator_type' => $parsedMetric->indicator_type ?? 'small',
+                        'sort_order' => $sortOrder,
                     ]
                 );
 

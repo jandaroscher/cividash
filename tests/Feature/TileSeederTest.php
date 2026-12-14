@@ -14,6 +14,7 @@ use App\Services\ParsedTile;
 use Database\Seeders\TileSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TileSeederTest extends TestCase
@@ -440,5 +441,83 @@ class TileSeederTest extends TestCase
         $this->assertArrayHasKey('data', $sliderBlock);
         $this->assertArrayHasKey('items', $sliderBlock['data']);
         $this->assertCount(2, $sliderBlock['data']['items']);
+    }
+
+    private function overlayTile(array $overrides = []): ParsedTile
+    {
+        return new ParsedTile(...array_merge([
+            'id' => 7,
+            'title' => 'Climate',
+            'titleEn' => 'Climate EN',
+            'description' => null,
+            'descriptionEn' => null,
+            'position' => 1,
+            'icon' => null,
+            'backgroundText' => "First paragraph.\r\nSecond & last.\r\n",
+            'backgroundTextEn' => 'Background EN',
+            'contributionText' => 'You can help.',
+            'contributionTextEn' => 'You can help EN.',
+            'sliderData' => [],
+            'categoryIds' => [],
+            'metricIds' => [],
+            'handlungsdimension' => null,
+            'sdgZielIds' => [],
+        ], $overrides));
+    }
+
+    public function test_overlay_blocks_carry_legacy_headings_paragraphs_images_and_credits(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('seeds/background/harbour.jpg', 'jpg');
+        Storage::disk('public')->put('seeds/slider/harbour.jpg', 'jpg');
+
+        $this->seeder->run(collect([$this->overlayTile([
+            'backgroundImage' => ['systemurl' => '/fm/1/harbour.jpg'],
+            'backgroundImageCopyright' => 'Press office',
+            'contributionImageCopyright' => 'Credit without image',
+            'sliderData' => [['title' => 'Project', 'text' => "One\nTwo", 'image' => '/fm/1/harbour.jpg', 'image_copyright' => 'Jane Doe']],
+        ])]), []);
+
+        $tile = Tile::where('legacy_id', 7)->first();
+        [$background, $slider, $contribution] = $tile->getTranslation('background_blocks', 'de');
+
+        $this->assertSame('Hintergrund', $background['data']['heading']);
+        $this->assertSame('<p>First paragraph.</p><p>Second &amp; last.</p>', $background['data']['text']);
+        $this->assertSame('seeds/background/harbour.jpg', $background['data']['image']);
+        $this->assertSame('Press office', $background['data']['image_copyright']);
+        $this->assertSame('<p>One</p><p>Two</p>', $slider['data']['items'][0]['description']);
+        $this->assertSame('Jane Doe', $slider['data']['items'][0]['image_copyright']);
+        $this->assertSame('Ihr Beitrag', $contribution['data']['heading']);
+        $this->assertArrayNotHasKey('image_copyright', $contribution['data'], 'a credit without an image is dropped');
+
+        [$backgroundEn, , $contributionEn] = $tile->getTranslation('background_blocks', 'en');
+        $this->assertSame('About', $backgroundEn['data']['heading']);
+        $this->assertSame('Your contribution', $contributionEn['data']['jump_mark_label']);
+    }
+
+    public function test_footnote_becomes_the_tile_hint_and_follows_a_changed_source(): void
+    {
+        $this->seeder->run(collect([$this->overlayTile(['footnote' => '*im Vergleich zu 1990', 'footnoteEn' => '*compared to 1990'])]), []);
+        $tile = Tile::where('legacy_id', 7)->first();
+        $this->assertSame('*im Vergleich zu 1990', $tile->getTranslation('hint', 'de'));
+        $this->assertSame('*compared to 1990', $tile->getTranslation('hint', 'en'));
+
+        $this->seeder->run(collect([$this->overlayTile(['footnote' => '*neu'])]), []);
+        $tile->refresh();
+        $this->assertSame('*neu', $tile->getTranslation('hint', 'de'));
+        $this->assertSame('', $tile->getTranslation('hint', 'en', false));
+    }
+
+    public function test_a_tile_without_public_overlay_stays_on_the_dashboard_with_hidden_blocks(): void
+    {
+        $this->seeder->run(collect([$this->overlayTile(['overlayPublic' => false])]), []);
+
+        $tile = Tile::where('legacy_id', 7)->first();
+        $this->assertTrue($tile->is_public);
+        foreach (['de', 'en'] as $locale) {
+            foreach ($tile->getTranslation('background_blocks', $locale) as $block) {
+                $this->assertFalse($block['data']['is_active']);
+            }
+        }
     }
 }
