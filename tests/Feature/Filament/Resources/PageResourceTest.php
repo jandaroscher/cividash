@@ -192,13 +192,17 @@ class PageResourceTest extends TestCase
                 ['type' => 'intro-text', 'data' => ['heading' => null, 'subheading' => 'Kontakt', 'text' => '<p>Text</p>', 'is_active' => true]],
             ]],
         ]);
+        $before = $page->updated_at;
+        $this->travel(1)->minutes();
 
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $blocks = $page->refresh()->getTranslation('blocks', 'de');
-        $this->assertSame('Downloads', $blocks[0]['data']['heading']);
+        $page->refresh();
+        $this->assertTrue($page->updated_at->greaterThan($before));
+        $blocks = $page->getTranslation('blocks', 'de');
+        $this->assertEmpty($blocks[1]['data']['heading']);
         $this->assertSame('Kontakt', $blocks[1]['data']['subheading']);
     }
 

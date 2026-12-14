@@ -21,7 +21,7 @@ class PageBlockTest extends TestCase
         $this->assertEquals('intro-text', $schema->getName());
     }
 
-    public function test_intro_text_block_schema_has_required_fields(): void
+    public function test_intro_text_block_schema_has_its_fields(): void
     {
         $schema = IntroTextBlock::getBlockSchema();
         $fieldNames = $this->fieldNames($schema->getDefaultChildComponents());
