@@ -66,13 +66,10 @@ SPDX-License-Identifier: EUPL-1.2+
           </div>
         </div>
       </div>
-      <!-- The cover repeats the first file's link, so it stays out of the tab order and screen reader flow. -->
       <a
         v-if="imageUrl"
         :href="coverLink || undefined"
         class="mt-10 block w-fit lg:mt-0"
-        tabindex="-1"
-        aria-hidden="true"
       >
         <BlockImage
           :src="imageUrl"
