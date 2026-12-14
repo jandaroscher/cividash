@@ -137,7 +137,7 @@ export function renderCached(url, context, { ttlMs, maxEntries = 1000 }) {
     if (!ttlMs) {
         return render(url, context);
     }
-    const key = `${context.origin}|${context.tenant?.slug ?? ''}|${url}`;
+    const key = `${context.origin}|${JSON.stringify(context.tenant ?? null)}|${url}`;
     const hit = cache.get(key);
     if (hit && hit.expires > Date.now()) {
         return hit.value;

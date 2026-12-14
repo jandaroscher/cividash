@@ -79,7 +79,7 @@ return [
     */
     'ssr' => [
         'url' => env('DASHBOARD_SSR_URL'),
-        'timeout' => (float) env('DASHBOARD_SSR_TIMEOUT', 2),
+        'timeout' => (float) env('DASHBOARD_SSR_TIMEOUT') ?: 2,
     ],
 
 ];

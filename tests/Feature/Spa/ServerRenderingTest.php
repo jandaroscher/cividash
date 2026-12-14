@@ -51,7 +51,7 @@ class ServerRenderingTest extends TestCase
         $this->assertStringContainsString('"fontFaces":{}', $body);
 
         Http::assertSent(fn (Request $request) => $request->url() === 'http://renderer.test/render'
-            && $request['url'] === '/tiles/some-tile?filter=x'
+            && $request['url'] === '/tiles/some-tile'
             && $request['origin'] === 'http://localhost'
             && $request['tenant']['slug'] === 'default');
     }
@@ -88,6 +88,17 @@ class ServerRenderingTest extends TestCase
         $body = $this->get('/')->assertOk()->getContent();
 
         $this->assertStringContainsString('<div id="app"></div>', $body);
+    }
+
+    public function test_after_a_failure_the_renderer_is_skipped_for_a_while(): void
+    {
+        config(['dashboard.ssr.url' => 'http://renderer.test']);
+        Http::fake(['renderer.test/render' => Http::response(['error' => 'render failed'], 500)]);
+
+        $this->get('/')->assertOk();
+        $this->get('/tiles')->assertOk();
+
+        Http::assertSentCount(1);
     }
 
     public function test_unknown_pages_keep_their_404_status_when_rendered(): void

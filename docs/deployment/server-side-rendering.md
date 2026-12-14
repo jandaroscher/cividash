@@ -32,7 +32,9 @@ renderer is down: the backend then serves the client-only page as before.
 5. If the renderer answers with an error, sends something unexpected or takes longer than
    `DASHBOARD_SSR_TIMEOUT`, the backend logs a warning and serves the client-only page. A
    render during which an API call failed (other than a 404) counts as an error, so an
-   incomplete page is neither served nor cached.
+   incomplete page is neither served nor cached. After a failure the backend skips the
+   renderer for 30 seconds and serves client-only pages, so a slow renderer cannot tie up
+   every PHP worker.
 
 The renderer keeps each result for `SSR_CACHE_TTL` seconds per dashboard and URL. Pages are
 public and the same for every visitor, so one render serves everyone in that window. Admin
@@ -103,4 +105,5 @@ renders run into `DASHBOARD_SSR_TIMEOUT` under load.
   tile grid (the server sends a plain grid, which the browser then rearranges), the filter
   carousel and animations.
 - Filter, search and tile parameters in the query string are applied in the browser after
-  hydration.
+  hydration. The backend sends the renderer only the path, so tracking parameters such as
+  `utm_*` reuse the cached render.

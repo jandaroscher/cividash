@@ -105,7 +105,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue';
-import DOMPurify from 'dompurify';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { useBrandingStore } from '../../stores/branding';
 import { useLocale } from '../../composables/useLocale';
 
@@ -141,7 +141,7 @@ const isVisible = ref(props.modelValue);
 const titleId = `help-overlay-title-${useId()}`;
 const sanitizedContent = computed(() => {
     if (typeof props.content === 'string') {
-        return DOMPurify.sanitize(props.content);
+        return sanitizeHtml(props.content);
     }
     return props.content;
 });

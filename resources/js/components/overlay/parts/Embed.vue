@@ -61,6 +61,7 @@ SPDX-License-Identifier: EUPL-1.2+
 import { computed, ref, watch, useId } from 'vue';
 import { useLocale } from '../../../composables/useLocale';
 import { buildEmbedSnippets } from '../../../utils/embedSnippets';
+import { getApiBaseUrl } from '../../../utils/api';
 
 /**
  * Embed codes for a tile, shown in the tile overlay (like the info content).
@@ -103,7 +104,7 @@ const labels = computed(() => translations[currentLocale.value] || translations.
 
 const snippets = computed(() => {
     const code = buildEmbedSnippets({
-        origin: window.location.origin,
+        origin: getApiBaseUrl(),
         slug: props.tileSlug,
         locale: currentLocale.value,
         title: props.tileTitle,

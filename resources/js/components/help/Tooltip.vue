@@ -55,7 +55,7 @@ SPDX-License-Identifier: EUPL-1.2+
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, useId } from 'vue';
-import DOMPurify from 'dompurify';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 const props = defineProps({
     text: {
@@ -97,7 +97,7 @@ const isVisible = ref(false);
 const tooltipId = `tooltip-${useId()}`;
 const sanitizedText = computed(() => {
     if (!props.text) return '';
-    return DOMPurify.sanitize(props.text);
+    return sanitizeHtml(props.text);
 });
 let showTimeout = null;
 let hideTimeout = null;

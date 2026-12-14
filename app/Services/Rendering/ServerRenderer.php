@@ -7,6 +7,7 @@
 namespace App\Services\Rendering;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use stdClass;
@@ -20,6 +21,11 @@ use Throwable;
  */
 class ServerRenderer
 {
+    /** After a failure the renderer is skipped this long, so a slow or overloaded renderer cannot tie up every PHP worker. */
+    private const PAUSE_SECONDS = 30;
+
+    private const PAUSE_KEY = 'dashboard.ssr.paused';
+
     /**
      * @param  array{slug: string, name: ?string, theme_slug: ?string}  $tenant
      * @return array{html: string, teleports: string, state: stdClass, themeCss: string}|null
@@ -27,17 +33,16 @@ class ServerRenderer
     public function render(Request $request, array $tenant): ?array
     {
         $baseUrl = config('dashboard.ssr.url');
-        if (! $baseUrl) {
+        if (! $baseUrl || Cache::has(self::PAUSE_KEY)) {
             return null;
         }
-
-        $query = $request->getQueryString();
 
         try {
             $response = Http::timeout(config('dashboard.ssr.timeout'))
                 ->connectTimeout(1)
                 ->post(rtrim($baseUrl, '/').'/render', [
-                    'url' => '/'.ltrim($request->path(), '/').($query ? "?{$query}" : ''),
+                    // Pages render the same for any query string; leaving it out keeps tracking links on the cache.
+                    'url' => '/'.ltrim($request->path(), '/'),
                     'origin' => $request->getSchemeAndHttpHost(),
                     'tenant' => $tenant,
                     // The renderer calls the API on the visitor's behalf; their IP keeps rate limits per visitor.
@@ -45,6 +50,7 @@ class ServerRenderer
                 ]);
         } catch (Throwable $e) {
             Log::warning('Server-side rendering failed, serving the client-only page', ['error' => $e->getMessage()]);
+            Cache::put(self::PAUSE_KEY, true, self::PAUSE_SECONDS);
 
             return null;
         }
@@ -53,6 +59,7 @@ class ServerRenderer
         $result = $response->object();
         if (! $response->successful() || ! is_string($result->html ?? null) || ! ($result->state ?? null) instanceof stdClass) {
             Log::warning('Server-side rendering failed, serving the client-only page', ['status' => $response->status()]);
+            Cache::put(self::PAUSE_KEY, true, self::PAUSE_SECONDS);
 
             return null;
         }

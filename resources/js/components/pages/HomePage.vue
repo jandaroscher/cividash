@@ -49,9 +49,11 @@ const pagesStore = usePagesStore();
 const locale = computed(() => route.meta?.locale || 'de');
 
 // After a server render the page is already in the restored store.
-const pageData = ref(isHydrating() ? pagesStore.currentPage : null);
-const loading = ref(!pageData.value);
-const error = ref(null);
+const hydrated = isHydrating();
+const pageData = ref(hydrated ? pagesStore.currentPage : null);
+const loading = ref(!pageData.value && !hydrated);
+// The server already rendered the error box; take it over so hydration matches.
+const error = ref(hydrated && !pageData.value ? (pagesStore.error ?? { message: locale.value === 'en' ? 'No content available' : 'Kein Inhalt verfügbar' }) : null);
 
 // Centralized locale strings
 const messages = computed(() => ({
@@ -84,7 +86,7 @@ async function loadPage() {
 onServerPrefetch(loadPage);
 
 onMounted(() => {
-    if (!pageData.value) {
+    if (!pageData.value && !hydrated) {
         loadPage();
     }
 });
