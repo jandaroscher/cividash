@@ -44,11 +44,9 @@ class LoginLockout
     public function recordFailure(?string $email, ?string $ip): void
     {
         foreach ($this->limits($email, $ip) as $key => $maxAttempts) {
-            RateLimiter::hit($key, $this->decaySeconds());
-
             // A separate lock key, so the lock lasts the full time from the failure that
             // triggered it, not just the rest of the counting window.
-            if (RateLimiter::attempts($key) >= $maxAttempts) {
+            if (RateLimiter::hit($key, $this->decaySeconds()) >= $maxAttempts) {
                 RateLimiter::clear($key);
                 RateLimiter::hit($key.':lock', $this->decaySeconds());
             }
@@ -87,7 +85,7 @@ class LoginLockout
 
     private function accountKey(string $email): string
     {
-        return 'login-lockout:account:'.hash('sha256', Str::lower(trim($email)));
+        return 'login-lockout:account:'.hash('sha256', Str::transliterate(Str::lower(trim($email))));
     }
 
     private function decaySeconds(): int

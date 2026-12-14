@@ -249,8 +249,8 @@ Source: `.env.example`. "Required" = must have a real value for a working produc
 | `CIVITAS_SYNC_SCHEDULE` | Optional | `daily` (default) or `hourly`; drives the `integration:sync-civitas` cron cadence. |
 | `CIVITAS_SYNC_PRUNE_REMOVED` | Optional | Prune local records absent from a full source sync. |
 | `AUTH_LOCKOUT_MAX_ATTEMPTS` | Optional | Failed password logins for one account before login is locked (default `5`). Applies to the admin panel and `/api/login`. |
-| `AUTH_LOCKOUT_IP_MAX_ATTEMPTS` | Optional | Failed password logins from one IP address before login from it is locked (default `20`). Requires correct `TRUSTED_PROXIES`, so the client IP is seen. |
-| `AUTH_LOCKOUT_MINUTES` | Optional | How long the lock lasts, in minutes (default `15`). Keycloak logins are covered by Keycloak's own brute force detection. |
+| `AUTH_LOCKOUT_IP_MAX_ATTEMPTS` | Optional | Failed password logins from one IP address before login from it is locked (default `20`). The client IP comes from `X-Forwarded-For`; the default `TRUSTED_PROXIES=*` is only right behind exactly one proxy that appends that header. Otherwise set the proxy addresses (e.g. `10.0.0.0/8`). |
+| `AUTH_LOCKOUT_MINUTES` | Optional | How long the lock lasts, in minutes (default `15`). Setting a new password (reset link, profile or user management) lifts the lock for that account. Keycloak logins are covered by Keycloak's own brute force detection. |
 | `KEYCLOAK_SSO_ENABLED` | Optional | Enables Keycloak OIDC login for the Filament admin panel. |
 | `KEYCLOAK_SSO_PASSWORD_LOGIN` | Optional | `false` switches off the local password login while SSO is enabled (default `true`). |
 | `KEYCLOAK_BASE_URL` | Required if SSO enabled | Keycloak server base URL (`config/services.php` `keycloak.base_url`). |

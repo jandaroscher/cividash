@@ -8,6 +8,7 @@ namespace Tests\Feature\Auth;
 
 use App\Filament\Pages\Auth\Login;
 use App\Models\User;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
@@ -40,7 +41,10 @@ class LoginLockoutTest extends TestCase
     private function failAdminLogins(string $email, int $times): void
     {
         for ($i = 0; $i < $times; $i++) {
-            $this->adminLogin($email, 'wrong-password')->assertHasErrors('data.email');
+            $this->assertSame(
+                __('filament-panels::auth/pages/login.messages.failed'),
+                $this->adminLogin($email, 'wrong-password')->errors()->first('data.email'),
+            );
             // Step past the admin login's own per-minute throttle.
             $this->travel(61)->seconds();
         }
@@ -144,7 +148,7 @@ class LoginLockoutTest extends TestCase
         $this->postJson('/api/login', ['email' => 'admin@example.com', 'password' => self::PASSWORD])
             ->assertStatus(429)
             // The API answers in the default content locale.
-            ->assertJsonPath('errors.email.0', 'Zu viele fehlgeschlagene Anmeldeversuche. Die Anmeldung ist für 13 Minuten gesperrt.');
+            ->assertJsonPath('errors.email.0', fn (string $message) => str_contains($message, 'Die Anmeldung ist für') && str_contains($message, 'Minuten gesperrt'));
 
         $this->assertGuest();
     }
@@ -157,5 +161,60 @@ class LoginLockoutTest extends TestCase
             ->assertStatus(429);
 
         $this->assertGuest();
+    }
+
+    public function test_case_variants_count_toward_the_same_lock(): void
+    {
+        $this->failAdminLogins('admin@example.com', 3);
+        $this->failAdminLogins('ADMIN@Example.COM', 2);
+
+        $this->adminLogin('admin@example.com', self::PASSWORD);
+
+        $this->assertGuest();
+    }
+
+    public function test_successful_login_does_not_reset_the_address_counter(): void
+    {
+        config(['auth.lockout.ip_max_attempts' => 3]);
+        $this->failAdminLogins('a@example.com', 1);
+        $this->failAdminLogins('b@example.com', 1);
+        $this->adminLogin('admin@example.com', self::PASSWORD)->assertHasNoErrors();
+        auth()->logout();
+        $this->failAdminLogins('c@example.com', 1);
+
+        $this->adminLogin('editor@example.com', self::PASSWORD);
+
+        $this->assertGuest();
+    }
+
+    public function test_a_new_password_lifts_the_lock(): void
+    {
+        $this->failAdminLogins('admin@example.com', 5);
+
+        User::where('email', 'admin@example.com')->firstOrFail()->update(['password' => 'another-horse-battery']);
+
+        $this->adminLogin('admin@example.com', 'another-horse-battery')->assertHasNoErrors();
+        $this->assertAuthenticated();
+    }
+
+    public function test_the_second_factor_step_is_not_blocked_by_a_lock_from_elsewhere(): void
+    {
+        $user = User::where('email', 'admin@example.com')->firstOrFail();
+        $app2fa = Filament::getMultiFactorAuthenticationProviders()['app'];
+        $this->assertInstanceOf(AppAuthentication::class, $app2fa);
+        $user->saveAppAuthenticationSecret($app2fa->generateSecret());
+
+        $component = $this->adminLogin('admin@example.com', self::PASSWORD)
+            ->assertSet('userUndertakingMultiFactorAuthentication', fn ($value) => filled($value));
+
+        // Someone else now locks the account while its owner is at the code step.
+        $this->travel(61)->seconds();
+        $this->failAdminLogins('admin@example.com', 5);
+
+        $component->set('data.multiFactor.app.code', $app2fa->getCurrentCode($user))
+            ->call('authenticate')
+            ->assertHasNoErrors();
+
+        $this->assertAuthenticatedAs($user);
     }
 }

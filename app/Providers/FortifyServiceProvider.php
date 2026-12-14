@@ -87,6 +87,13 @@ class FortifyServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event): void {
             app(LoginLockout::class)->clearAccount($event->user->{Fortify::username()} ?? null);
         });
+        // A new password (reset link, profile, or set by an admin) lifts the lock, so
+        // someone holding an account locked with wrong passwords can be stopped.
+        User::updated(function (User $user): void {
+            if ($user->wasChanged('password')) {
+                app(LoginLockout::class)->clearAccount($user->email);
+            }
+        });
 
         // Rate limiter for login endpoint
         RateLimiter::for('login', function (Request $request) {
