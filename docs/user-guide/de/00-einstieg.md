@@ -20,7 +20,7 @@ Auf einen Blick:
 
 CiviDash ist quelloffen und kann von Kommunen selbst betrieben werden.
 
-**Anmeldung und Sicherheit:** Der Adminbereich ist durch Passwort geschützt, auf Wunsch zusätzlich durch eine Zwei-Faktor-Anmeldung oder die Anmeldung über Keycloak. Nach fünf fehlgeschlagenen Anmeldeversuchen ist ein Konto in der Standardeinstellung 15 Minuten gesperrt; das bremst das Erraten von Passwörtern aus (siehe [Kapitel 1.1](01-erste-schritte.md#11-anmeldung-und-oberfläche)).
+**Anmeldung und Sicherheit:** Der Adminbereich ist durch Passwort geschützt, auf Wunsch zusätzlich durch eine Zwei-Faktor-Anmeldung oder die Anmeldung über Keycloak. Nach fünf fehlgeschlagenen Anmeldeversuchen mit Passwort ist ein Konto in der Standardeinstellung 15 Minuten gesperrt; das bremst das Erraten von Passwörtern aus. Für die Anmeldung über Keycloak gelten dessen eigene Regeln (siehe [Kapitel 1.1](01-erste-schritte.md#11-anmeldung-und-oberfläche)).
 
 **Datenschutz:** CiviDash betreibt von Haus aus kein Tracking. Es gibt keine Web-Analyse, keine Drittanbieter-Einbindungen und keinen Cookie-Banner. Eine Besucherstatistik mit Matomo lässt sich je Dashboard einschalten, ohne Cookies (siehe [Kapitel 6.1.8](06-einstellungen.md#618-besucherstatistik)). Die öffentliche Seite setzt nur zwei technisch notwendige Cookies.
 

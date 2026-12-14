@@ -50,8 +50,9 @@ Password login (admin panel and `POST /api/login`) has two limits:
 
 Set the lock with `AUTH_LOCKOUT_MAX_ATTEMPTS`, `AUTH_LOCKOUT_IP_MAX_ATTEMPTS` and
 `AUTH_LOCKOUT_MINUTES`. Counters live in the cache store (`CACHE_STORE`, the database by
-default), so they hold across all app instances. A lock ends early when the account gets
-a new password: through a reset link, in the profile, or by an admin in user management.
+default); they hold across app instances as long as all instances share that store. An
+account lock ends early when the account gets a new password: through a reset link, in
+the profile, or by an admin in user management. An IP lock always runs its full time.
 Failures are counted for any e-mail address, known or not, so the lock does not reveal
 which accounts exist.
 
@@ -59,7 +60,10 @@ The IP limit needs the real client address. The app reads it from `X-Forwarded-F
 and the default `TRUSTED_PROXIES=*` only trusts the hop directly in front of the app. If
 more than one proxy adds itself to the header (for example a load balancer in front of
 the ingress), list the proxy networks in `TRUSTED_PROXIES`. Otherwise every visitor
-shares one address, and 20 failures from anyone lock login for everyone.
+shares one address, and 20 failures from anyone lock login for everyone. If clients can
+reach the app without a proxy, `*` lets them choose their own address and the IP limit
+does not hold; set `TRUSTED_PROXIES` to the proxy address instead. The per-account
+limit works either way.
 
 Logins through Keycloak are not covered. Switch on Brute Force Detection in the Keycloak
 realm settings; it is off by default.
