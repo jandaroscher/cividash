@@ -56,6 +56,70 @@ final class DashboardPackage
     /** Settings that hold the id of a category group of the dashboard. */
     public const GROUP_SETTINGS = [['branding', 'tile_color_source_group_id'], ['branding', 'tile_background_category_group_id']];
 
-    /** Settings that hold a file path on the public disk outside the media library. */
-    public const FILE_SETTINGS = [['branding', 'typography_custom_font_file']];
+    /**
+     * Settings that hold paths of files on the public disk outside the media library, with
+     * the keys that hold a path inside the value (null: the value itself is the path).
+     */
+    public const FILE_SETTINGS = [
+        'branding.typography_custom_font_file' => null,
+        'branding.font_faces' => ['src'],
+        'content.hero_content' => ['url', 'image'],
+    ];
+
+    /**
+     * JSON columns that point at other rows of the dashboard by id: navigation items at
+     * pages (`page_id`), card grids at tiles (`tiles`).
+     */
+    public const ID_COLUMNS = [
+        'pages' => ['blocks'],
+        'tiles' => ['background_blocks'],
+        'navigations' => ['navigation_items'],
+        'footer_navigations' => ['footer_navigation_items'],
+    ];
+
+    /** File types a package may bring along; everything else could be served as a page. */
+    public const FILE_EXTENSIONS = [
+        'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'ico', 'json', 'lottie',
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'woff', 'woff2', 'ttf', 'otf',
+    ];
+
+    /** Upper bound for content.json, so a crafted package cannot exhaust memory. */
+    public const MAX_CONTENT_BYTES = 64 * 1024 * 1024;
+
+    /**
+     * Applies $map to every file path a setting holds, see FILE_SETTINGS.
+     *
+     * @param  \Closure(string): ?string  $map
+     */
+    public static function mapSettingFiles(string $group, string $name, mixed $value, \Closure $map): mixed
+    {
+        if (! array_key_exists("{$group}.{$name}", self::FILE_SETTINGS)) {
+            return $value;
+        }
+
+        $keys = self::FILE_SETTINGS["{$group}.{$name}"];
+        if ($keys === null) {
+            return is_string($value) && $value !== '' ? $map($value) : $value;
+        }
+
+        $walk = function (mixed $data) use (&$walk, $keys, $map): mixed {
+            if (! is_array($data)) {
+                return $data;
+            }
+            foreach ($data as $key => $item) {
+                $data[$key] = is_array($item) ? $walk($item)
+                    : (in_array($key, $keys, true) && is_string($item) && $item !== '' ? $map($item) : $item);
+            }
+
+            return $data;
+        };
+
+        return $walk($value);
+    }
+
+    public static function allowedFile(mixed $path): bool
+    {
+        return is_string($path) && $path !== '' && ! str_contains($path, '..') && ! str_starts_with($path, '/')
+            && in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), self::FILE_EXTENSIONS, true);
+    }
 }

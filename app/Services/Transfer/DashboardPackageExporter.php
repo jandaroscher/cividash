@@ -29,14 +29,7 @@ class DashboardPackageExporter
             throw new RuntimeException("Cannot write the package to {$path}.");
         }
 
-        $tables = [];
-        foreach (array_keys(DashboardPackage::TABLES) as $table) {
-            $tables[$table] = DB::table($table)->where('tenant_id', $tenant->id)->orderBy('id')->get()
-                ->map(fn ($row) => (array) $row)->all();
-        }
-        $tables[DashboardPackage::PIVOT] = DB::table(DashboardPackage::PIVOT)
-            ->whereIn('tile_id', array_column($tables['tiles'], 'id'))
-            ->orderBy('tile_id')->orderBy('category_id')->get()->map(fn ($row) => (array) $row)->all();
+        [$tables, $settings] = $this->content($tenant);
 
         $temporary = [];
         foreach ($tables['curator'] as $media) {
@@ -46,22 +39,9 @@ class DashboardPackageExporter
             $this->addFile($zip, 'media/'.$media['path'], $media['disk'], $media['path'], $temporary);
         }
 
-        $settings = DB::table('settings')->where('tenant_id', $tenant->id)
-            ->whereIn('group', DashboardPackage::SETTINGS_GROUPS)->orderBy('id')->get(['group', 'name', 'payload'])
-            ->reject(fn ($s) => in_array([$s->group, $s->name], DashboardPackage::KEPT_SETTINGS, true))
-            ->map(fn ($s) => (array) $s)->values()->all();
-
         $files = $this->referencedFiles($tables, $settings, array_column($tables['curator'], 'path'));
         foreach ($files as $file) {
             $this->addFile($zip, 'files/'.$file, 'public', $file, $temporary);
-        }
-
-        foreach ($settings as $setting) {
-            $file = in_array([$setting['group'], $setting['name']], DashboardPackage::FILE_SETTINGS, true)
-                ? json_decode($setting['payload'], true) : null;
-            if (is_string($file) && $file !== '' && ! in_array($file, $files, true) && Storage::disk('public')->exists($file)) {
-                $this->addFile($zip, 'files/'.$file, 'public', $file, $temporary);
-            }
         }
 
         $content = [
@@ -74,6 +54,7 @@ class DashboardPackageExporter
         $zip->addFromString('manifest.json', json_encode([
             'format' => DashboardPackage::FORMAT,
             'version' => DashboardPackage::VERSION,
+            'schema' => DB::table('migrations')->orderByDesc('id')->value('migration'),
             'exported_at' => now()->toIso8601String(),
             'dashboard' => ['slug' => $tenant->slug, 'name' => $tenant->name],
             'counts' => array_map('count', $tables),
@@ -86,6 +67,42 @@ class DashboardPackageExporter
         }
 
         return $path;
+    }
+
+    /**
+     * The dashboard's rows per table and its settings that travel with the content.
+     *
+     * @return array{array<string, list<array<string, mixed>>>, list<array{group: string, name: string, payload: string}>}
+     */
+    public function content(Tenant $tenant): array
+    {
+        $tables = [];
+        foreach (array_keys(DashboardPackage::TABLES) as $table) {
+            $tables[$table] = DB::table($table)->where('tenant_id', $tenant->id)->orderBy('id')->get()
+                ->map(fn ($row) => (array) $row)->all();
+        }
+        $tables[DashboardPackage::PIVOT] = DB::table(DashboardPackage::PIVOT)
+            ->whereIn('tile_id', array_column($tables['tiles'], 'id'))
+            ->orderBy('tile_id')->orderBy('category_id')->get()->map(fn ($row) => (array) $row)->all();
+
+        $settings = DB::table('settings')->where('tenant_id', $tenant->id)
+            ->whereIn('group', DashboardPackage::SETTINGS_GROUPS)->orderBy('id')->get(['group', 'name', 'payload'])
+            ->reject(fn ($s) => in_array([$s->group, $s->name], DashboardPackage::KEPT_SETTINGS, true))
+            ->map(fn ($s) => (array) $s)->values()->all();
+
+        return [$tables, $settings];
+    }
+
+    /**
+     * Files on the public disk that the dashboard references by path, outside its library.
+     *
+     * @return list<string>
+     */
+    public function filesOf(Tenant $tenant): array
+    {
+        [$tables, $settings] = $this->content($tenant);
+
+        return $this->referencedFiles($tables, $settings, array_column($tables['curator'], 'path'));
     }
 
     /**
@@ -110,8 +127,9 @@ class DashboardPackageExporter
     }
 
     /**
-     * Files that content references by path instead of a library id (older content, the
-     * admin API), so the target gets them too. Only files that exist on the public disk.
+     * Files on the public disk that content or settings reference by path instead of a
+     * library id (older content, the admin API, fonts, hero images), so the target gets
+     * them too. Only files that exist and that a package may carry.
      *
      * @param  array<string, list<array<string, mixed>>>  $tables
      * @param  list<array{group: string, name: string, payload: string}>  $settings
@@ -125,7 +143,7 @@ class DashboardPackageExporter
         $collect = function (mixed $value) use (&$found, $libraryPaths): mixed {
             if (is_string($value) && $value !== '' && ! MediaLibrary::isId($value)) {
                 $path = MediaLibrary::normalizePath($value);
-                if (! in_array($path, $libraryPaths, true) && ! str_contains($path, '..') && Storage::disk('public')->exists($path)) {
+                if (! in_array($path, $libraryPaths, true) && DashboardPackage::allowedFile($path) && Storage::disk('public')->exists($path)) {
                     $found[$path] = true;
                 }
             }
@@ -142,9 +160,11 @@ class DashboardPackageExporter
         }
 
         foreach ($settings as $setting) {
+            $value = json_decode($setting['payload'], true);
             if (in_array([$setting['group'], $setting['name']], MediaLibrary::SETTINGS, true)) {
-                $collect(json_decode($setting['payload'], true));
+                $collect($value);
             }
+            DashboardPackage::mapSettingFiles($setting['group'], $setting['name'], $value, $collect);
         }
 
         return array_keys($found);

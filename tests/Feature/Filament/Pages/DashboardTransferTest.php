@@ -44,8 +44,14 @@ class DashboardTransferTest extends TestCase
     public function test_an_admin_downloads_the_dashboard_as_a_package(): void
     {
         Livewire::test(DashboardTransfer::class)
-            ->callAction('export')
-            ->assertFileDownloaded('demo-city-'.now()->format('Y-m-d').'.zip');
+            ->assertActionHasUrl('export', route('filament.admin.dashboard-transfer.package', ['tenant' => $this->tenant]));
+
+        $response = $this->get(route('filament.admin.dashboard-transfer.package', ['tenant' => $this->tenant]));
+
+        $response->assertOk()->assertDownload('demo-city-'.now()->format('Y-m-d').'.zip');
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($response->baseResponse->getFile()->getPathname()));
+        $this->assertNotFalse($zip->locateName('manifest.json'));
     }
 
     public function test_an_uploaded_package_is_checked_in_a_dry_run_and_then_imported(): void
@@ -76,8 +82,11 @@ class DashboardTransferTest extends TestCase
 
     public function test_editors_without_admin_rights_cannot_open_the_page(): void
     {
-        $this->actingAs(User::factory()->create());
+        $editor = User::factory()->create();
+        $editor->tenants()->attach($this->tenant->id);
+        $this->actingAs($editor);
 
         $this->assertFalse(DashboardTransfer::canAccess());
+        $this->get(route('filament.admin.dashboard-transfer.package', ['tenant' => $this->tenant]))->assertForbidden();
     }
 }

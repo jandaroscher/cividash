@@ -11,6 +11,7 @@ use App\Models\CategoryGroup;
 use App\Models\Media;
 use App\Models\MetricDefinition;
 use App\Models\MetricValue;
+use App\Models\Navigation;
 use App\Models\Page;
 use App\Models\Tenant;
 use App\Models\Tile;
@@ -20,6 +21,7 @@ use App\Services\Transfer\DashboardPackageImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
@@ -62,7 +64,8 @@ class DashboardPackageTransferTest extends TestCase
         $page = Page::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'download')->sole();
         $this->assertSame($copy->id, $page->getTranslation('blocks', 'de')[0]['data']['file']);
         $tile = Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'mobilitaet')->sole();
-        $this->assertSame("media/{$this->target->id}/".basename($this->sourceIconPath()), $tile->icon);
+        $this->assertMatchesRegularExpression('#^media/'.$this->target->id.'/[a-z0-9]{8}-'.preg_quote(basename($this->sourceIconPath())).'$#', $tile->icon);
+        Storage::disk('public')->assertExists($tile->icon);
 
         // Settings that point at a category group follow the group.
         $group = CategoryGroup::withoutGlobalScopes()->where('tenant_id', $this->target->id)->where('key', 'fields')->sole();
@@ -113,6 +116,92 @@ class DashboardPackageTransferTest extends TestCase
 
         $this->assertSame($this->snapshot($this->source), $this->snapshot($this->target));
         $this->assertCount(2, Storage::disk('public')->files("media/{$this->target->id}"));
+    }
+
+    public function test_navigation_items_and_card_grids_point_at_the_copied_pages_and_tiles(): void
+    {
+        $this->seedSourceDashboard();
+        $page = Page::withoutGlobalScopes()->where('tenant_id', $this->source->id)->whereTranslation('slug', 'de', 'archiv')->sole();
+        $tile = Tile::withoutGlobalScopes()->where('tenant_id', $this->source->id)->whereTranslation('slug', 'de', 'energie')->sole();
+        Navigation::withoutGlobalScopes()->create(['tenant_id' => $this->source->id, 'navigation_items' => ['de' => [
+            ['type' => 'page', 'page_id' => (string) $page->id, 'children' => [['type' => 'page', 'page_id' => $page->id]]],
+        ]]]);
+        Page::factory()->create(['tenant_id' => $this->source->id, 'title' => ['de' => 'Start'], 'slug' => ['de' => 'start'], 'layout' => 'subpage',
+            'blocks' => ['de' => [['type' => 'card-grid', 'data' => ['tiles' => [(string) $tile->id]]]]]]);
+
+        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+
+        $newPage = Page::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'archiv')->sole();
+        $newTile = Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'energie')->sole();
+        $items = Navigation::withoutGlobalScopes()->where('tenant_id', $this->target->id)->sole()->getTranslation('navigation_items', 'de');
+        $this->assertSame($newPage->id, $items[0]['page_id']);
+        $this->assertSame($newPage->id, $items[0]['children'][0]['page_id']);
+        $start = Page::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'start')->sole();
+        $this->assertSame([$newTile->id], $start->getTranslation('blocks', 'de')[0]['data']['tiles']);
+    }
+
+    public function test_logo_font_and_hero_files_travel_with_the_package_and_foreign_paths_are_cleared(): void
+    {
+        $this->seedSourceDashboard();
+        $logo = $this->media($this->source, "media/{$this->source->id}/logo.png", 'image/png');
+        Storage::disk('public')->put($logo->path, 'png');
+        Storage::disk('public')->put('fonts/brand.woff2', 'font');
+        Storage::disk('public')->put('hero/start.jpg', 'jpg');
+        Storage::disk('public')->put('.env.backup', 'secret');
+        $this->putSetting($this->source, 'branding', 'logo_url', $logo->id);
+        $this->putSetting($this->source, 'branding', 'font_faces', [['family' => 'Brand', 'src' => 'fonts/brand.woff2']]);
+        $this->putSetting($this->source, 'content', 'hero_content', ['image' => 'hero/start.jpg']);
+        $this->putSetting($this->source, 'branding', 'typography_custom_font_file', '../.env.backup');
+
+        $package = $this->export();
+        $this->assertStringNotContainsString('secret', file_get_contents($package));
+        app(DashboardPackageImporter::class)->import($this->target, $package, dryRun: false);
+
+        $newLogo = Media::withoutGlobalScopes()->where('tenant_id', $this->target->id)->where('name', 'logo')->sole();
+        $this->assertSame($newLogo->id, $this->setting($this->target, 'branding', 'logo_url'));
+        $font = $this->setting($this->target, 'branding', 'font_faces')[0]['src'];
+        $hero = $this->setting($this->target, 'content', 'hero_content')['image'];
+        $this->assertStringStartsWith("media/{$this->target->id}/", $font);
+        $this->assertSame('font', Storage::disk('public')->get($font));
+        $this->assertSame('jpg', Storage::disk('public')->get($hero));
+        $this->assertNull($this->setting($this->target, 'branding', 'typography_custom_font_file'));
+    }
+
+    public function test_a_package_with_a_file_outside_the_allowed_types_is_refused(): void
+    {
+        $this->seedSourceDashboard();
+        $package = $this->export();
+        $zip = new ZipArchive;
+        $zip->open($package);
+        $content = json_decode($zip->getFromName('content.json'), true);
+        $content['files'][] = '../../public/index.php';
+        $content['files'][] = 'shell.php';
+        $zip->addFromString('files/shell.php', '<?php');
+        $zip->addFromString('content.json', json_encode($content));
+        $zip->close();
+
+        $report = app(DashboardPackageImporter::class)->import($this->target, $package, dryRun: false);
+
+        $this->assertCount(2, $report->errors);
+        $this->assertSame(0, Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->count());
+    }
+
+    public function test_other_dashboards_are_not_touched(): void
+    {
+        $this->seedSourceDashboard();
+        $other = Tenant::factory()->create(['slug' => 'third']);
+        Tile::factory()->forTenant($other)->create(['title' => ['de' => 'Bleibt'], 'slug' => ['de' => 'bleibt']]);
+        Storage::disk('public')->put("media/{$other->id}/keep.png", 'keep');
+        $this->media($other, "media/{$other->id}/keep.png", 'image/png');
+        $before = $this->snapshot($other);
+
+        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+
+        $this->assertSame($before, $this->snapshot($other));
+        Storage::disk('public')->assertExists("media/{$other->id}/keep.png");
+        Storage::disk('public')->assertExists($this->sourceFilePath());
+        Storage::disk('public')->assertExists($this->sourceIconPath());
     }
 
     public function test_a_file_that_is_not_a_dashboard_package_is_refused(): void
@@ -257,7 +346,7 @@ class DashboardPackageTransferTest extends TestCase
             'categories' => $scoped(Category::class)->orderBy('key')->get()->map(fn ($c) => [$c->key, $c->getTranslations('slug')])->all(),
             'tiles' => $tiles->map(fn ($t) => [
                 $t->getTranslations('slug'), $t->getTranslations('title'), $t->time_granularity, $t->getTranslations('background_blocks'),
-                $t->categories->pluck('key')->all(), $t->icon === null ? null : basename($t->icon),
+                $t->categories->pluck('key')->all(), $t->icon === null ? null : Str::afterLast($t->icon, '-'),
             ])->sortBy(fn ($t) => $t[0]['de'])->values()->all(),
             'metrics' => $scoped(MetricDefinition::class)->orderBy('metric_key')->get()->map(fn ($m) => [$m->metric_key, $m->getTranslations('label')])->all(),
             'values' => $scoped(MetricValue::class)->with(['timePeriod' => fn ($q) => $q->withoutGlobalScopes()])->get()->map(fn ($v) => [$v->timePeriod->period_key, (float) $v->value])->all(),

@@ -369,12 +369,13 @@ return [
                 'invalid_content' => 'content.json is missing or invalid.',
                 'invalid_table' => 'Table :table is missing from the package or invalid.',
                 'unknown_columns' => 'Table :table has columns this installation does not know: :columns. Please update CiviDash.',
-                'missing_file' => 'Media library file :path is missing from the package.',
-                'duplicate_file' => 'File name :name appears twice in the media library.',
+                'missing_file' => 'File :path is missing from the package.',
+                'file_type' => 'File :path is not allowed in a package (only images, documents and fonts, inside the package).',
             ],
             'warnings' => [
                 'missing_theme' => 'Theme ":theme" does not exist here; the dashboard keeps its theme.',
                 'dangling_reference' => ':reference points to :id, which is not in the package; the reference was cleared.',
+                'other_version' => 'The package comes from a different CiviDash version. Check the dry run carefully.',
             ],
         ],
         'manage_header' => [

@@ -7,7 +7,6 @@
 namespace App\Filament\Pages;
 
 use App\Models\Tenant;
-use App\Services\Transfer\DashboardPackageExporter;
 use App\Services\Transfer\DashboardPackageImporter;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -20,8 +19,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /**
  * Moves the complete content of a dashboard to another dashboard or installation:
@@ -77,14 +75,7 @@ class DashboardTransfer extends Page implements HasForms
             Action::make('export')
                 ->label(__('filament.pages.dashboard_transfer.export.action'))
                 ->icon('heroicon-o-arrow-down-tray')
-                ->action(function (): BinaryFileResponse {
-                    /** @var Tenant $tenant */
-                    $tenant = Filament::getTenant();
-                    $path = app(DashboardPackageExporter::class)->export($tenant);
-
-                    return response()->download($path, $tenant->slug.'-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip'])
-                        ->deleteFileAfterSend();
-                }),
+                ->url(fn (): string => route('filament.admin.dashboard-transfer.package', ['tenant' => Filament::getTenant()])),
         ];
     }
 
@@ -138,11 +129,15 @@ class DashboardTransfer extends Page implements HasForms
         try {
             $report = app(DashboardPackageImporter::class)->import($tenant, Storage::disk('local')->path($file), $dryRun);
             $this->lastReport = ['counts' => $report->counts, 'errors' => $report->errors, 'warnings' => $report->warnings];
-        } catch (RuntimeException $e) {
+        } catch (Throwable $e) {
+            report($e);
             $this->lastReport = ['counts' => [], 'errors' => [$e->getMessage()], 'warnings' => []];
         }
 
         if ($this->lastReport['errors'] !== []) {
+            // A package that cannot be imported is not kept on the server.
+            Storage::disk('local')->delete($file);
+            $this->form->fill();
             Notification::make()->title(__('filament.pages.dashboard_transfer.notifications.failed'))->danger()->send();
 
             return;

@@ -178,12 +178,13 @@ return [
                 'invalid_content' => 'content.json fehlt oder ist ungültig.',
                 'invalid_table' => 'Tabelle :table fehlt im Paket oder ist ungültig.',
                 'unknown_columns' => 'Tabelle :table enthält Spalten, die diese Installation nicht kennt: :columns. Bitte CiviDash aktualisieren.',
-                'missing_file' => 'Datei :path der Mediathek fehlt im Paket.',
-                'duplicate_file' => 'Dateiname :name kommt in der Mediathek doppelt vor.',
+                'missing_file' => 'Datei :path fehlt im Paket.',
+                'file_type' => 'Datei :path ist in einem Paket nicht erlaubt (nur Bilder, Dokumente und Schriften, innerhalb des Pakets).',
             ],
             'warnings' => [
                 'missing_theme' => 'Theme „:theme“ gibt es hier nicht; das Dashboard behält sein Theme.',
                 'dangling_reference' => ':reference verweist auf :id, das nicht im Paket ist; der Verweis wurde geleert.',
+                'other_version' => 'Das Paket stammt aus einer anderen CiviDash-Version. Bitte den Probelauf genau prüfen.',
             ],
         ],
         'manage_header' => [

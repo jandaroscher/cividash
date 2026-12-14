@@ -9,7 +9,7 @@ namespace App\Console\Commands;
 use App\Models\Tenant;
 use App\Services\Transfer\DashboardPackageImporter;
 use Illuminate\Console\Command;
-use RuntimeException;
+use Throwable;
 
 /**
  * Replaces the content of a dashboard with a package from dashboard:export.
@@ -47,7 +47,7 @@ class DashboardImportCommand extends Command
 
         try {
             $report = $importer->import($tenant, (string) $this->argument('file'), $dryRun);
-        } catch (RuntimeException $e) {
+        } catch (Throwable $e) {
             $this->error($e->getMessage());
 
             return Command::FAILURE;

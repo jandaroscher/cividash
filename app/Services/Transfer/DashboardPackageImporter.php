@@ -14,6 +14,7 @@ use App\Support\Media\TenantPathGenerator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 use ZipArchive;
@@ -28,19 +29,25 @@ class DashboardPackageImporter
     /** @var array<string, array<int, int>> Old id => new id, per table. */
     private array $ids = [];
 
-    /** @var array<string, string> Old media path => new media path. */
+    /** @var array<string, string> Old file path => new file path. */
     private array $paths = [];
 
-    public function __construct(private readonly MediaLibrary $library) {}
+    private DashboardPackageReport $report;
+
+    public function __construct(private readonly MediaLibrary $library, private readonly DashboardPackageExporter $exporter) {}
 
     /** @throws RuntimeException when the file is not a dashboard package */
     public function import(Tenant $target, string $path, bool $dryRun): DashboardPackageReport
     {
         $this->ids = [];
         $this->paths = [];
-        $zip = $this->open($path);
+        $this->report = $report = new DashboardPackageReport;
+        [$zip, $manifest] = $this->open($path);
         $content = json_decode((string) $zip->getFromName('content.json'), true);
-        $report = new DashboardPackageReport;
+
+        if (($manifest['schema'] ?? null) !== DB::table('migrations')->orderByDesc('id')->value('migration')) {
+            $report->warnings[] = __('filament.pages.dashboard_transfer.warnings.other_version');
+        }
 
         $this->validate($content, $zip, $report);
         if ($report->errors !== []) {
@@ -50,22 +57,27 @@ class DashboardPackageImporter
         }
 
         $tables = $content['tables'];
+        // New names for every file, so the old content keeps its files until the new one is committed.
         $directory = TenantPathGenerator::directory($target->id);
-        foreach ($tables['curator'] as $media) {
-            $this->paths[$media['path']] = $directory.'/'.basename($media['path']);
-        }
-        foreach ($content['files'] ?? [] as $file) {
-            $this->paths[$file] = $directory.'/'.basename($file);
+        foreach (array_merge(array_column($tables['curator'], 'path'), $content['files']) as $file) {
+            $this->paths[$file] ??= $directory.'/'.Str::lower(Str::random(8)).'-'.basename($file);
         }
 
         $oldFiles = DB::table('curator')->where('tenant_id', $target->id)->get(['disk', 'path'])
-            ->reject(fn ($m) => in_array($m->path, $this->paths, true))->all();
+            ->map(fn ($m) => [$this->disk($m->disk), $m->path])->all();
+        // Files the old content references by path; only those in the dashboard's own folder, others may be shared.
+        foreach ($this->exporter->filesOf($target) as $file) {
+            if (str_starts_with($file, $directory.'/')) {
+                $oldFiles[] = ['public', $file];
+            }
+        }
         $oldPages = DB::table('pages')->where('tenant_id', $target->id)->pluck('id')->all();
         $written = [];
 
         DB::beginTransaction();
         try {
             $this->replaceRows($target, $tables, $report);
+            $this->remapJsonIds($target);
             $this->replaceSettings($target, $content['settings'], $report);
             $this->assignTheme($target, $content['theme'] ?? null, $report);
 
@@ -78,17 +90,12 @@ class DashboardPackageImporter
 
             foreach ($tables['curator'] as $media) {
                 $disk = $this->disk($media['disk']);
-                Storage::disk($disk)->put($this->paths[$media['path']], $zip->getStream('media/'.$media['path']));
                 $written[] = [$disk, $this->paths[$media['path']]];
+                Storage::disk($disk)->put($this->paths[$media['path']], $zip->getStream('media/'.$media['path']));
             }
-            foreach ($content['files'] ?? [] as $file) {
-                Storage::disk('public')->put($this->paths[$file], $zip->getStream('files/'.$file));
+            foreach ($content['files'] as $file) {
                 $written[] = ['public', $this->paths[$file]];
-            }
-            foreach ($this->fileSettings($content['settings']) as $file) {
-                if (($data = $zip->getFromName('files/'.$file)) !== false) {
-                    Storage::disk('public')->put($file, $data);
-                }
+                Storage::disk('public')->put($this->paths[$file], $zip->getStream('files/'.$file));
             }
 
             DB::commit();
@@ -102,8 +109,8 @@ class DashboardPackageImporter
         }
         $zip->close();
 
-        foreach ($oldFiles as $file) {
-            Storage::disk($this->disk($file->disk))->delete($file->path);
+        foreach ($oldFiles as [$disk, $file]) {
+            Storage::disk($disk)->delete($file);
         }
         // Rows were written without model events, so the cached page responses are cleared here.
         Page::withoutGlobalScopes()->where('tenant_id', $target->id)->get()->each->flushContentCache();
@@ -114,7 +121,8 @@ class DashboardPackageImporter
         return $report;
     }
 
-    private function open(string $path): ZipArchive
+    /** @return array{ZipArchive, array<string, mixed>} */
+    private function open(string $path): array
     {
         $zip = new ZipArchive;
         if ($zip->open($path, ZipArchive::RDONLY) !== true) {
@@ -122,56 +130,80 @@ class DashboardPackageImporter
         }
 
         $manifest = json_decode((string) $zip->getFromName('manifest.json'), true);
-        if (($manifest['format'] ?? null) !== DashboardPackage::FORMAT) {
+        $content = $zip->statName('content.json');
+        if (! is_array($manifest) || ($manifest['format'] ?? null) !== DashboardPackage::FORMAT || $content === false) {
             $zip->close();
             throw new RuntimeException(__('filament.pages.dashboard_transfer.errors.not_a_package'));
         }
         if (($manifest['version'] ?? null) !== DashboardPackage::VERSION) {
             $zip->close();
-            throw new RuntimeException(__('filament.pages.dashboard_transfer.errors.unsupported_version', ['version' => (string) ($manifest['version'] ?? '?')]));
+            throw new RuntimeException(__('filament.pages.dashboard_transfer.errors.unsupported_version', ['version' => (string) json_encode($manifest['version'] ?? '?')]));
+        }
+        if ($content['size'] > DashboardPackage::MAX_CONTENT_BYTES) {
+            $zip->close();
+            throw new RuntimeException(__('filament.pages.dashboard_transfer.errors.invalid_content'));
         }
 
-        return $zip;
+        return [$zip, $manifest];
     }
 
     /** Checks the whole package before any row is touched, so a broken package changes nothing. */
     private function validate(mixed $content, ZipArchive $zip, DashboardPackageReport $report): void
     {
-        $tables = array_merge(array_keys(DashboardPackage::TABLES), [DashboardPackage::PIVOT]);
-        if (! is_array($content) || ! is_array($content['tables'] ?? null) || ! is_array($content['settings'] ?? null)) {
-            $report->errors[] = __('filament.pages.dashboard_transfer.errors.invalid_content');
+        $invalid = __('filament.pages.dashboard_transfer.errors.invalid_content');
+        if (! is_array($content) || ! is_array($content['tables'] ?? null) || ! is_array($content['settings'] ?? null)
+            || ! is_array($content['files'] ?? null) || ! (is_string($content['theme'] ?? null) || ($content['theme'] ?? null) === null)) {
+            $report->errors[] = $invalid;
 
             return;
         }
 
-        foreach ($tables as $table) {
+        $valid = true;
+        foreach (array_merge(array_keys(DashboardPackage::TABLES), [DashboardPackage::PIVOT]) as $table) {
             $rows = $content['tables'][$table] ?? null;
-            if (! is_array($rows) || array_filter($rows, fn ($row) => ! is_array($row)) !== []) {
+            $ids = is_array($rows) ? array_column($rows, 'id') : [];
+            $broken = ! is_array($rows) || ! array_is_list($rows) || array_filter($rows, fn ($row) => ! is_array($row)) !== []
+                || ($table !== DashboardPackage::PIVOT && (count($ids) !== count($rows)
+                    || array_filter($ids, fn ($id) => ! is_int($id)) !== [] || count(array_unique($ids)) !== count($ids)));
+            if ($broken) {
                 $report->errors[] = __('filament.pages.dashboard_transfer.errors.invalid_table', ['table' => $table]);
+                $valid = false;
 
                 continue;
             }
             // A package from a newer version may carry columns this installation lacks.
-            $unknown = array_diff(array_keys(array_merge(...array_values($rows) ?: [[]])), Schema::getColumnListing($table));
+            $unknown = array_diff(array_keys(array_merge([], ...$rows)), Schema::getColumnListing($table));
             if ($unknown !== []) {
                 $report->errors[] = __('filament.pages.dashboard_transfer.errors.unknown_columns', ['table' => $table, 'columns' => implode(', ', $unknown)]);
             }
         }
 
-        $names = array_map(fn ($media) => basename((string) ($media['path'] ?? '')), $content['tables']['curator'] ?? []);
-        $files = $content['files'] ?? [];
-        if (! is_array($files) || array_filter($files, fn ($f) => ! is_string($f) || $zip->locateName('files/'.$f) === false) !== []) {
-            $report->errors[] = __('filament.pages.dashboard_transfer.errors.invalid_content');
-        }
-        $names = array_merge($names, array_map(fn ($f) => basename((string) $f), is_array($files) ? $files : []));
-
-        foreach (array_unique(array_diff_assoc($names, array_unique($names))) as $name) {
-            $report->errors[] = __('filament.pages.dashboard_transfer.errors.duplicate_file', ['name' => $name]);
+        foreach ($content['settings'] as $setting) {
+            if (! is_array($setting) || ! is_string($setting['group'] ?? null) || ! is_string($setting['name'] ?? null) || ! is_string($setting['payload'] ?? null)) {
+                $report->errors[] = $invalid;
+                $valid = false;
+                break;
+            }
         }
 
-        foreach ($content['tables']['curator'] ?? [] as $media) {
-            if (! is_string($media['path'] ?? null) || $zip->locateName('media/'.$media['path']) === false) {
-                $report->errors[] = __('filament.pages.dashboard_transfer.errors.missing_file', ['path' => (string) ($media['path'] ?? '?')]);
+        if (! $valid) {
+            return;
+        }
+
+        foreach ($content['tables']['curator'] as $media) {
+            if (! is_string($media['disk'] ?? null)) {
+                $report->errors[] = __('filament.pages.dashboard_transfer.errors.invalid_table', ['table' => 'curator']);
+            } elseif (! DashboardPackage::allowedFile($media['path'] ?? null)) {
+                $report->errors[] = __('filament.pages.dashboard_transfer.errors.file_type', ['path' => (string) json_encode($media['path'] ?? null)]);
+            } elseif ($zip->locateName('media/'.$media['path']) === false) {
+                $report->errors[] = __('filament.pages.dashboard_transfer.errors.missing_file', ['path' => $media['path']]);
+            }
+        }
+        foreach ($content['files'] as $file) {
+            if (! DashboardPackage::allowedFile($file)) {
+                $report->errors[] = __('filament.pages.dashboard_transfer.errors.file_type', ['path' => (string) json_encode($file)]);
+            } elseif ($zip->locateName('files/'.$file) === false) {
+                $report->errors[] = __('filament.pages.dashboard_transfer.errors.missing_file', ['path' => $file]);
             }
         }
     }
@@ -188,25 +220,25 @@ class DashboardPackageImporter
         foreach (DashboardPackage::TABLES as $table => $references) {
             $selfReferences = [];
             foreach ($tables[$table] as $row) {
-                $oldId = (int) $row['id'];
+                $oldId = $row['id'];
                 $row = array_diff_key($row, array_flip(DashboardPackage::DROPPED_COLUMNS));
                 $row['tenant_id'] = $target->id;
 
                 foreach ($references as $column => $referenced) {
-                    if ($row[$column] === null) {
+                    if (($row[$column] ?? null) === null) {
                         continue;
                     }
                     if ($referenced === $table) {
-                        $selfReferences[$oldId][$column] = (int) $row[$column];
+                        $selfReferences[$oldId][$column] = $row[$column];
                         $row[$column] = null;
                     } else {
-                        $row[$column] = $this->newId($referenced, $row[$column], "{$table}.{$column}", $report);
+                        $row[$column] = $this->newId($referenced, $row[$column], "{$table}.{$column}");
                     }
                 }
 
                 foreach (MediaLibrary::referenceColumns($table) as $column => $kind) {
                     if (array_key_exists($column, $row)) {
-                        $row[$column] = $this->library->mapStoredColumn($row[$column], $kind, $this->mapMedia(...));
+                        $row[$column] = $this->library->mapStoredColumn($row[$column], $kind, fn ($v) => $this->mapMedia($v, "{$table}.{$column}"));
                     }
                 }
 
@@ -223,7 +255,7 @@ class DashboardPackageImporter
 
             foreach ($selfReferences as $oldId => $columns) {
                 DB::table($table)->where('id', $this->ids[$table][$oldId])->update(array_map(
-                    fn ($old) => $this->newId($table, $old, $table, $report),
+                    fn ($old) => $this->newId($table, $old, $table),
                     $columns,
                 ));
             }
@@ -231,14 +263,50 @@ class DashboardPackageImporter
 
         $links = 0;
         foreach ($tables[DashboardPackage::PIVOT] as $link) {
-            $tile = $this->ids['tiles'][(int) $link['tile_id']] ?? null;
-            $category = $this->ids['categories'][(int) $link['category_id']] ?? null;
+            $tile = $this->ids['tiles'][$link['tile_id'] ?? null] ?? null;
+            $category = $this->ids['categories'][$link['category_id'] ?? null] ?? null;
             if ($tile !== null && $category !== null) {
                 DB::table(DashboardPackage::PIVOT)->insert(['tile_id' => $tile, 'category_id' => $category]);
                 $links++;
             }
         }
         $report->counts[DashboardPackage::PIVOT] = ['deleted' => $deletedLinks, 'created' => $links];
+    }
+
+    /** Navigation items and card grids point at pages and tiles by id; all rows exist now. */
+    private function remapJsonIds(Tenant $target): void
+    {
+        $walk = function (mixed $data, string $where) use (&$walk): mixed {
+            if (! is_array($data)) {
+                return $data;
+            }
+            foreach ($data as $key => $item) {
+                if ($key === 'page_id' && $item !== null && $item !== '') {
+                    $data[$key] = $this->newId('pages', $item, $where);
+                } elseif ($key === 'tiles' && is_array($item) && array_is_list($item) && array_filter($item, fn ($id) => ! MediaLibrary::isId($id)) === []) {
+                    $data[$key] = array_values(array_filter(array_map(fn ($id) => $this->newId('tiles', $id, $where), $item)));
+                } else {
+                    $data[$key] = $walk($item, $where);
+                }
+            }
+
+            return $data;
+        };
+
+        foreach (DashboardPackage::ID_COLUMNS as $table => $columns) {
+            foreach (DB::table($table)->where('tenant_id', $target->id)->get(array_merge(['id'], $columns)) as $row) {
+                $changes = [];
+                foreach ($columns as $column) {
+                    $decoded = is_string($row->{$column}) ? json_decode($row->{$column}, true) : null;
+                    if (is_array($decoded) && ($mapped = $walk($decoded, "{$table}.{$column}")) !== $decoded) {
+                        $changes[$column] = json_encode($mapped, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                    }
+                }
+                if ($changes !== []) {
+                    DB::table($table)->where('id', $row->id)->update($changes);
+                }
+            }
+        }
     }
 
     /** @param list<array{group: string, name: string, payload: string}> $settings */
@@ -251,17 +319,22 @@ class DashboardPackageImporter
 
         $created = 0;
         foreach ($settings as $setting) {
-            $key = [$setting['group'] ?? null, $setting['name'] ?? null];
+            $key = [$setting['group'], $setting['name']];
             if (! in_array($key[0], DashboardPackage::SETTINGS_GROUPS, true) || in_array($key, $kept, true)) {
                 continue;
             }
 
             $payload = $setting['payload'];
+            $where = implode('.', $key);
             if (in_array($key, DashboardPackage::GROUP_SETTINGS, true)) {
                 $old = json_decode($payload, true);
-                $payload = json_encode($old === null ? null : $this->newId('category_groups', $old, implode('.', $key), $report));
+                $payload = json_encode($old === null ? null : $this->newId('category_groups', $old, $where));
             } elseif (in_array($key, MediaLibrary::SETTINGS, true)) {
-                $payload = json_encode($this->mapMedia(json_decode($payload, true)), JSON_UNESCAPED_SLASHES);
+                $payload = json_encode($this->mapMedia(json_decode($payload, true), $where), JSON_UNESCAPED_SLASHES);
+            } elseif (array_key_exists($where, DashboardPackage::FILE_SETTINGS)) {
+                // A path the package does not carry is cleared, so a setting never points at a foreign file.
+                $payload = json_encode(DashboardPackage::mapSettingFiles($key[0], $key[1], json_decode($payload, true),
+                    fn (string $file) => $this->paths[MediaLibrary::normalizePath($file)] ?? null), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             }
 
             DB::table('settings')->insert(['group' => $key[0], 'name' => $key[1], 'payload' => $payload, 'locked' => false, 'tenant_id' => $target->id]);
@@ -286,33 +359,23 @@ class DashboardPackageImporter
     }
 
     /** Maps a media reference (library id or file path) to the target's copy. */
-    private function mapMedia(mixed $value): mixed
+    private function mapMedia(mixed $value, string $where): mixed
     {
         if (MediaLibrary::isId($value)) {
-            return $this->ids['curator'][(int) $value] ?? null;
+            return $this->newId('curator', $value, $where);
         }
 
         return is_string($value) && $value !== '' ? ($this->paths[MediaLibrary::normalizePath($value)] ?? $value) : $value;
     }
 
-    private function newId(string $table, mixed $old, string $where, DashboardPackageReport $report): ?int
+    private function newId(string $table, mixed $old, string $where): ?int
     {
-        $new = $this->ids[$table][(int) $old] ?? null;
+        $new = is_int($old) || (is_string($old) && ctype_digit($old)) ? ($this->ids[$table][(int) $old] ?? null) : null;
         if ($new === null) {
-            $report->warnings[] = __('filament.pages.dashboard_transfer.warnings.dangling_reference', ['reference' => $where, 'id' => (string) $old]);
+            $this->report->warnings[] = __('filament.pages.dashboard_transfer.warnings.dangling_reference', ['reference' => $where, 'id' => (string) json_encode($old)]);
         }
 
         return $new;
-    }
-
-    /** @return list<string> */
-    private function fileSettings(array $settings): array
-    {
-        return collect($settings)
-            ->filter(fn ($s) => in_array([$s['group'], $s['name']], DashboardPackage::FILE_SETTINGS, true))
-            ->map(fn ($s) => json_decode($s['payload'], true))
-            ->filter(fn ($file) => is_string($file) && $file !== '' && ! str_contains($file, '..'))
-            ->values()->all();
     }
 
     /** The source's disk where this installation has it, otherwise the public disk. */
