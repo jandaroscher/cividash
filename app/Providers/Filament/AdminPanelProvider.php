@@ -39,6 +39,7 @@ use Filament\PanelProvider;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Assets\Css;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentAsset;
@@ -142,6 +143,13 @@ class AdminPanelProvider extends PanelProvider
             $table->filtersTriggerAction(fn ($action) => $action->icon('heroicon-o-funnel'));
             $table->toggleColumnsTriggerAction(fn ($action) => $action->icon('heroicon-o-view-columns'));
             $table->deferFilters(false);
+            // Dates follow the interface language: German format in German, English otherwise
+            $table->defaultDateDisplayFormat(fn (): string => __('filament.date_format'));
+            $table->defaultDateTimeDisplayFormat(fn (): string => __('filament.date_time_format'));
+        });
+        Schema::configureUsing(function (Schema $schema): void {
+            $schema->defaultDateDisplayFormat(fn (): string => __('filament.date_format'));
+            $schema->defaultDateTimeDisplayFormat(fn (): string => __('filament.date_time_format'));
         });
 
         // Filament 4 lets these layout components span one grid column; the forms were

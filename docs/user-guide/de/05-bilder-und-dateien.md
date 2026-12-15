@@ -11,7 +11,9 @@ Die Mediathek ist die zentrale Ablage für Bilder und Dateien eines Dashboards. 
 
 **Listenansicht** und **Rasteransicht** schalten die Darstellung um. Beide zeigen je Datei den Titel; ohne Titel steht dort der Dateiname. Die Listenansicht nennt unter dem Titel zusätzlich den Dateinamen.
 
-Die neuesten Dateien stehen zuerst. In der Rasteransicht lässt sich unter **Sortieren nach** eine andere Spalte und Richtung wählen, in der Listenansicht per Klick auf eine Spaltenüberschrift.
+Die neuesten Dateien stehen zuerst. In beiden Ansichten lässt sich unter **Sortieren nach** eine andere Spalte und Richtung wählen, in der Listenansicht auch per Klick auf eine Spaltenüberschrift.
+
+Die Listenansicht zeigt Vorschau, Name, Größe und Datum. Über das Spaltensymbol neben der Suche lassen sich Dateiendung, Abmessungen, Speicher, Ordner und Datum ein- und ausblenden. Die Spalte **Ordner** nennt den vollen Ordnerpfad, etwa „Berichte / 2025“.
 
 Die Suche durchsucht Dateiname, Titel und Alternativen Text in jeder Sprache sowie Unterschrift und Beschreibung. Groß- und Kleinschreibung spielt dabei keine Rolle. Das gilt auch für die Suche im Auswahlfenster.
 

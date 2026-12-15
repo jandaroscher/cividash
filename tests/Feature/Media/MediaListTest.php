@@ -253,4 +253,84 @@ class MediaListTest extends TestCase
         $this->assertStringContainsString('aria-live="polite"', $html);
         $this->assertStringContainsString("mountAction('curator_multi_upload')", $html);
     }
+
+    public function test_the_list_layout_shows_the_columns_editors_need_and_hides_the_technical_ones(): void
+    {
+        config(['curator.resource.default_layout' => 'list']);
+        $media = $this->media('uploads/hafen.png');
+        app()->setLocale('de');
+
+        $library = Livewire::test(ListMedia::class)
+            ->assertTableColumnExists('url', fn ($column): bool => $column->getLabel() === 'Vorschau', $media);
+        $table = $library->instance()->getTable();
+
+        $this->assertSame(['url', 'name', 'size', 'created_at'], array_keys($table->getVisibleColumns()));
+        foreach (['ext', 'dimensions', 'disk', 'folder_path', 'created_at'] as $name) {
+            $this->assertTrue($table->getColumn($name)->isToggleable(), $name);
+        }
+
+        $library->toggleAllTableColumns();
+        $this->assertSame(
+            ['url', 'name', 'ext', 'size', 'dimensions', 'disk', 'folder_path', 'created_at'],
+            array_keys($library->instance()->getTable()->getVisibleColumns()),
+        );
+    }
+
+    public function test_the_folder_column_shows_where_a_file_is_filed_by_folder_name(): void
+    {
+        config(['curator.resource.default_layout' => 'list']);
+        $parent = MediaFolder::create(['name' => 'Test']);
+        $child = MediaFolder::create(['name' => 'Text-Unterordner', 'parent_id' => $parent->id]);
+        $filed = $this->media('uploads/filed.png');
+        $filed->update(['folder_id' => $child->id]);
+        $loose = $this->media('uploads/loose.png');
+        app()->setLocale('de');
+
+        Livewire::test(ListMedia::class, ['folder' => $child->id])
+            ->assertTableColumnStateSet('folder_path', 'Test / Text-Unterordner', $filed);
+        Livewire::test(ListMedia::class)
+            ->assertTableColumnStateSet('folder_path', null, $loose)
+            ->toggleAllTableColumns()
+            ->assertSeeText('Oberste Ebene');
+
+        // A renamed folder shows its new name right away
+        $parent->update(['name' => 'Archiv']);
+        Livewire::test(ListMedia::class, ['folder' => $child->id])
+            ->assertTableColumnStateSet('folder_path', 'Archiv / Text-Unterordner', $filed);
+    }
+
+    public function test_dates_follow_the_interface_language(): void
+    {
+        config(['curator.resource.default_layout' => 'list']);
+        $media = $this->media('uploads/hafen.png');
+        $media->forceFill(['created_at' => '2026-12-15 11:39:00'])->saveQuietly();
+
+        app()->setLocale('de');
+        Livewire::test(ListMedia::class)->assertSeeText('15.12.2026')->assertDontSeeText('2026-12-15');
+
+        app()->setLocale('en');
+        Livewire::test(ListMedia::class)->assertSeeText('12/15/2026');
+    }
+
+    public function test_the_list_layout_has_the_same_sort_selects_as_the_grid(): void
+    {
+        config(['curator.resource.default_layout' => 'list']);
+        $this->media('uploads/hafen.png');
+
+        Livewire::test(ListMedia::class)
+            ->assertSeeHtml('x-data="filamentTableSort"')
+            ->assertSeeHtml('<option value="name">')
+            ->assertSeeHtml('<option value="created_at">')
+            // The table sorts by visible columns only, so a hidden one is no option
+            ->assertDontSeeHtml('<option value="ext">')
+            // The default sort applies while its column is hidden, so it stays the shown option
+            ->toggleAllTableColumns(false)
+            ->assertSeeHtml('<option value="created_at">')
+            ->call('changeLayoutView')
+            ->call('$refresh')
+            ->assertSet('layoutView', 'grid')
+            // The grid brings its own selects, without the storage directory
+            ->assertSeeHtml('x-data="filamentTableSort"')
+            ->assertDontSeeHtml('value="directory"');
+    }
 }

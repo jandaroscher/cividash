@@ -18,6 +18,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -39,6 +40,9 @@ class ListMedia extends CuratorListMedia
     public ?int $folder = null;
 
     protected ?MediaFolder $openFolder = null;
+
+    /** @var array<int, string>|null folder paths for the folder column, read once per request */
+    protected ?array $folderPaths = null;
 
     public function mount(): void
     {
@@ -71,6 +75,12 @@ class ListMedia extends CuratorListMedia
         parent::sortTable($column, $direction);
     }
 
+    /** The full path of a folder ("Parent / Child"), or null for files in no folder. */
+    public function folderPath(?int $folderId): ?string
+    {
+        return $folderId === null ? null : ($this->folderPaths ??= MediaFolder::paths())[$folderId] ?? null;
+    }
+
     protected function currentFolder(): ?MediaFolder
     {
         return $this->openFolder ??= $this->folder === null ? null : MediaFolder::query()->find($this->folder);
@@ -87,7 +97,7 @@ class ListMedia extends CuratorListMedia
     public function content(Schema $schema): Schema
     {
         return $schema->components(collect(parent::content($schema)->getComponents())
-            ->flatMap(fn ($component): array => $component instanceof EmbeddedTable ? [View::make('filament.media.drop-overlay')->viewData(fn (): array => ['inFolder' => $this->currentFolder() !== null]), $this->folderBrowser(), $component] : [$component])
+            ->flatMap(fn ($component): array => $component instanceof EmbeddedTable ? [View::make('filament.media.drop-overlay')->viewData(fn (): array => ['inFolder' => $this->currentFolder() !== null]), $this->folderBrowser(), $this->listSort(), $component] : [$component])
             ->all());
     }
 
@@ -116,6 +126,25 @@ class ListMedia extends CuratorListMedia
                 ->button()
                 ->visible(fn (): bool => $this->currentFolder() !== null),
         ];
+    }
+
+    /**
+     * The list layout sorts by its column headers alone; editors know the sort selects from the
+     * grid, so the list shows them too, bound to the same table sort.
+     */
+    protected function listSort(): View
+    {
+        return View::make('filament.media.list-sort')
+            // Follows the table actually built, so a layout switch never shows both sort bars
+            ->visible(fn (): bool => ! $this->getTable()->hasColumnsLayout())
+            ->viewData(fn (): array => [
+                // Filament sorts by visible columns only; the default sort (created_at) applies even
+                // while its column is hidden, so it stays an option and the select still shows it
+                'columns' => collect($this->getTable()->getColumns())
+                    ->filter(fn (Column $column): bool => $column->isSortable()
+                        && (! $column->isToggledHidden() || $column->getName() === 'created_at'))
+                    ->map(fn (Column $column): string => (string) $column->getLabel()),
+            ]);
     }
 
     protected function folderBrowser(): View
@@ -173,6 +202,7 @@ class ListMedia extends CuratorListMedia
             ])
             ->action(function (array $data): void {
                 $this->currentFolder()->update($data);
+                $this->folderPaths = null;
                 Notification::make()->success()->title(__('filament-actions::edit.single.notifications.saved.title'))->send();
             });
     }

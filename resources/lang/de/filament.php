@@ -31,6 +31,7 @@ return [
         'drop_files_hint' => 'Zum Hochladen in die Mediathek',
         'drop_files_hint_folder' => 'Zum Hochladen in den geöffneten Ordner',
         'drop_failed' => 'Das Hochladen ließ sich nicht öffnen. Bitte nutzen Sie die Schaltfläche „Hochladen“.',
+        'preview' => 'Vorschau',
         'uploaded_by' => 'Hochgeladen von',
         'in_use' => 'Die Datei wird noch verwendet und kann nicht gelöscht werden. Entfernen Sie sie zuerst aus den aufgeführten Inhalten.',
         'usage_types' => [
@@ -978,6 +979,6 @@ return [
         'login_failed' => 'Anmeldung mit Keycloak fehlgeschlagen.',
         'account_inactive' => 'Ihr Konto ist deaktiviert. Bitte kontaktieren Sie den Administrator.',
     ],
-    'date_time_format' => 'd.m.y H:i',
-    'date_format' => 'd.m.y',
+    'date_time_format' => 'd.m.Y H:i',
+    'date_format' => 'd.m.Y',
 ];
