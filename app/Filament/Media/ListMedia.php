@@ -138,9 +138,11 @@ class ListMedia extends CuratorListMedia
             // Follows the table actually built, so a layout switch never shows both sort bars
             ->visible(fn (): bool => ! $this->getTable()->hasColumnsLayout())
             ->viewData(fn (): array => [
-                // Every sortable column, also hidden ones, so the select always holds the current sort
+                // Filament sorts by visible columns only; the default sort (created_at) applies even
+                // while its column is hidden, so it stays an option and the select still shows it
                 'columns' => collect($this->getTable()->getColumns())
-                    ->filter(fn (Column $column): bool => $column->isSortable())
+                    ->filter(fn (Column $column): bool => $column->isSortable()
+                        && (! $column->isToggledHidden() || $column->getName() === 'created_at'))
                     ->map(fn (Column $column): string => (string) $column->getLabel()),
             ]);
     }

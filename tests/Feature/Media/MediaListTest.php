@@ -321,8 +321,11 @@ class MediaListTest extends TestCase
             ->assertSeeHtml('x-data="filamentTableSort"')
             ->assertSeeHtml('<option value="name">')
             ->assertSeeHtml('<option value="created_at">')
-            // A hidden column stays an option, so the select still shows a sort by it
-            ->assertSeeHtml('<option value="ext">')
+            // The table sorts by visible columns only, so a hidden one is no option
+            ->assertDontSeeHtml('<option value="ext">')
+            // The default sort applies while its column is hidden, so it stays the shown option
+            ->toggleAllTableColumns(false)
+            ->assertSeeHtml('<option value="created_at">')
             ->call('changeLayoutView')
             ->call('$refresh')
             ->assertSet('layoutView', 'grid')
