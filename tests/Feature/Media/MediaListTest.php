@@ -284,11 +284,14 @@ class MediaListTest extends TestCase
         $filed = $this->media('uploads/filed.png');
         $filed->update(['folder_id' => $child->id]);
         $loose = $this->media('uploads/loose.png');
+        app()->setLocale('de');
 
         Livewire::test(ListMedia::class, ['folder' => $child->id])
             ->assertTableColumnStateSet('folder_path', 'Test / Text-Unterordner', $filed);
         Livewire::test(ListMedia::class)
-            ->assertTableColumnStateNotSet('folder_path', 'media', $loose);
+            ->assertTableColumnStateSet('folder_path', null, $loose)
+            ->toggleAllTableColumns()
+            ->assertSeeText('Oberste Ebene');
 
         // A renamed folder shows its new name right away
         $parent->update(['name' => 'Archiv']);
@@ -318,11 +321,13 @@ class MediaListTest extends TestCase
             ->assertSeeHtml('x-data="filamentTableSort"')
             ->assertSeeHtml('<option value="name">')
             ->assertSeeHtml('<option value="created_at">')
-            // Hidden columns are no sort option, as the table only sorts by visible ones
-            ->assertDontSeeHtml('<option value="ext">')
+            // A hidden column stays an option, so the select still shows a sort by it
+            ->assertSeeHtml('<option value="ext">')
             ->call('changeLayoutView')
+            ->call('$refresh')
             ->assertSet('layoutView', 'grid')
             // The grid brings its own selects, without the storage directory
-            ->assertDontSeeHtml('<option value="directory">');
+            ->assertSeeHtml('x-data="filamentTableSort"')
+            ->assertDontSeeHtml('value="directory"');
     }
 }

@@ -41,6 +41,9 @@ class ListMedia extends CuratorListMedia
 
     protected ?MediaFolder $openFolder = null;
 
+    /** @var array<int, string>|null folder paths for the folder column, read once per request */
+    protected ?array $folderPaths = null;
+
     public function mount(): void
     {
         parent::mount();
@@ -70,6 +73,12 @@ class ListMedia extends CuratorListMedia
         }
 
         parent::sortTable($column, $direction);
+    }
+
+    /** The full path of a folder ("Parent / Child"), or null for files in no folder. */
+    public function folderPath(?int $folderId): ?string
+    {
+        return $folderId === null ? null : ($this->folderPaths ??= MediaFolder::paths())[$folderId] ?? null;
     }
 
     protected function currentFolder(): ?MediaFolder
@@ -126,9 +135,11 @@ class ListMedia extends CuratorListMedia
     protected function listSort(): View
     {
         return View::make('filament.media.list-sort')
-            ->visible(fn (): bool => $this->layoutView !== 'grid')
+            // Follows the table actually built, so a layout switch never shows both sort bars
+            ->visible(fn (): bool => ! $this->getTable()->hasColumnsLayout())
             ->viewData(fn (): array => [
-                'columns' => collect($this->getTable()->getVisibleColumns())
+                // Every sortable column, also hidden ones, so the select always holds the current sort
+                'columns' => collect($this->getTable()->getColumns())
                     ->filter(fn (Column $column): bool => $column->isSortable())
                     ->map(fn (Column $column): string => (string) $column->getLabel()),
             ]);
@@ -189,6 +200,7 @@ class ListMedia extends CuratorListMedia
             ])
             ->action(function (array $data): void {
                 $this->currentFolder()->update($data);
+                $this->folderPaths = null;
                 Notification::make()->success()->title(__('filament-actions::edit.single.notifications.saved.title'))->send();
             });
     }

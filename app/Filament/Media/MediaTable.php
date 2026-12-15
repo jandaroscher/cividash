@@ -7,7 +7,6 @@
 namespace App\Filament\Media;
 
 use App\Models\Media;
-use App\Models\MediaFolder;
 use Awcodes\Curator\Resources\Media\Tables\MediaTable as CuratorMediaTable;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
@@ -78,7 +77,7 @@ class MediaTable extends CuratorMediaTable
     {
         return TextColumn::make('folder_path')
             ->label(__('filament.media_folders.label'))
-            ->getStateUsing(fn (Media $record): ?string => MediaFolder::pathOf($record->folder_id))
+            ->getStateUsing(fn (Media $record, ListMedia $livewire): ?string => $livewire->folderPath($record->folder_id))
             ->placeholder(__('filament.media_folders.top_level'));
     }
 
