@@ -11,7 +11,9 @@ The media library is the central store for a dashboard's images and files. It is
 
 **List View** and **Grid View** switch the layout. Both show each file's title; a file without a title shows its file name. The list view also shows the file name below the title.
 
-The newest files come first. In the grid view, **Sort by** picks another column and direction; in the list view, click a column heading.
+The newest files come first. In both views, **Sort by** picks another column and direction; in the list view, a click on a column heading works too.
+
+The list view shows preview, name, size and date. The column icon next to the search shows or hides file extension, dimensions, disk, folder and date. The **Folder** column gives the full folder path, such as “Reports / 2025”.
 
 The search looks through file name, title and alt text in each language, caption and description. It ignores upper and lower case. The same applies to the search in the picker.
 

@@ -22,6 +22,9 @@ class MediaFolder extends Model
 
     protected $fillable = ['name', 'parent_id', 'tenant_id'];
 
+    /** @var array<int|string, array<int, string>> paths() per dashboard, so a table renders them with one query */
+    private static array $pathsByTenant = [];
+
     protected static function booted(): void
     {
         // Every save path, not only the form, refuses a parent inside the folder itself
@@ -30,6 +33,9 @@ class MediaFolder extends Model
                 throw ValidationException::withMessages(['parent_id' => __('filament.media_folders.parent_cycle')]);
             }
         });
+
+        static::saved(fn () => static::$pathsByTenant = []);
+        static::deleted(fn () => static::$pathsByTenant = []);
 
         // Deleting a folder never deletes files: its files and subfolders move up one level
         static::deleting(function (MediaFolder $folder) {
@@ -58,6 +64,16 @@ class MediaFolder extends Model
         return $folders->map(fn (MediaFolder $folder) => $path($folder))
             ->sort(fn (string $a, string $b) => strnatcasecmp($a, $b))
             ->all();
+    }
+
+    /** The full path of a folder of the current dashboard ("Parent / Child"), or null for none. */
+    public static function pathOf(?int $folderId): ?string
+    {
+        if ($folderId === null) {
+            return null;
+        }
+
+        return (static::$pathsByTenant[static::resolveTenant()?->getKey() ?? ''] ??= static::paths())[$folderId] ?? null;
     }
 
     /** @return list<int> this folder and every folder below it */

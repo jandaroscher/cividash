@@ -31,6 +31,7 @@ return [
         'drop_files_hint' => 'To upload them into the media library',
         'drop_files_hint_folder' => 'To upload them into the open folder',
         'drop_failed' => 'The upload could not be opened. Please use the Upload button.',
+        'preview' => 'Preview',
         'uploaded_by' => 'Uploaded By',
         'in_use' => 'This file is still in use and cannot be deleted. Remove it from the listed content first.',
         'usage_types' => [
@@ -978,6 +979,6 @@ return [
         'login_failed' => 'Keycloak authentication failed. Please try again.',
         'account_inactive' => 'Your account is inactive. Please contact the administrator.',
     ],
-    'date_time_format' => 'm/d/y H:i',
-    'date_format' => 'm/d/y',
+    'date_time_format' => 'm/d/Y H:i',
+    'date_format' => 'm/d/Y',
 ];

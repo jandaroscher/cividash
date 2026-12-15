@@ -18,6 +18,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -87,7 +88,7 @@ class ListMedia extends CuratorListMedia
     public function content(Schema $schema): Schema
     {
         return $schema->components(collect(parent::content($schema)->getComponents())
-            ->flatMap(fn ($component): array => $component instanceof EmbeddedTable ? [View::make('filament.media.drop-overlay')->viewData(fn (): array => ['inFolder' => $this->currentFolder() !== null]), $this->folderBrowser(), $component] : [$component])
+            ->flatMap(fn ($component): array => $component instanceof EmbeddedTable ? [View::make('filament.media.drop-overlay')->viewData(fn (): array => ['inFolder' => $this->currentFolder() !== null]), $this->folderBrowser(), $this->listSort(), $component] : [$component])
             ->all());
     }
 
@@ -116,6 +117,21 @@ class ListMedia extends CuratorListMedia
                 ->button()
                 ->visible(fn (): bool => $this->currentFolder() !== null),
         ];
+    }
+
+    /**
+     * The list layout sorts by its column headers alone; editors know the sort selects from the
+     * grid, so the list shows them too, bound to the same table sort.
+     */
+    protected function listSort(): View
+    {
+        return View::make('filament.media.list-sort')
+            ->visible(fn (): bool => $this->layoutView !== 'grid')
+            ->viewData(fn (): array => [
+                'columns' => collect($this->getTable()->getVisibleColumns())
+                    ->filter(fn (Column $column): bool => $column->isSortable())
+                    ->map(fn (Column $column): string => (string) $column->getLabel()),
+            ]);
     }
 
     protected function folderBrowser(): View

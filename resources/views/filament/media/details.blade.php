@@ -16,7 +16,7 @@
                 {{ trans('curator::views.details.uploaded_on') }}
             </dt>
             <dd class="{{ $dataClasses }}">
-                {{ filled($record) ? $record->created_at->locale(app()->getLocale())->isoFormat('L, LT') : '-' }}
+                {{ filled($record) ? $record->created_at->translatedFormat(__('filament.date_time_format')) : '-' }}
             </dd>
         </div>
         <div>

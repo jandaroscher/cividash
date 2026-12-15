@@ -7,6 +7,7 @@
 namespace App\Filament\Media;
 
 use App\Models\Media;
+use App\Models\MediaFolder;
 use Awcodes\Curator\Resources\Media\Tables\MediaTable as CuratorMediaTable;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
@@ -46,19 +47,39 @@ class MediaTable extends CuratorMediaTable
 
     public static function getDefaultTableColumns(): array
     {
-        // The stored name is a generated file name, which says little next to a document icon;
-        // the grid shows the title, so the list does too, with the file name beneath it
-        return array_map(fn (Column $column): Column => self::isNameColumn($column)
-            ? self::sortByShownName($column)->getStateUsing(fn (Media $record): string => $record->pretty_name)
-                ->description(fn (Media $record): ?string => filled($record->title) ? "{$record->name}.{$record->ext}" : null)
-            : $column, parent::getDefaultTableColumns());
+        return array_map(fn (Column $column): Column => match ($column->getName()) {
+            // The column shows a thumbnail, not a URL
+            'url' => $column->label(__('filament.media.preview')),
+            // The stored name is a generated file name, which says little next to a document icon;
+            // the grid shows the title, so the list does too, with the file name beneath it
+            'name' => self::sortByShownName($column)->getStateUsing(fn (Media $record): string => $record->pretty_name)
+                ->description(fn (Media $record): ?string => filled($record->title) ? "{$record->name}.{$record->ext}" : null),
+            // Curator calls toggleable() after toggledHiddenByDefault(), which shows the storage disk again
+            'ext', 'dimensions', 'disk' => $column->toggleable(isToggledHiddenByDefault: true),
+            // The storage directory is the same for every file of a dashboard; the folder says where it is filed
+            'directory' => self::folderColumn()->toggleable(isToggledHiddenByDefault: true),
+            // Without a format the date follows the panel's default, which depends on the interface language
+            'created_at' => $column->date()->toggleable(),
+            default => $column,
+        }, parent::getDefaultTableColumns());
     }
 
     public static function getDefaultGridTableColumns(): array
     {
-        return array_map(fn (object $column): object => self::isNameColumn($column)
-            ? self::sortByShownName($column)
-            : $column, parent::getDefaultGridTableColumns());
+        // The grid offers its columns as sort options; sorting by storage directory sorts nothing
+        return array_values(array_filter(array_map(fn (object $column): ?object => match (true) {
+            self::isNameColumn($column) => self::sortByShownName($column),
+            $column instanceof TextColumn && $column->getName() === 'directory' => null,
+            default => $column,
+        }, parent::getDefaultGridTableColumns())));
+    }
+
+    private static function folderColumn(): TextColumn
+    {
+        return TextColumn::make('folder_path')
+            ->label(__('filament.media_folders.label'))
+            ->getStateUsing(fn (Media $record): ?string => MediaFolder::pathOf($record->folder_id))
+            ->placeholder(__('filament.media_folders.top_level'));
     }
 
     private static function isNameColumn(object $column): bool

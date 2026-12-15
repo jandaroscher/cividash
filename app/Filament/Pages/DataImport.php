@@ -213,7 +213,7 @@ class DataImport extends Page implements HasForms, HasTable
             ->columns([
                 TextColumn::make('created_at')
                     ->label(__('filament.pages.data_import.table.created_at'))
-                    ->dateTime('d.m.Y H:i:s'),
+                    ->dateTime(),
                 TextColumn::make('filename')
                     ->label(__('filament.pages.data_import.table.filename'))
                     ->searchable()
