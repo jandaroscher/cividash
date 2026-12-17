@@ -10,6 +10,15 @@ export const supportedLocales = ['de', 'en'];
 export const defaultLocale = 'de';
 
 /**
+ * Locale a URL path stands for: /en and everything below it is English, the rest German.
+ * @param {string} path
+ * @returns {string} 'de' or 'en'
+ */
+export function localeFromPath(path) {
+    return /^\/en(\/|$)/.test(path) ? 'en' : defaultLocale;
+}
+
+/**
  * Resolve locale from various sources
  * Priority: localStorage > browser language > default
  * @returns {string} Resolved locale ('de' or 'en')

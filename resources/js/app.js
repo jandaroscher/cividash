@@ -12,7 +12,7 @@ import { useBrandingStore } from './stores/branding';
 import { useHelpStore } from './stores/help';
 import { useHeaderStore } from './stores/header';
 import { useFooterStore } from './stores/footer';
-import { resolveLocale } from './utils/locale';
+import { localeFromPath } from './utils/locale';
 import { logError } from './lib/log.js';
 import { installTracking } from './lib/tracking/index.js';
 
@@ -52,7 +52,8 @@ if (ssrState) {
     // Router is installed AFTER stores are populated so that router guards
     // (e.g. the /en redirect when English is disabled) see the real API values
     // instead of default store state during initial navigation.
-    const defaultLocale = resolveLocale();
+    // The URL decides the language, not the one stored from the last visit.
+    const defaultLocale = localeFromPath(window.location.pathname);
 
     Promise.all([
         useBrandingStore(pinia).fetch(),
@@ -60,13 +61,14 @@ if (ssrState) {
         useHeaderStore(pinia).fetchConfig(defaultLocale),
         useFooterStore(pinia).fetchConfig(defaultLocale),
     ])
-        .then(() => {
-            app.use(router);
-            app.mount('#app');
-        })
         .catch((error) => {
             logError('Failed to fetch settings, mounting app anyway:', error);
+        })
+        .then(() => {
             app.use(router);
-            app.mount('#app');
-        });
+            // Mount once the first route has resolved, so the header never shows the
+            // language stored from the last visit before the route sets the current one.
+            return router.isReady();
+        })
+        .then(() => app.mount('#app'));
 }
