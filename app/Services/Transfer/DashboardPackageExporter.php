@@ -33,7 +33,7 @@ class DashboardPackageExporter
 
         $temporary = [];
         try {
-            [$tables, $settings] = $this->content($tenant);
+            [$tables, $settings] = $this->preferLibraryCopies(...$this->content($tenant));
 
             foreach ($tables['curator'] as $media) {
                 if (! DashboardPackage::allowedFile($media['path'])) {
@@ -138,6 +138,89 @@ class DashboardPackageExporter
         [$tables, $settings] = $this->content($tenant);
 
         return $this->referencedFiles($tables, $settings, array_column($tables['curator'], 'path'));
+    }
+
+    /**
+     * Points references to a file that the library has copied (its source_path) at the
+     * library copy, so the package carries the file once. Only where both files are still
+     * the same, since a replaced library item must not change what the content shows.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $tables
+     * @param  list<array{group: string, name: string, payload: string}>  $settings
+     * @return array{array<string, list<array<string, mixed>>>, list<array{group: string, name: string, payload: string}>}
+     */
+    private function preferLibraryCopies(array $tables, array $settings): array
+    {
+        // Content paths resolve on the 'public' disk, so only copies there can stand in for them.
+        $candidates = [];
+        foreach ($tables['curator'] as $media) {
+            $source = MediaLibrary::normalizePath((string) ($media['source_path'] ?? ''));
+            if ($source !== '' && $media['disk'] === 'public') {
+                $candidates[$source] ??= $media['path'];
+            }
+        }
+
+        $copies = [];
+        $this->mapReferences($tables, $settings, function (mixed $value) use ($candidates, &$copies): mixed {
+            $path = is_string($value) && $value !== '' && ! MediaLibrary::isId($value) ? MediaLibrary::normalizePath($value) : null;
+            if ($path !== null && isset($candidates[$path]) && ! array_key_exists($path, $copies)) {
+                $copies[$path] = $this->sameFile($path, $candidates[$path]) ? $candidates[$path] : null;
+            }
+
+            return $value;
+        });
+        $copies = array_filter($copies);
+        if ($copies === []) {
+            return [$tables, $settings];
+        }
+
+        return $this->mapReferences($tables, $settings, fn (mixed $value): mixed => is_string($value) && $value !== '' && ! MediaLibrary::isId($value)
+            ? ($copies[MediaLibrary::normalizePath($value)] ?? $value)
+            : $value);
+    }
+
+    /**
+     * Applies $map to every media reference in content rows and settings.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $tables
+     * @param  list<array{group: string, name: string, payload: string}>  $settings
+     * @return array{array<string, list<array<string, mixed>>>, list<array{group: string, name: string, payload: string}>}
+     */
+    private function mapReferences(array $tables, array $settings, \Closure $map): array
+    {
+        $library = app(MediaLibrary::class);
+        foreach ($tables as $table => $rows) {
+            foreach (MediaLibrary::referenceColumns($table) as $column => $kind) {
+                foreach ($rows as $i => $row) {
+                    if (isset($row[$column])) {
+                        $tables[$table][$i][$column] = $library->mapStoredColumn($row[$column], $kind, $map);
+                    }
+                }
+            }
+        }
+        foreach ($settings as $i => $setting) {
+            $value = json_decode($setting['payload'], true);
+            $mapped = in_array([$setting['group'], $setting['name']], MediaLibrary::SETTINGS, true)
+                ? $map($value)
+                : DashboardPackage::mapSettingFiles($setting['group'], $setting['name'], $value, $map);
+            if ($mapped !== $value) {
+                $settings[$i]['payload'] = json_encode($mapped, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            }
+        }
+
+        return [$tables, $settings];
+    }
+
+    private function sameFile(string $source, string $copy): bool
+    {
+        $disk = Storage::disk('public');
+        try {
+            return $disk->exists($source) && $disk->exists($copy)
+                && $disk->size($source) === $disk->size($copy)
+                && hash_equals((string) $disk->checksum($source), (string) $disk->checksum($copy));
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**
