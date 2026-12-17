@@ -204,7 +204,7 @@ class DashboardPackageTransferTest extends TestCase
         $this->seedSourceDashboard();
         Storage::disk('public')->put('seeds/tiles/green.png', 'green-png');
         $copy = $this->media($this->source, "media/{$this->source->id}/abcd1234-green.png", 'image/png');
-        Storage::disk('public')->put($copy->path, 'replaced-png');
+        Storage::disk('public')->put($copy->path, 'other-png');
         $copy->forceFill(['source_path' => 'seeds/tiles/green.png'])->saveQuietly();
         Tile::factory()->forTenant($this->source)->create(['title' => ['de' => 'Klima'], 'slug' => ['de' => 'klima'],
             'background_blocks' => ['de' => [['type' => 'text-image', 'props' => ['image' => 'seeds/tiles/green.png']]]]]);
