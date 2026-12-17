@@ -217,7 +217,9 @@ class DashboardPackageExporter
         try {
             return $disk->exists($source) && $disk->exists($copy)
                 && $disk->size($source) === $disk->size($copy)
-                && hash_equals((string) $disk->checksum($source), (string) $disk->checksum($copy));
+                && is_string($sourceSum = $disk->checksum($source))
+                && is_string($copySum = $disk->checksum($copy))
+                && hash_equals($sourceSum, $copySum);
         } catch (Throwable) {
             return false;
         }
