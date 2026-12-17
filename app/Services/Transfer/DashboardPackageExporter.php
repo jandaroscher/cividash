@@ -33,7 +33,7 @@ class DashboardPackageExporter
 
         $temporary = [];
         try {
-            [$tables, $settings] = $this->content($tenant);
+            [$tables, $settings] = $this->preferLibraryCopies(...$this->content($tenant));
 
             foreach ($tables['curator'] as $media) {
                 if (! DashboardPackage::allowedFile($media['path'])) {
@@ -138,6 +138,67 @@ class DashboardPackageExporter
         [$tables, $settings] = $this->content($tenant);
 
         return $this->referencedFiles($tables, $settings, array_column($tables['curator'], 'path'));
+    }
+
+    /**
+     * Points references to a file that the library has copied (its source_path) at the
+     * library copy, so the package carries the file once. Only where both files are still
+     * the same, since a replaced library item must not change what the content shows.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $tables
+     * @param  list<array{group: string, name: string, payload: string}>  $settings
+     * @return array{array<string, list<array<string, mixed>>>, list<array{group: string, name: string, payload: string}>}
+     */
+    private function preferLibraryCopies(array $tables, array $settings): array
+    {
+        $copies = [];
+        foreach ($tables['curator'] as $media) {
+            $source = MediaLibrary::normalizePath((string) ($media['source_path'] ?? ''));
+            if ($source !== '' && ! isset($copies[$source]) && $this->sameFile('public', $source, $media['disk'], $media['path'])) {
+                $copies[$source] = $media['path'];
+            }
+        }
+        if ($copies === []) {
+            return [$tables, $settings];
+        }
+
+        $map = fn (mixed $value): mixed => is_string($value) && $value !== '' && ! MediaLibrary::isId($value)
+            ? ($copies[MediaLibrary::normalizePath($value)] ?? $value)
+            : $value;
+        $library = app(MediaLibrary::class);
+        foreach ($tables as $table => $rows) {
+            foreach (MediaLibrary::referenceColumns($table) as $column => $kind) {
+                foreach ($rows as $i => $row) {
+                    if (isset($row[$column])) {
+                        $tables[$table][$i][$column] = $library->mapStoredColumn($row[$column], $kind, $map);
+                    }
+                }
+            }
+        }
+        foreach ($settings as $i => $setting) {
+            $value = json_decode($setting['payload'], true);
+            $mapped = in_array([$setting['group'], $setting['name']], MediaLibrary::SETTINGS, true)
+                ? $map($value)
+                : DashboardPackage::mapSettingFiles($setting['group'], $setting['name'], $value, $map);
+            if ($mapped !== $value) {
+                $settings[$i]['payload'] = json_encode($mapped, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            }
+        }
+
+        return [$tables, $settings];
+    }
+
+    private function sameFile(string $diskA, string $pathA, string $diskB, string $pathB): bool
+    {
+        $a = Storage::disk($diskA);
+        $b = Storage::disk($diskB);
+        try {
+            return $a->exists($pathA) && $b->exists($pathB)
+                && $a->size($pathA) === $b->size($pathB)
+                && hash_equals((string) $a->checksum($pathA), (string) $b->checksum($pathB));
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**

@@ -169,6 +169,50 @@ class DashboardPackageTransferTest extends TestCase
         $this->assertNull($this->setting($this->target, 'branding', 'typography_custom_font_file'));
     }
 
+    public function test_a_file_the_library_copied_travels_once_and_content_points_at_the_copy(): void
+    {
+        $this->seedSourceDashboard();
+        // Seeded content keeps the original path; the library holds a copy of the same file.
+        Storage::disk('public')->put('seeds/tiles/green.png', 'green-png');
+        $copy = $this->media($this->source, "media/{$this->source->id}/abcd1234-green.png", 'image/png');
+        Storage::disk('public')->put($copy->path, 'green-png');
+        $copy->forceFill(['source_path' => 'seeds/tiles/green.png'])->saveQuietly();
+        Tile::factory()->forTenant($this->source)->create(['title' => ['de' => 'Klima'], 'slug' => ['de' => 'klima'],
+            'background_blocks' => ['de' => [['type' => 'text-image', 'props' => ['heading' => 'Hintergrund', 'image' => '/storage/seeds/tiles/green.png']]]]]);
+
+        $package = $this->export();
+        $zip = new ZipArchive;
+        $zip->open($package);
+        $this->assertFalse($zip->locateName('files/seeds/tiles/green.png'));
+        $this->assertNotFalse($zip->locateName("media/{$copy->path}"));
+        $zip->close();
+
+        $report = app(DashboardPackageImporter::class)->import($this->target, $package, dryRun: false);
+
+        $this->assertSame([], $report->errors);
+        $tile = Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'klima')->sole();
+        $image = $tile->getTranslation('background_blocks', 'de')[0]['props']['image'];
+        $newCopy = Media::withoutGlobalScopes()->where('tenant_id', $this->target->id)->where('name', 'like', '%green')->sole();
+        $this->assertSame($newCopy->path, $image);
+        $this->assertSame('green-png', Storage::disk('public')->get($image));
+    }
+
+    public function test_a_library_copy_that_differs_from_its_source_leaves_the_reference_on_the_source(): void
+    {
+        $this->seedSourceDashboard();
+        Storage::disk('public')->put('seeds/tiles/green.png', 'green-png');
+        $copy = $this->media($this->source, "media/{$this->source->id}/abcd1234-green.png", 'image/png');
+        Storage::disk('public')->put($copy->path, 'replaced-png');
+        $copy->forceFill(['source_path' => 'seeds/tiles/green.png'])->saveQuietly();
+        Tile::factory()->forTenant($this->source)->create(['title' => ['de' => 'Klima'], 'slug' => ['de' => 'klima'],
+            'background_blocks' => ['de' => [['type' => 'text-image', 'props' => ['image' => 'seeds/tiles/green.png']]]]]);
+
+        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+
+        $tile = Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'klima')->sole();
+        $this->assertSame('green-png', Storage::disk('public')->get($tile->getTranslation('background_blocks', 'de')[0]['props']['image']));
+    }
+
     public function test_a_package_with_a_file_outside_the_allowed_types_is_refused(): void
     {
         $this->seedSourceDashboard();
