@@ -65,10 +65,10 @@ class TileResource extends JsonResource
 
             'meta' => [
                 'title' => $locale
-                    ? $this->getTranslation('meta_title', $locale)
+                    ? $this->getTranslation('meta_title', $locale, false)
                     : $this->getTranslations('meta_title'),
                 'description' => $locale
-                    ? $this->getTranslation('meta_description', $locale)
+                    ? $this->getTranslation('meta_description', $locale, false)
                     : $this->getTranslations('meta_description'),
                 'image' => app(MediaLibrary::class)->url($this->meta_image),
             ],

@@ -25,7 +25,23 @@ class GeneralSettings extends Settings
      */
     public function indexingAllowed(): bool
     {
-        return config('dashboard.search_indexing') && $this->search_indexing;
+        return config('dashboard.search_indexing') && $this->search_indexing && ! $this->servedOnForeignHost();
+    }
+
+    /**
+     * A host that matches no dashboard falls back to the default one. When that dashboard has
+     * its own domain, the foreign host is a duplicate and must stay out of search engines.
+     */
+    private function servedOnForeignHost(): bool
+    {
+        $request = request();
+        $domain = $request->attributes->get('resolved_tenant')?->domain;
+        // Seeded domains may keep "www." or capitals, which the tenant lookup ignores.
+        $bare = fn (string $host): string => preg_replace('/^www\./', '', strtolower($host));
+
+        return $request->attributes->get('resolved_tenant_by') === 'default'
+            && filled($domain)
+            && $bare($domain) !== $bare($request->getHost());
     }
 
     /**
