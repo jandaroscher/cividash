@@ -4,7 +4,7 @@
 
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { supportedLocales, defaultLocale, resolveLocale as resolveLocaleUtil } from '../utils/locale';
+import { supportedLocales, defaultLocale, localeFromPath } from '../utils/locale';
 import { useTilesStore } from '../stores/tiles';
 import { usePagesStore } from '../stores/pages';
 import { logError, logWarn } from '../lib/log.js';
@@ -14,7 +14,7 @@ const currentLocaleRef = ref(defaultLocale);
 
 /**
  * Composable to get and manage the current locale
- * Supports router-based locale, localStorage persistence, and fallback to browser language
+ * The route decides the locale; before the first route resolves, the URL does
  */
 export function useLocale() {
     const route = useRoute();
@@ -22,28 +22,12 @@ export function useLocale() {
     const tilesStore = useTilesStore();
     const pagesStore = usePagesStore();
     
-    // Get locale from route meta, localStorage, or fallback
+    // Before the first route resolves, the URL decides, as it does on the server.
     const getLocale = () => {
-        // 1. Try route meta (set by router guard)
         if (route.meta?.locale) {
             return route.meta.locale;
         }
-        
-        // 2. Try localStorage
-        if (typeof window !== 'undefined') {
-            const stored = localStorage.getItem('locale');
-            if (stored && supportedLocales.includes(stored)) {
-                return stored;
-            }
-        }
-        
-        // 3. Try tilesStore
-        if (tilesStore.locale && supportedLocales.includes(tilesStore.locale)) {
-            return tilesStore.locale;
-        }
-        
-        // 4. Fallback to browser language using centralized utility
-        return resolveLocaleUtil();
+        return typeof window !== 'undefined' ? localeFromPath(window.location.pathname) : defaultLocale;
     };
     
     const currentLocale = computed(() => {
@@ -151,11 +135,6 @@ export function useLocale() {
         if (!supportedLocales.includes(locale)) {
             logWarn(`Invalid locale: ${locale}. Using default: ${defaultLocale}`);
             effectiveLocale = defaultLocale;
-        }
-        
-        // Update localStorage
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('locale', effectiveLocale);
         }
         
         // Update tilesStore
