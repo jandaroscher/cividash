@@ -179,6 +179,7 @@ class DashboardPackageTransferTest extends TestCase
         $copy->forceFill(['source_path' => 'seeds/tiles/green.png'])->saveQuietly();
         Tile::factory()->forTenant($this->source)->create(['title' => ['de' => 'Klima'], 'slug' => ['de' => 'klima'],
             'background_blocks' => ['de' => [['type' => 'text-image', 'props' => ['heading' => 'Hintergrund', 'image' => '/storage/seeds/tiles/green.png']]]]]);
+        $this->putSetting($this->source, 'content', 'hero_content', ['image' => 'seeds/tiles/green.png']);
 
         $package = $this->export();
         $zip = new ZipArchive;
@@ -195,6 +196,7 @@ class DashboardPackageTransferTest extends TestCase
         $newCopy = Media::withoutGlobalScopes()->where('tenant_id', $this->target->id)->where('name', 'like', '%green')->sole();
         $this->assertSame($newCopy->path, $image);
         $this->assertSame('green-png', Storage::disk('public')->get($image));
+        $this->assertSame($newCopy->path, $this->setting($this->target, 'content', 'hero_content')['image']);
     }
 
     public function test_a_library_copy_that_differs_from_its_source_leaves_the_reference_on_the_source(): void
@@ -207,7 +209,12 @@ class DashboardPackageTransferTest extends TestCase
         Tile::factory()->forTenant($this->source)->create(['title' => ['de' => 'Klima'], 'slug' => ['de' => 'klima'],
             'background_blocks' => ['de' => [['type' => 'text-image', 'props' => ['image' => 'seeds/tiles/green.png']]]]]);
 
-        app(DashboardPackageImporter::class)->import($this->target, $this->export(), dryRun: false);
+        $package = $this->export();
+        $zip = new ZipArchive;
+        $zip->open($package);
+        $this->assertNotFalse($zip->locateName('files/seeds/tiles/green.png'));
+        $zip->close();
+        app(DashboardPackageImporter::class)->import($this->target, $package, dryRun: false);
 
         $tile = Tile::withoutGlobalScopes()->where('tenant_id', $this->target->id)->whereTranslation('slug', 'de', 'klima')->sole();
         $this->assertSame('green-png', Storage::disk('public')->get($tile->getTranslation('background_blocks', 'de')[0]['props']['image']));

@@ -151,20 +151,43 @@ class DashboardPackageExporter
      */
     private function preferLibraryCopies(array $tables, array $settings): array
     {
-        $copies = [];
+        // Content paths resolve on the 'public' disk, so only copies there can stand in for them.
+        $candidates = [];
         foreach ($tables['curator'] as $media) {
             $source = MediaLibrary::normalizePath((string) ($media['source_path'] ?? ''));
-            if ($source !== '' && ! isset($copies[$source]) && $this->sameFile('public', $source, $media['disk'], $media['path'])) {
-                $copies[$source] = $media['path'];
+            if ($source !== '' && $media['disk'] === 'public') {
+                $candidates[$source] ??= $media['path'];
             }
         }
+
+        $copies = [];
+        $this->mapReferences($tables, $settings, function (mixed $value) use ($candidates, &$copies): mixed {
+            $path = is_string($value) && $value !== '' && ! MediaLibrary::isId($value) ? MediaLibrary::normalizePath($value) : null;
+            if ($path !== null && isset($candidates[$path]) && ! array_key_exists($path, $copies)) {
+                $copies[$path] = $this->sameFile($path, $candidates[$path]) ? $candidates[$path] : null;
+            }
+
+            return $value;
+        });
+        $copies = array_filter($copies);
         if ($copies === []) {
             return [$tables, $settings];
         }
 
-        $map = fn (mixed $value): mixed => is_string($value) && $value !== '' && ! MediaLibrary::isId($value)
+        return $this->mapReferences($tables, $settings, fn (mixed $value): mixed => is_string($value) && $value !== '' && ! MediaLibrary::isId($value)
             ? ($copies[MediaLibrary::normalizePath($value)] ?? $value)
-            : $value;
+            : $value);
+    }
+
+    /**
+     * Applies $map to every media reference in content rows and settings.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $tables
+     * @param  list<array{group: string, name: string, payload: string}>  $settings
+     * @return array{array<string, list<array<string, mixed>>>, list<array{group: string, name: string, payload: string}>}
+     */
+    private function mapReferences(array $tables, array $settings, \Closure $map): array
+    {
         $library = app(MediaLibrary::class);
         foreach ($tables as $table => $rows) {
             foreach (MediaLibrary::referenceColumns($table) as $column => $kind) {
@@ -188,14 +211,13 @@ class DashboardPackageExporter
         return [$tables, $settings];
     }
 
-    private function sameFile(string $diskA, string $pathA, string $diskB, string $pathB): bool
+    private function sameFile(string $source, string $copy): bool
     {
-        $a = Storage::disk($diskA);
-        $b = Storage::disk($diskB);
+        $disk = Storage::disk('public');
         try {
-            return $a->exists($pathA) && $b->exists($pathB)
-                && $a->size($pathA) === $b->size($pathB)
-                && hash_equals((string) $a->checksum($pathA), (string) $b->checksum($pathB));
+            return $disk->exists($source) && $disk->exists($copy)
+                && $disk->size($source) === $disk->size($copy)
+                && hash_equals((string) $disk->checksum($source), (string) $disk->checksum($copy));
         } catch (Throwable) {
             return false;
         }
