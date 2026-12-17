@@ -70,5 +70,8 @@ if (ssrState) {
             // language stored from the last visit before the route sets the current one.
             return router.isReady();
         })
+        .catch((error) => {
+            logError('Initial navigation failed, mounting app anyway:', error);
+        })
         .then(() => app.mount('#app'));
 }
