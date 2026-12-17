@@ -28,8 +28,8 @@ import ScrollToTop from './components/ScrollToTop.vue';
 // Stores are initialized in app.js before mounting
 
 const route = useRoute();
-// The initial navigation is still pending on first render, so fall back to the
-// URL; otherwise embeds would flash the dashboard header inside the iframe.
+// If the initial navigation failed there is no matched route, so fall back to the
+// URL; otherwise embeds would show the dashboard header inside the iframe.
 const isEmbed = computed(() =>
     route.matched.length
         ? Boolean(route.meta.embed)

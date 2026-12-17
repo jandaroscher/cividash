@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2+
 
 import { createRouter } from 'vue-router';
-import { supportedLocales, defaultLocale } from '../utils/locale';
+import { localeFromPath } from '../utils/locale';
 import { useHeaderStore } from '../stores/header';
 
 // Lazy-load page components for better performance
@@ -90,7 +90,7 @@ export function createAppRouter(history, pinia) {
     // Router guard for locale handling
     router.beforeEach((to) => {
         // Redirect /en/ routes to German equivalent when English translation is disabled
-        if (/^\/en(\/|$)/.test(to.path)) {
+        if (localeFromPath(to.path) === 'en') {
             const headerStore = useHeaderStore(pinia);
             if (!headerStore.englishTranslationActive) {
                 const dePath = to.path.replace(/^\/en\/?/, '/') || '/';
@@ -98,40 +98,8 @@ export function createAppRouter(history, pinia) {
             }
         }
 
-        // Extract locale from route meta or path
-        let locale = to.meta?.locale;
-
-        if (!locale) {
-            // Try to extract from path
-            if (/^\/en(\/|$)/.test(to.path)) {
-                locale = 'en';
-            } else {
-                locale = 'de';
-            }
-        }
-
-        // Validate locale
-        if (!supportedLocales.includes(locale)) {
-            // Try localStorage as fallback
-            if (typeof window !== 'undefined') {
-                const stored = localStorage.getItem('locale');
-                if (stored && supportedLocales.includes(stored)) {
-                    locale = stored;
-                } else {
-                    locale = defaultLocale;
-                }
-            } else {
-                locale = defaultLocale;
-            }
-        }
-
         // Store locale in route meta for components to access
-        to.meta = { ...to.meta, locale };
-
-        // Persist locale in localStorage
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('locale', locale);
-        }
+        to.meta = { ...to.meta, locale: to.meta?.locale ?? localeFromPath(to.path) };
     });
 
     return router;

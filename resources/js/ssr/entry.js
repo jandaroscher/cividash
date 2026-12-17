@@ -14,6 +14,7 @@ import { useHeaderStore } from '../stores/header';
 import { useFooterStore } from '../stores/footer';
 import { useDomWindow } from '../utils/sanitizeHtml';
 import { setServerContextSource } from './context';
+import { localeFromPath } from '../utils/locale';
 
 const requests = new AsyncLocalStorage();
 setServerContextSource(() => requests.getStore() ?? null);
@@ -98,7 +99,7 @@ async function renderApp(url, tenant) {
     }
 
     // The client reads these before mounting too; here the URL decides the locale.
-    const locale = /^\/en(\/|$)/.test(url) ? 'en' : 'de';
+    const locale = localeFromPath(url);
     const branding = useBrandingStore(pinia);
     await Promise.all([
         branding.fetch(),
