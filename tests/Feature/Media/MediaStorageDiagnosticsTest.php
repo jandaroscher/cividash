@@ -6,11 +6,13 @@
 
 namespace Tests\Feature\Media;
 
+use App\Filament\Media\MediaForm;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToCheckFileExistence;
+use League\Flysystem\UnableToWriteFile;
 use Tests\TestCase;
 
 class MediaStorageDiagnosticsTest extends TestCase
@@ -52,5 +54,18 @@ class MediaStorageDiagnosticsTest extends TestCase
         $this->postJson('/_test/storage-failure', [], ['X-Livewire' => 'true'])->assertStatus(507);
         $this->postJson('/_test/storage-failure')->assertStatus(500);
         Exceptions::assertReported(UnableToCheckFileExistence::class);
+    }
+
+    public function test_an_upload_whose_file_did_not_arrive_fails_instead_of_creating_an_entry(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('media/1/arrived.png', 'x');
+
+        $arrived = ['disk' => 'public', 'path' => 'media/1/arrived.png'];
+        $this->assertSame($arrived, MediaForm::ensureStored($arrived));
+        $this->assertNull(MediaForm::ensureStored(null));
+
+        $this->expectException(UnableToWriteFile::class);
+        MediaForm::ensureStored(['disk' => 'public', 'path' => 'media/1/rejected.png']);
     }
 }

@@ -28,9 +28,12 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use League\Flysystem\UnableToWriteFile;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * Curator's media form with its texts per language, a copyright field, the uploader and the list of places that use the file.
@@ -82,7 +85,29 @@ class MediaForm extends CuratorMediaForm
     /** Hidden label, still read out by screen readers: without one it falls back to the English field name. */
     public static function getUploaderField(): Uploader
     {
-        return parent::getUploaderField()->label(trans('curator::forms.sections.file'));
+        return static::verifyingUploads(parent::getUploaderField()->label(trans('curator::forms.sections.file')));
+    }
+
+    /**
+     * Curator stores through Livewire's storeAs(), which ignores a failed write on a disk that
+     * does not throw. Check that the file arrived, so a rejected upload fails instead of
+     * leaving a library entry without its file.
+     */
+    public static function verifyingUploads(Uploader $uploader): Uploader
+    {
+        return $uploader->saveUploadedFileUsing(
+            static fn (Uploader $component, TemporaryUploadedFile $file): ?array => static::ensureStored($component->storeUploadedFile($file)),
+        );
+    }
+
+    /** @throws UnableToWriteFile when the stored file is not on its disk */
+    public static function ensureStored(?array $stored): ?array
+    {
+        if ($stored !== null && ! Storage::disk($stored['disk'])->exists($stored['path'])) {
+            throw UnableToWriteFile::atLocation($stored['path'], 'The file is missing after the upload.');
+        }
+
+        return $stored;
     }
 
     public static function getAdditionalInformationFormSchema(): array
