@@ -27,6 +27,10 @@ return [
         'uses_default_locale' => 'Empty – the :locale text is used.',
         'upload' => 'Upload',
         'uploaded' => '{1} File uploaded|[2,*] :count files uploaded',
+        'storage_error' => [
+            'title' => 'Media storage unavailable',
+            'body' => 'The file could not be saved. The log has the cause; check the storage with “php artisan media:check-storage”.',
+        ],
         'drop_files' => 'Drop files here',
         'drop_files_hint' => 'To upload them into the media library',
         'drop_files_hint_folder' => 'To upload them into the open folder',

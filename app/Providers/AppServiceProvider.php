@@ -10,6 +10,7 @@ use App\Contracts\Integration\DataMapperInterface;
 use App\Contracts\Integration\ExternalDataSourceInterface;
 use App\Contracts\Integration\SyncServiceInterface;
 use App\Contracts\Integration\WritableDataSourceInterface;
+use App\Filament\Media\MediaForm;
 use App\Filament\Media\MediaPanel;
 use App\Filament\Support\BrandToggleComponent;
 use App\Models\Page;
@@ -37,6 +38,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
+use League\Flysystem\UnableToWriteFile;
 use Livewire\Livewire;
 use SocialiteProviders\Keycloak\KeycloakExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -157,7 +159,10 @@ class AppServiceProvider extends ServiceProvider
         // setUp() sets its default saveUploadedFileUsing, so it wins.
         FileUpload::configureUsing(function (FileUpload $upload) {
             // The media library uploader stores a library item and sanitizes SVGs itself.
+            // Set here, so that the library, "upload multiple" and the picker all get it.
             if ($upload instanceof Uploader) {
+                MediaForm::verifyingUploads($upload);
+
                 return;
             }
 
@@ -178,7 +183,12 @@ class AppServiceProvider extends ServiceProvider
                     $component->getDiskName(),
                 );
 
-                if ($path && str_ends_with(strtolower($path), '.svg')) {
+                // A disk that does not throw ignores a failed write, see MediaForm::verifyingUploads()
+                if (! $component->getDisk()->exists($path)) {
+                    throw UnableToWriteFile::atLocation($path, 'The file is missing after the upload.');
+                }
+
+                if (str_ends_with(strtolower($path), '.svg')) {
                     SvgSanitizer::sanitizeFile($component->getDisk(), $path);
                 }
 

@@ -197,6 +197,12 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn (): string => asset('images/branding/cividash-logo.svg'))
             ->darkModeBrandLogo(fn (): string => asset('images/branding/cividash-logo-dark.svg'))
             ->brandLogoHeight('2rem')
+            // Status set in bootstrap/app.php when the media storage fails
+            ->registerErrorNotification(
+                title: fn (): string => __('filament.media.storage_error.title'),
+                body: fn (): string => __('filament.media.storage_error.body'),
+                statusCode: 507,
+            )
             ->favicon(fn (): string => asset('images/branding/cividash-favicon.png'))
             ->navigationGroups([
                 NavigationGroup::make(fn (): string => __('filament.navigation.groups.content')),

@@ -15,6 +15,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use League\Flysystem\FilesystemOperationFailed;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -82,4 +83,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // The SPA has no route('login'), so a guest hitting /api/* without a JSON
         // Accept header must get a 401 body instead of a redirect attempt (500).
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
+
+        // A media storage failure in the admin gets its own status, so the panel can say what
+        // failed instead of a generic error (AdminPanelProvider). It is still logged. With debug
+        // on, Filament shows the error page instead, so keep that.
+        $exceptions->render(fn (FilesystemOperationFailed $e, Request $request) => ! config('app.debug') && $request->hasHeader('X-Livewire')
+            ? response(__('filament.media.storage_error.body'), 507)
+            : null);
     })->create();
