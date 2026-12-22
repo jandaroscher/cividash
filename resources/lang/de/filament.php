@@ -27,6 +27,10 @@ return [
         'uses_default_locale' => 'Leer – es wird der Text aus :locale verwendet.',
         'upload' => 'Hochladen',
         'uploaded' => '{1} Datei hochgeladen|[2,*] :count Dateien hochgeladen',
+        'storage_error' => [
+            'title' => 'Medienspeicher nicht erreichbar',
+            'body' => 'Die Datei konnte nicht gespeichert werden. Die Ursache steht im Log, prüfen lässt sich der Speicher mit „php artisan media:check-storage“.',
+        ],
         'drop_files' => 'Dateien hier ablegen',
         'drop_files_hint' => 'Zum Hochladen in die Mediathek',
         'drop_files_hint_folder' => 'Zum Hochladen in den geöffneten Ordner',

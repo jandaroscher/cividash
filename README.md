@@ -168,7 +168,11 @@ for public media only (not the `AWS_BUCKET` of `FILESYSTEM_DISK=s3`). Uploads ca
 `bucket-owner-full-control` ACL, so buckets with ACLs disabled or public access blocked
 work; the credentials need `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` and
 `s3:ListBucket` (without it a missing object answers 403 instead of 404). A failed upload
-is logged. Objects get no public ACL, so loading media straight from the bucket needs a
+is logged, and the admin shows "Media storage unavailable". `php artisan media:check-storage`
+writes, reads and deletes a test file and prints the endpoint and the underlying error, for
+example a TLS error when `AWS_ENDPOINT` says `https://` but the storage only speaks http.
+For storage reachable only inside the cluster, use its internal address with `http://`.
+Objects get no public ACL, so loading media straight from the bucket needs a
 bucket policy (see below); up to 1.2.x uploads were written with `public-read`. `FILESYSTEM_PUBLIC_URL` decides where browsers load media from:
 
 - empty or `/storage`: from the app, on whichever domain the dashboard is opened. Use this
