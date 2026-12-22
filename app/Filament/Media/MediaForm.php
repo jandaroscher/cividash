@@ -28,12 +28,14 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use League\Flysystem\UnableToWriteFile;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
+use WeakMap;
 
 /**
  * Curator's media form with its texts per language, a copyright field, the uploader and the list of places that use the file.
@@ -85,29 +87,65 @@ class MediaForm extends CuratorMediaForm
     /** Hidden label, still read out by screen readers: without one it falls back to the English field name. */
     public static function getUploaderField(): Uploader
     {
-        return static::verifyingUploads(parent::getUploaderField()->label(trans('curator::forms.sections.file')));
+        return parent::getUploaderField()->label(trans('curator::forms.sections.file'));
     }
 
     /**
      * Curator stores through Livewire's storeAs(), which ignores a failed write on a disk that
-     * does not throw. Check that the file arrived, so a rejected upload fails instead of
+     * does not throw. Check that the files arrived, so a rejected upload fails instead of
      * leaving a library entry without its file.
+     *
+     * The uploader deletes each temporary file once it is stored. Store the whole selection
+     * before it does, so that when one file fails, submitting again still has all of them.
      */
     public static function verifyingUploads(Uploader $uploader): Uploader
     {
-        return $uploader->saveUploadedFileUsing(
-            static fn (Uploader $component, TemporaryUploadedFile $file): ?array => static::ensureStored($component->storeUploadedFile($file)),
-        );
+        /** @var WeakMap<TemporaryUploadedFile, array<string, mixed>|false> $stored */
+        $stored = new WeakMap;
+
+        return $uploader->saveUploadedFileUsing(static function (Uploader $component, TemporaryUploadedFile $file) use ($stored): ?array {
+            if (! isset($stored[$file])) {
+                foreach (static::storeAllOrNone($component) as [$upload, $attributes]) {
+                    $stored[$upload] = $attributes ?? false;
+                }
+            }
+
+            return $stored[$file] ?: null;
+        });
     }
 
-    /** @throws UnableToWriteFile when the stored file is not on its disk */
-    public static function ensureStored(?array $stored): ?array
+    /**
+     * @return array<int, array{TemporaryUploadedFile, array<string, mixed>|null}>
+     *
+     * @throws UnableToWriteFile when a file did not reach its disk
+     */
+    private static function storeAllOrNone(Uploader $component): array
     {
-        if ($stored !== null && ! Storage::disk($stored['disk'])->exists($stored['path'])) {
-            throw UnableToWriteFile::atLocation($stored['path'], 'The file is missing after the upload.');
+        $results = [];
+
+        try {
+            foreach (Arr::wrap($component->getRawState()) as $file) {
+                if (! $file instanceof TemporaryUploadedFile) {
+                    continue;
+                }
+
+                $attributes = $component->storeUploadedFile($file);
+                $results[] = [$file, $attributes];
+
+                // Null means there was no upload to store, or that the disk rejected an SVG
+                if ($attributes === null ? $file->exists() : ! $component->getDisk()->exists($attributes['path'])) {
+                    throw UnableToWriteFile::atLocation($attributes['path'] ?? $file->getClientOriginalName(), 'The file is missing after the upload.');
+                }
+            }
+        } catch (Throwable $e) {
+            foreach (array_filter(array_column($results, 1)) as $attributes) {
+                rescue(fn () => $component->getDisk()->delete($attributes['path']));
+            }
+
+            throw $e;
         }
 
-        return $stored;
+        return $results;
     }
 
     public static function getAdditionalInformationFormSchema(): array
