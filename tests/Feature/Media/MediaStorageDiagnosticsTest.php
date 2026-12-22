@@ -73,6 +73,8 @@ class MediaStorageDiagnosticsTest extends TestCase
 
         $this->artisan('media:check-storage')
             ->expectsOutputToContain('Media storage is not usable')
+            ->expectsOutputToContain('InvalidArgumentException')
+            ->expectsOutputToContain('region')
             ->assertFailed();
     }
 
