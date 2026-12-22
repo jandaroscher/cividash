@@ -34,11 +34,12 @@ class MediaCheckStorageCommand extends Command
             $this->components->twoColumnDetail('Root', $config['root']);
         }
 
-        // The configured disk swallows errors (throw => false); this check needs them
-        $disk = Storage::build([...$config, 'throw' => true, 'report' => false]);
+        $disk = null;
         $path = '.media-check-'.Str::random(12);
 
         try {
+            // The configured disk swallows errors (throw => false); this check needs them
+            $disk = Storage::build([...$config, 'throw' => true, 'report' => false]);
             $disk->put($path, 'ok');
             $read = $disk->get($path);
             $disk->delete($path);
@@ -51,7 +52,7 @@ class MediaCheckStorageCommand extends Command
             return self::FAILURE;
         } finally {
             // A check that failed after writing must not leave its file behind
-            rescue(fn () => $disk->delete($path), report: false);
+            rescue(fn () => $disk?->delete($path), report: false);
         }
 
         if ($read !== 'ok') {

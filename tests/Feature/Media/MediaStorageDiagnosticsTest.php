@@ -64,6 +64,18 @@ class MediaStorageDiagnosticsTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_check_explains_a_configuration_no_client_can_be_built_from(): void
+    {
+        config(['filesystems.disks.public' => [
+            'driver' => 's3', 'root' => '', 'key' => 'k', 'secret' => 's', 'region' => '',
+            'bucket' => 'media', 'endpoint' => 'http://127.0.0.1:9', 'throw' => false, 'report' => false,
+        ]]);
+
+        $this->artisan('media:check-storage')
+            ->expectsOutputToContain('Media storage is not usable')
+            ->assertFailed();
+    }
+
     public function test_storage_failure_in_a_livewire_request_answers_507_for_the_admin_notification(): void
     {
         config(['app.debug' => false]);
@@ -100,6 +112,10 @@ class MediaStorageDiagnosticsTest extends TestCase
 
         $this->assertSame(2, Media::count());
         $this->assertEqualsCanonicalizing($disk->allFiles(), Media::pluck('path')->all());
+        // Livewire recreates a deleted temporary file as an empty one in tests, so look at the content
+        foreach ($disk->allFiles() as $path) {
+            $this->assertGreaterThan(0, $disk->size($path));
+        }
     }
 
     public static function uploadPaths(): array
