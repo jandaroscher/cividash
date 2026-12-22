@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1](https://github.com/jandaroscher/cividash/compare/v1.3.0...v1.3.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** update league/commonmark and phpseclib/phpseclib for security advisories ([#198](https://github.com/jandaroscher/cividash/issues/198)) ([19f900a](https://github.com/jandaroscher/cividash/commit/19f900a1615d6934d1e15ceee97a1fd465015dea))
+* take the initial language from the URL instead of the last visit ([#192](https://github.com/jandaroscher/cividash/issues/192)) ([4a274be](https://github.com/jandaroscher/cividash/commit/4a274beddae40b52d2db95c654d2f854949d4bc6))
+* **transfer:** pack a file the library copied only once ([#195](https://github.com/jandaroscher/cividash/issues/195)) ([7ecc7dd](https://github.com/jandaroscher/cividash/commit/7ecc7dd20682cedf385556cfd14945a1244465d8)), refs [#194](https://github.com/jandaroscher/cividash/issues/194)
+* **transfer:** treat a failed checksum read as a different file ([#196](https://github.com/jandaroscher/cividash/issues/196)) ([f8f3926](https://github.com/jandaroscher/cividash/commit/f8f3926ded7a1c14092241eeee0d4470ccec375b))
+
 ## [1.3.0](https://github.com/jandaroscher/cividash/compare/v1.2.1...v1.3.0) (2026-12-17)
 
 
