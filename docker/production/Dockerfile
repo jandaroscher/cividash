@@ -98,7 +98,7 @@ CMD ["node", "bootstrap/ssr/entry.js"]
 # Stage 3: runtime — the final PHP-FPM image (the default target).
 # ---------------------------------------------------------------------------
 # PHP 8.4 line (security support until end of 2028), pinned to an exact patch release.
-FROM php:8.4.28-fpm-alpine AS runtime
+FROM php:8.4.29-fpm-alpine AS runtime
 
 WORKDIR /var/www/html
 
